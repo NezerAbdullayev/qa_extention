@@ -752,7 +752,8 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       }
       case 'POSTMAN_GROUP_DELETE':
         postmanGroups.delete(msg.id);
-        for (const item of postman.values()) if (item.groupId === msg.id) delete item.groupId;
+        // its items are deleted with it (2.5.27, confirmed in the panel)
+        for (const [id, item] of postman) if (item.groupId === msg.id) postman.delete(id);
         await saveGroups();
         scheduleBroadcast();
         return null;

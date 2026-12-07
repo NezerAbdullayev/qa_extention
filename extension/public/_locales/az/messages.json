@@ -577,7 +577,11 @@
   },
   "postman_group_new": { "message": "Yeni qrup" },
   "postman_group_edit": { "message": "Qrupu redaktə et / API əlavə et" },
-  "postman_group_delete": { "message": "Qrupu sil (API-lər Qrupsuz-a qayıdır)" },
+  "postman_group_delete": { "message": "Qrupu içindəki API-lərlə birlikdə sil" },
+  "postman_group_delete_confirm": {
+    "message": "«$NAME$» və içindəki $COUNT$ API silinsin?",
+    "placeholders": { "name": { "content": "$1" }, "count": { "content": "$2" } }
+  },
   "postman_group_empty": { "message": "Qrup boşdur — başlıqdakı ＋ ilə API əlavə edin." },
   "postman_group_none": { "message": "Qrupsuz" },
   "postman_group_name": { "message": "Qrupun adı" },
@@ -592,5 +596,5 @@
   "postman_group_error_duplicate": { "message": "Bu adda qrup artıq var." },
   "postman_group_drag": { "message": "Sürükləyin — qrupun yerini dəyişmək üçün" },
   "postman_item_drag": { "message": "Sürükləyib qrupa (və ya Qrupsuz-a) atın" },
-  "postman_help_group": { "message": "＋ Yeni qrup — ad yazın, qrupu olmayan API-lərdən seçin və Tətbiq et basın (seçimsiz də olar). Qrup başlığında ＋ ad dəyişir / API əlavə edir, ✕ qrupu silir (API-lər qalır). ⠿ ilə sürükləyin: qrupu — sırasını dəyişmək, API-ni — qrupa atmaq (Qrupsuz başlığına atanda qrupdan çıxır). Qruplar və içindəki API-lər (redaktə və son cavab ilə) daimi saxlanılır; panel bağlananda yalnız Qrupsuz API-lər silinir." }
+  "postman_help_group": { "message": "＋ Yeni qrup — ad yazın, qrupu olmayan API-lərdən seçin və Tətbiq et basın (seçimsiz də olar). Qrup başlığında ＋ ad dəyişir / API əlavə edir, ✕ qrupu içindəki API-lərlə birlikdə silir (əvvəl təsdiq soruşur). ⠿ ilə sürükləyin: qrupu — sırasını dəyişmək, API-ni — qrupa atmaq (Qrupsuz başlığına atanda qrupdan çıxır). Qruplar və içindəki API-lər (redaktə və son cavab ilə) daimi saxlanılır; panel bağlananda yalnız Qrupsuz API-lər silinir." }
 }

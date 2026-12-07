@@ -48,6 +48,8 @@ export function PostmanTab({
   const [dialog, setDialog] = useState<'new' | PostmanGroup | null>(null);
   /** Drag & drop (R11): where the dragged group / item would land — for the highlight. */
   const [drop, setDrop] = useState<DropTarget>(null);
+  /** Group whose ✕ was pressed — its header asks "silinsin? Bəli / Xeyr". */
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const toggle = (set: typeof setOpen, id: string) =>
     set((prev) => {
       const next = new Set(prev);
@@ -176,30 +178,59 @@ export function PostmanTab({
                     </span>
                     <span className="text-slate-400">{isOpen ? '▾' : '▸'}</span>
                     <span aria-hidden="true">📁</span>
-                    <span className="min-w-0 flex-1 truncate font-semibold">{g.name}</span>
-                    <span className="shrink-0 text-slate-500">{items.length}</span>
-                    <button
-                      title={t('postman_group_edit')}
-                      aria-label={t('postman_group_edit')}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDialog(g);
-                      }}
-                      className="shrink-0 rounded px-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
-                    >
-                      ＋
-                    </button>
-                    <button
-                      title={t('postman_group_delete')}
-                      aria-label={t('postman_group_delete')}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void send({ type: 'POSTMAN_GROUP_DELETE', id: g.id });
-                      }}
-                      className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-800"
-                    >
-                      ✕
-                    </button>
+                    {confirmDelete === g.id ? (
+                      // Delete asks first — the group goes with all its items (2.5.27)
+                      <span
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex min-w-0 flex-1 items-center justify-end gap-1"
+                      >
+                        <span className="min-w-0 truncate text-red-600 dark:text-red-400">
+                          {t('postman_group_delete_confirm', [g.name, String(items.length)])}
+                        </span>
+                        <button
+                          onClick={() => {
+                            setConfirmDelete(null);
+                            void send({ type: 'POSTMAN_GROUP_DELETE', id: g.id });
+                          }}
+                          className="shrink-0 rounded bg-red-600 px-1.5 py-0.5 text-white hover:bg-red-500"
+                        >
+                          {t('common_yes')}
+                        </button>
+                        <button
+                          onClick={() => setConfirmDelete(null)}
+                          className="shrink-0 rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-200"
+                        >
+                          {t('common_no')}
+                        </button>
+                      </span>
+                    ) : (
+                      <>
+                        <span className="min-w-0 flex-1 truncate font-semibold">{g.name}</span>
+                        <span className="shrink-0 text-slate-500">{items.length}</span>
+                        <button
+                          title={t('postman_group_edit')}
+                          aria-label={t('postman_group_edit')}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDialog(g);
+                          }}
+                          className="shrink-0 rounded px-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                        >
+                          ＋
+                        </button>
+                        <button
+                          title={t('postman_group_delete')}
+                          aria-label={t('postman_group_delete')}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setConfirmDelete(g.id);
+                          }}
+                          className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        >
+                          ✕
+                        </button>
+                      </>
+                    )}
                   </div>
                   {isOpen &&
                     (items.length === 0 ? (

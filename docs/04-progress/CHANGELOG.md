@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.27] — 2026-12-07
+### Changed
+- Postman qrupunu ✕ ilə silmək **təsdiq** soruşur (başlıqda "«Ad» və içindəki N API silinsin? Bəli / Xeyr"); Bəli → qrup **içindəki API-lərlə birlikdə** silinir (əvvəl API-lər Qrupsuz-a qayıdırdı)
+
 ## [2.5.26] — 2026-12-07
 ### Changed
 - Postman toolbar (`justify-between`): **＋ Yeni qrup** solda; "● Aktiv" və Enable / Disable sağda

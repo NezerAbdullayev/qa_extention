@@ -228,7 +228,7 @@ export type PanelMessage =
   | { type: 'POSTMAN_TOKEN_CLEAR' }
   /** R11: create a group (no `id`) or rename one; `itemIds` (ungrouped items) move into it. */
   | { type: 'POSTMAN_GROUP_SAVE'; id?: string; name: string; itemIds: string[] }
-  /** R11: delete a group — its items go back to "Qrupsuz". */
+  /** R11: delete a group together with its items (the panel asks first). */
   | { type: 'POSTMAN_GROUP_DELETE'; id: string }
   /** R11 drag: move a group in front of `beforeId` (null = to the end). */
   | { type: 'POSTMAN_GROUP_MOVE'; id: string; beforeId: string | null }

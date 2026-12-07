@@ -2,7 +2,8 @@
 
 ## Git — bütün proseslər git ilə izlənir
 - Hər məntiqi iş (sənəd yeniləməsi, feature, fix) ayrıca commit olur.
-- Müəllif: **Nazar Abdullayev <nazar.abdullayev@cybernet.az>** (lokal `git config`, `--global` yox).
+- Müəllif: **NezerAbdullayev <n1e2z3e4r5@gmail.com>** (lokal `git config`, `--global` yox).
+- Commit və PR-larda **Claude adı / `Co-Authored-By` sətri / "Generated with Claude Code" YAZILMIR** — hamısı yalnız müəllifin adından gedir.
 - **Hər dəyişiklikdən sonra avtomatik commit + push** edilir (`origin main`) — istifadəçinin ayrıca "commit et" deməsini gözləmədən.
 - Bir cavabda bir neçə müstəqil qərar/dəyişiklik varsa → hər biri ayrıca commit, sonra bir push.
 - Remote: https://github.com/NezerAbdullayev/qa_extention

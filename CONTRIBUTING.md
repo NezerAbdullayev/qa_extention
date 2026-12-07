@@ -4,13 +4,13 @@
 
 Repo: https://github.com/NezerAbdullayev/qa_extention
 
-Bütün commit və PR-lar **Nazar Abdullayev** adından getməlidir. Repo-nu klonladıqdan sonra:
+Bütün commit və PR-lar **NezerAbdullayev** adından getməlidir. Repo-nu klonladıqdan sonra:
 
 ```bash
 git clone https://github.com/NezerAbdullayev/qa_extention.git
 cd qa_extention
-git config user.name  "Nazar Abdullayev"
-git config user.email "nazar.abdullayev@cybernet.az"
+git config user.name  "NezerAbdullayev"
+git config user.email "n1e2z3e4r5@gmail.com"
 ```
 
 Yoxlamaq üçün: `git config user.name` və `git config user.email`.

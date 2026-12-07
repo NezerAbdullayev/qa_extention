@@ -70,11 +70,8 @@ Yeni sahə üçün qısa, kiçik hərfli, bir sözlük scope seçin.
 ## 4. Body və footer
 
 - **Body:** *niyə* dəyişdiyini izah edir. Başlıqdan bir boş sətirlə ayrılır. Sadə dəyişiklikdə lazım deyil.
-- **Footer:** əlaqəli feature / issue (`Refs: F-011`) və ya birgə müəllif.
-- Claude-un etdiyi commit-lərin sonunda bu sətir olur:
-  ```
-  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-  ```
+- **Footer:** əlaqəli feature / issue (`Refs: F-011`).
+- Commit-lərdə **Claude adı / `Co-Authored-By` sətri yazılmır** — hamısı yalnız müəllifin adından gedir.
 
 ---
 

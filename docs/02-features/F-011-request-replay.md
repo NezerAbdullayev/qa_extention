@@ -116,7 +116,7 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 3. Siyahıda əvvəlcə qruplar (açılıb-bağlanan başlıq: 📁 ad · say), altında **Qrupsuz** API-lər.
 4. Qrup başlığında:
    - **＋** — həmin pəncərə: adı dəyişmək və qrupsuz API-lərdən yenisini əlavə etmək,
-   - **✕** — qrupu silmək; içindəki API-lər **silinmir**, "Qrupsuz"-a qayıdır.
+   - **✕** — qrupu silmək: əvvəlcə başlıqda **təsdiq** soruşulur ("«Ad» qrupu və içindəki N API silinsin? Bəli / Xeyr"); Bəli → qrup **içindəki API-lərlə birlikdə** silinir (2.5.27).
 5. Ad boş ola bilməz; eyni adda ikinci qrup yaradılmır (böyük / kiçik hərf fərq etmir) → pəncərədə xəbərdarlıq.
 6. Bir API yalnız bir qrupda olur. Qrupdakı API silinəndə (🗑) qrupdan da çıxır.
 7. **Sürükləmə (2.5.24):**
@@ -125,7 +125,7 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
    - API-ni **Qrupsuz** başlığına atmaq → qrupdan çıxır.
    - Atılacaq yer sürükləmə zamanı işıqlanır (qrup üçün mavi xətt — üstü / altı; API üçün qrup çərçivəsi).
 
-**Saxlanma (2.5.23–2.5.25):** qruplar (ad + sıra) **və içindəki API-lər** (orijinal, redaktə, son cavab) **IndexedDB-də daimi** saxlanılır (`settings` → `postmanGroups`, `postmanGroupItems`): panel / brauzer bağlananda itmir. Panel bağlananda yalnız **Qrupsuz** API-lər silinir. Qrup ✕ ilə silinəndə API-ləri Qrupsuz-a keçir (onlar da panel bağlananda silinir).
+**Saxlanma (2.5.23–2.5.25):** qruplar (ad + sıra) **və içindəki API-lər** (orijinal, redaktə, son cavab) **IndexedDB-də daimi** saxlanılır (`settings` → `postmanGroups`, `postmanGroupItems`): panel / brauzer bağlananda itmir. Panel bağlananda yalnız **Qrupsuz** API-lər silinir. Qrup ✕ ilə (təsdiqlə) silinəndə içindəki API-lər də bazadan silinir.
 
 ## Qəbul meyarları
 - [ ] ✈ düymələri Enable-dan asılı olmayaraq həmişə görünür; Disable ikən Send bloklanır, Enable → işləyir
@@ -141,7 +141,7 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 - [ ] Uğurlu → yaşıl toast; uğursuz → qırmızı toast və səbəb
 - [ ] Token panel / brauzer bağlanandan sonra da qalır; ✕ ilə silinir
 - [ ] ＋ Yeni qrup: ad + qrupsuz API-lərdən seçim; seçim olmadan da qrup yaranır
-- [ ] Qrup başlığında ＋ (ad dəyiş / API əlavə et) və ✕ (qrupu sil, API-lər Qrupsuz-a qayıdır)
+- [ ] Qrup başlığında ＋ (ad dəyiş / API əlavə et) və ✕ (təsdiq → qrup içindəki API-lərlə birlikdə silinir; Xeyr → heç nə dəyişmir)
 - [ ] Boş və ya təkrar ad → xəbərdarlıq
 - [ ] Qrupu sürükləyib sırasını dəyişmək olur; sıra panel bağlanandan sonra da qalır
 - [ ] API-ni sürükləyib qrupa atmaq (qrupsuzdan və ya başqa qrupdan) və Qrupsuz-a qaytarmaq olur

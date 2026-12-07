@@ -28,7 +28,7 @@ Yoxlamaq üçün: `git config user.name` və `git config user.email`.
 ## 3. Commit mesajları
 
 [Conventional Commits](https://www.conventionalcommits.org/). Format: `<type>(<scope>): <4-7 sözlük ingiliscə açıqlama>`.
-Tam qaydalar: [CLAUDE.md](CLAUDE.md#commit-mesajı-formatı--həmişə).
+Tam qaydalar: [COMMIT_CONVENTION.md](COMMIT_CONVENTION.md).
 
 ```
 feat(recorder): add start and stop buttons

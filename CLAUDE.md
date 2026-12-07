@@ -9,6 +9,8 @@
 
 ## Commit mesajı formatı — HƏMİŞƏ
 
+> Tam qaydalar (scope siyahısı, bölmə, yoxlama siyahısı): [COMMIT_CONVENTION.md](COMMIT_CONVENTION.md)
+
 ```
 <type>(<scope>): <4-7 sözlük ingiliscə açıqlama>
 ```

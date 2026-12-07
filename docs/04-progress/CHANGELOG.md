@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.20] — 2026-12-07
+### Added
+- Panel açılanda **Record avtomatik başlayır** (aktiv tab http/https-dirsə; qeyd artıq gedirsə və ya siyahı doludursa — pop out / dock, dayandırılmış qeyd — toxunulmur)
+
 ## [2.5.19] — 2026-12-07
 ### Changed
 - Postman toolbar: Enable / Disable solda, 🔑 düyməsi sağ küncdə; düymənin adı "🔑 Mövcud Tokeni əldə et"

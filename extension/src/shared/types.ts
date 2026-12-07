@@ -179,6 +179,12 @@ export type PanelMessage =
   | { type: 'GET_STATE' }
   | { type: 'GET_DETAIL'; id: string }
   | { type: 'START'; tabId: number }
+  /**
+   * Panel opened → start recording by default, but only if nothing is going on (not
+   * recording, empty list — so a pop out / dock or a stopped recording is left alone) and
+   * the tab is a web page (http / https).
+   */
+  | { type: 'AUTO_START'; tabId: number }
   | { type: 'STOP' }
   /** Open the panel in a separate window (or focus it if already open). */
   | { type: 'POP_OUT' }

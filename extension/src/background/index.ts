@@ -597,6 +597,12 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       case 'START':
         await start(msg.tabId);
         return snapshot();
+      case 'AUTO_START': {
+        if (recording || records.size > 0) return snapshot();
+        const url = (await describeTab(msg.tabId))?.url ?? '';
+        if (/^https?:\/\//.test(url)) await start(msg.tabId);
+        return snapshot();
+      }
       case 'POP_OUT':
         await popOut();
         return null;

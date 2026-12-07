@@ -22,7 +22,12 @@ export function useRecorder() {
   const [state, setState] = useState<RecorderState>(INITIAL);
 
   useEffect(() => {
-    send({ type: 'GET_STATE' }).then(setState);
+    // Panel opened → recording starts by default (background decides if it should).
+    void (async () => {
+      setState(await send({ type: 'GET_STATE' }));
+      const id = await activeTabId().catch(() => undefined);
+      if (id !== undefined) setState(await send({ type: 'AUTO_START', tabId: id }));
+    })();
 
     const onMessage = (msg: BackgroundMessage) => {
       if (msg.type === 'STATE') setState(msg.state);

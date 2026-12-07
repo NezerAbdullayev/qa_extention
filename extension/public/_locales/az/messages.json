@@ -478,6 +478,9 @@
   "postman_added": {
     "message": "Postman-a əlavə olundu"
   },
+  "postman_add_failed": {
+    "message": "Postman-a əlavə olunmadı — request tapılmadı"
+  },
   "postman_delete": {
     "message": "Siyahıdan sil"
   },

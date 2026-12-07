@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.28] — 2026-12-07
+### Changed
+- ✈ Postman-a göndər: uğurlu olanda **yaşıl** toast ("✓ Postman-a əlavə olundu"), alınmayanda **qırmızı** ("Postman-a əlavə olunmadı — request tapılmadı"); əvvəl boz idi və xəta göstərilmirdi
+
 ## [2.5.27] — 2026-12-07
 ### Changed
 - Postman qrupunu ✕ ilə silmək **təsdiq** soruşur (başlıqda "«Ad» və içindəki N API silinsin? Bəli / Xeyr"); Bəli → qrup **içindəki API-lərlə birlikdə** silinir (əvvəl API-lər Qrupsuz-a qayıdırdı)

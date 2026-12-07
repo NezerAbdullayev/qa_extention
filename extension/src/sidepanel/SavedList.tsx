@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { t } from '../shared/i18n';
 import { requestName } from '../shared/requestName';
-import type { PanelMessage, SavedApiSummary, SaveResult } from '../shared/types';
+import type { PanelMessage, SavedApiSummary, SaveResult, ToastKind } from '../shared/types';
 import { CompareView } from './CompareView';
 import { NameDialog } from './NameDialog';
 import { PostmanButton } from './PostmanButton';
@@ -27,7 +27,7 @@ export function SavedList({
   onToast,
 }: {
   items: SavedApiSummary[];
-  onToast: (text: string) => void;
+  onToast: (text: string, kind?: ToastKind) => void;
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());

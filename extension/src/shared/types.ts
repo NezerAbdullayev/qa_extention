@@ -62,7 +62,18 @@ export interface RecorderState {
   postman: PostmanRow[];
   /** F-011 R10: token taken with 🔑 (kept in IndexedDB, never cleared automatically). */
   postmanToken: PostmanToken | null;
+  /** F-011 R11: groups of the "Postman" tab, in creation order (memory only). */
+  postmanGroups: PostmanGroup[];
 }
+
+/** F-011 R11: a group in the "Postman" tab. Items point to it with `groupId`. */
+export interface PostmanGroup {
+  id: string;
+  name: string;
+}
+
+/** F-011 R11: create (no id) or edit a group — rename + move ungrouped items into it. */
+export type PostmanGroupResult = { ok: true } | { ok: false; error: 'empty' | 'duplicate' | 'not_found' };
 
 /** F-011 R10: token found by 🔑 — applied as `header: value` to every Postman request. */
 export interface PostmanToken {
@@ -114,6 +125,8 @@ export interface PostmanItem {
   original: PostmanRequest;
   edited: PostmanRequest;
   last?: PostmanResponse;
+  /** R11: group it belongs to; none = "Qrupsuz". */
+  groupId?: string;
 }
 
 /** F-011: light list row of the "Postman" tab. */
@@ -124,6 +137,7 @@ export interface PostmanRow {
   url: string;
   status?: number;
   failed?: boolean;
+  groupId?: string;
 }
 
 /** F-010 State Watcher: one `data-watch` item of the page. */
@@ -212,6 +226,10 @@ export type PanelMessage =
   | { type: 'POSTMAN_TOKEN_FETCH'; tabId: number }
   /** R10: forget the kept token. */
   | { type: 'POSTMAN_TOKEN_CLEAR' }
+  /** R11: create a group (no `id`) or rename one; `itemIds` (ungrouped items) move into it. */
+  | { type: 'POSTMAN_GROUP_SAVE'; id?: string; name: string; itemIds: string[] }
+  /** R11: delete a group — its items go back to "Qrupsuz". */
+  | { type: 'POSTMAN_GROUP_DELETE'; id: string }
   /** F-002: HAR of the last recording. */
   | { type: 'EXPORT_HAR' }
   // ---- F-003 saved APIs

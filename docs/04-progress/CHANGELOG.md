@@ -2,6 +2,11 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.22] — 2026-12-07
+### Added
+- F-011 Postman: **📁 qruplar** — Enable-ın yanında **＋ Yeni qrup**: ad + qrupu olmayan API-lərdən seçim → Tətbiq et (seçimsiz də qrup yaranır). Siyahıda əvvəlcə qruplar (açılıb-bağlanır), sonra "Qrupsuz"
+- Qrup başlığında **＋** (ad dəyiş / API əlavə et) və **✕** (qrupu sil — API-lər Qrupsuz-a qayıdır); boş / təkrar ad → xəbərdarlıq. Qruplar yaddaşda, panel bağlananda silinir
+
 ## [2.5.21] — 2026-12-07
 ### Changed
 - 🔑 **Mövcud Tokeni əldə et** düyməsi Postman toolbar-ından panelin başlığına — "API Lens" yazısı ilə sağdakı ikonların **tam ortasına** keçdi (hər tab-dan görünür)

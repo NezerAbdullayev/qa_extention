@@ -270,6 +270,7 @@ export function App() {
               enabled={state.postmanEnabled}
               rows={state.postman}
               token={state.postmanToken}
+              groups={state.postmanGroups}
             />
           </main>
         ) : tab === 'state' && showState ? (

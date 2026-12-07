@@ -22,7 +22,14 @@ import type {
   RecorderState,
   RequestRecord,
 } from '../shared/types';
-import type { PostmanItem, PostmanToken, PostmanTokenResult, WatchItem } from '../shared/types';
+import type {
+  PostmanGroup,
+  PostmanGroupResult,
+  PostmanItem,
+  PostmanToken,
+  PostmanTokenResult,
+  WatchItem,
+} from '../shared/types';
 import { postmanName, sendInTab, toPostmanRequest } from './postman';
 import { applyToken, findToken } from './token';
 import { PANEL_PORT, toRow } from '../shared/types';
@@ -58,6 +65,8 @@ let watchScriptId: string | undefined;
 // Send; adding with ✈ always works.
 let postmanEnabled = false;
 const postman = new Map<string, PostmanItem>();
+/** R11 groups — memory only, like the list (Map keeps creation order). */
+const postmanGroups = new Map<string, PostmanGroup>();
 /** R10 🔑 token — kept in IndexedDB (`settings`), like saved APIs: never cleared automatically. */
 const TOKEN_KEY = 'postmanToken';
 let postmanToken: PostmanToken | null = null;
@@ -85,7 +94,9 @@ function snapshot(): RecorderState {
       url: i.edited.url,
       status: i.last?.status,
       failed: i.last?.error !== undefined,
+      groupId: i.groupId,
     })),
+    postmanGroups: [...postmanGroups.values()],
     watched: [...watched.values()].sort((x, y) => x.name.localeCompare(y.name)),
   };
 }
@@ -183,6 +194,7 @@ async function closeAndClear(): Promise<void> {
   await stopWatch(); // nobody can see or turn it off once the panel is gone
   postmanEnabled = false; // F-011 R5: the Postman list is gone with the panel
   postman.clear();
+  postmanGroups.clear();
   await clearRecords();
   await saveSession();
   scheduleBroadcast();
@@ -684,6 +696,35 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         scheduleBroadcast();
         return { ok: true, token: postmanToken, applied: postman.size } satisfies PostmanTokenResult;
       }
+      case 'POSTMAN_GROUP_SAVE': {
+        const name = msg.name.trim();
+        if (name === '') return { ok: false, error: 'empty' } satisfies PostmanGroupResult;
+        const clash = [...postmanGroups.values()].some(
+          (g) => g.id !== msg.id && g.name.toLowerCase() === name.toLowerCase(),
+        );
+        if (clash) return { ok: false, error: 'duplicate' } satisfies PostmanGroupResult;
+        let group: PostmanGroup;
+        if (msg.id) {
+          const found = postmanGroups.get(msg.id);
+          if (!found) return { ok: false, error: 'not_found' } satisfies PostmanGroupResult;
+          found.name = name;
+          group = found;
+        } else {
+          group = { id: crypto.randomUUID(), name };
+          postmanGroups.set(group.id, group);
+        }
+        for (const id of msg.itemIds) {
+          const item = postman.get(id);
+          if (item && item.groupId === undefined) item.groupId = group.id; // only ungrouped ones
+        }
+        scheduleBroadcast();
+        return { ok: true } satisfies PostmanGroupResult;
+      }
+      case 'POSTMAN_GROUP_DELETE':
+        postmanGroups.delete(msg.id);
+        for (const item of postman.values()) if (item.groupId === msg.id) delete item.groupId;
+        scheduleBroadcast();
+        return null;
       case 'POSTMAN_TOKEN_CLEAR':
         postmanToken = null;
         await settingsDb.delete(TOKEN_KEY);

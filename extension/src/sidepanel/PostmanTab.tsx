@@ -5,6 +5,7 @@ import type {
   PostmanItem,
   PostmanRequest,
   PostmanResponse,
+  PostmanGroup,
   PostmanRow,
   PostmanToken,
   PostmanTokenResult,
@@ -13,6 +14,7 @@ import type {
 import { activeTabId } from './activeTab';
 import { JsonTree } from './JsonTree';
 import { ResizableBox } from './ResizableBox';
+import { PostmanGroupDialog } from './PostmanGroupDialog';
 
 const send = <T,>(msg: PanelMessage) => chrome.runtime.sendMessage(msg) as Promise<T>;
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
@@ -22,24 +24,42 @@ const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
  * possible) — edit and send again from inside the page of the active tab. Its own Enable /
  * Disable button gates ONLY Send; the list lives in memory and is gone when the panel closes.
  * 🔑 Token (R10) finds the app's token, keeps it forever and applies it to every request.
+ * 📁 Groups (R11): groups first, then "Qrupsuz" items.
  */
 export function PostmanTab({
   enabled,
   rows,
   token,
+  groups,
 }: {
   enabled: boolean;
   rows: PostmanRow[];
   token: PostmanToken | null;
+  groups: PostmanGroup[];
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
-  const toggleOpen = (id: string) =>
-    setOpen((prev) => {
+  const [closedGroups, setClosedGroups] = useState<Set<string>>(new Set());
+  /** Group dialog: null = closed, 'new' = create, otherwise the group being edited. */
+  const [dialog, setDialog] = useState<'new' | PostmanGroup | null>(null);
+  const toggle = (set: typeof setOpen, id: string) =>
+    set((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+
+  const ungrouped = rows.filter((r) => r.groupId === undefined || !groups.some((g) => g.id === r.groupId));
+  const itemRow = (row: PostmanRow) => (
+    <PostmanItemRow
+      key={row.id}
+      row={row}
+      open={open.has(row.id)}
+      onToggle={() => toggle(setOpen, row.id)}
+      enabled={enabled}
+      tokenAt={token?.at ?? 0}
+    />
+  );
 
   return (
     <div className="flex h-full flex-col">
@@ -54,6 +74,12 @@ export function PostmanTab({
         >
           {enabled ? t('postman_disable') : t('postman_enable')}
         </button>
+        <button
+          onClick={() => setDialog('new')}
+          className="rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+        >
+          ＋ {t('postman_group_new')}
+        </button>
         {enabled && (
           <span className="flex items-center gap-1.5 text-slate-500">
             <span className="h-2 w-2 rounded-full bg-green-500" />
@@ -65,45 +91,114 @@ export function PostmanTab({
       <PostmanHelp />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {rows.length === 0 ? (
+        {rows.length === 0 && groups.length === 0 ? (
           <p className="px-3 py-6 text-center text-xs text-slate-400">{t('postman_empty')}</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
-            {rows.map((row) => (
-              <li key={row.id} className={open.has(row.id) ? 'bg-slate-50/60' : ''}>
-                <div
-                  onClick={() => toggleOpen(row.id)}
-                  title={row.url}
-                  className="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-slate-50"
-                >
-                  <span className="text-slate-400">{open.has(row.id) ? '▾' : '▸'}</span>
-                  <span className="min-w-0 flex-1 truncate font-mono text-xs">{row.name}</span>
-                  <span className="w-14 shrink-0 text-xs text-slate-500">{row.method}</span>
-                  <StatusText status={row.status} failed={row.failed} />
-                  <button
-                    title={t('postman_delete')}
-                    aria-label={t('postman_delete')}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void send({ type: 'POSTMAN_DELETE', id: row.id });
-                    }}
-                    className="shrink-0 rounded px-1 hover:bg-slate-200"
+          <>
+            {groups.map((g) => {
+              const items = rows.filter((r) => r.groupId === g.id);
+              const isOpen = !closedGroups.has(g.id);
+              return (
+                <section key={g.id} className="border-b border-slate-200">
+                  <div
+                    onClick={() => toggle(setClosedGroups, g.id)}
+                    className="flex cursor-pointer items-center gap-2 bg-slate-50 px-3 py-1.5 text-xs hover:bg-slate-100"
                   >
-                    🗑
-                  </button>
-                </div>
-                {open.has(row.id) && (
-                  // remount after 🔑 so the form shows the new token
-                  <PostmanEditor key={token?.at ?? 0} id={row.id} enabled={enabled} />
-                )}
-              </li>
-            ))}
-          </ul>
+                    <span className="text-slate-400">{isOpen ? '▾' : '▸'}</span>
+                    <span aria-hidden="true">📁</span>
+                    <span className="min-w-0 flex-1 truncate font-semibold">{g.name}</span>
+                    <span className="shrink-0 text-slate-500">{items.length}</span>
+                    <button
+                      title={t('postman_group_edit')}
+                      aria-label={t('postman_group_edit')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDialog(g);
+                      }}
+                      className="shrink-0 rounded px-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                    >
+                      ＋
+                    </button>
+                    <button
+                      title={t('postman_group_delete')}
+                      aria-label={t('postman_group_delete')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void send({ type: 'POSTMAN_GROUP_DELETE', id: g.id });
+                      }}
+                      className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-800"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  {isOpen &&
+                    (items.length === 0 ? (
+                      <p className="px-3 py-2 pl-9 text-xs text-slate-400">{t('postman_group_empty')}</p>
+                    ) : (
+                      <ul className="divide-y divide-slate-100 pl-4">{items.map(itemRow)}</ul>
+                    ))}
+                </section>
+              );
+            })}
+            {groups.length > 0 && ungrouped.length > 0 && (
+              <h3 className="bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-500">
+                {t('postman_group_none')} · {ungrouped.length}
+              </h3>
+            )}
+            <ul className="divide-y divide-slate-100">{ungrouped.map(itemRow)}</ul>
+          </>
         )}
       </div>
+
+      {dialog && (
+        <PostmanGroupDialog
+          group={dialog === 'new' ? undefined : dialog}
+          ungrouped={ungrouped}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </div>
   );
 }
+
+/** One request row + its edit form when open. */
+function PostmanItemRow(props: {
+  row: PostmanRow;
+  open: boolean;
+  onToggle: () => void;
+  enabled: boolean;
+  /** 🔑 time — remount the form after 🔑 so it shows the new token. */
+  tokenAt: number;
+}) {
+  const { row, open } = props;
+  return (
+    <li className={open ? 'bg-slate-50/60' : ''}>
+      <div
+        onClick={props.onToggle}
+        title={row.url}
+        className="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-slate-50"
+      >
+        <span className="text-slate-400">{open ? '▾' : '▸'}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-xs">{row.name}</span>
+        <span className="w-14 shrink-0 text-xs text-slate-500">{row.method}</span>
+        <StatusText status={row.status} failed={row.failed} />
+        <button
+          title={t('postman_delete')}
+          aria-label={t('postman_delete')}
+          onClick={(e) => {
+            e.stopPropagation();
+            void send({ type: 'POSTMAN_DELETE', id: row.id });
+          }}
+          className="shrink-0 rounded px-1 hover:bg-slate-200"
+        >
+          🗑
+        </button>
+      </div>
+      {open && <PostmanEditor key={props.tokenAt} id={row.id} enabled={props.enabled} />}
+    </li>
+  );
+}
+
 
 function StatusText({ status, failed }: { status?: number; failed?: boolean }) {
   const isError = failed || (status ?? 0) >= 400;
@@ -313,6 +408,7 @@ const HELP_NOTES = [
   'postman_help_1',
   'postman_help_2',
   'postman_help_3',
+  'postman_help_group',
   'postman_help_4',
   'postman_help_token',
   'postman_help_5',

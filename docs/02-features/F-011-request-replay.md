@@ -125,7 +125,7 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
    - API-ni **Qrupsuz** başlığına atmaq → qrupdan çıxır.
    - Atılacaq yer sürükləmə zamanı işıqlanır (qrup üçün mavi xətt — üstü / altı; API üçün qrup çərçivəsi).
 
-**Saxlanma (2.5.23):** qruplar (ad + sıra) **IndexedDB-də daimi** saxlanılır (`settings` → `postmanGroups`, token kimi): panel / brauzer bağlananda itmir, yalnız ✕ ilə silinir. İçindəki API-lər isə Postman siyahısı kimi yaddaşdadır — panel bağlananda silinir, qrup **boş** qalır.
+**Saxlanma (2.5.23–2.5.25):** qruplar (ad + sıra) **və içindəki API-lər** (orijinal, redaktə, son cavab) **IndexedDB-də daimi** saxlanılır (`settings` → `postmanGroups`, `postmanGroupItems`): panel / brauzer bağlananda itmir. Panel bağlananda yalnız **Qrupsuz** API-lər silinir. Qrup ✕ ilə silinəndə API-ləri Qrupsuz-a keçir (onlar da panel bağlananda silinir).
 
 ## Qəbul meyarları
 - [ ] ✈ düymələri Enable-dan asılı olmayaraq həmişə görünür; Disable ikən Send bloklanır, Enable → işləyir
@@ -161,7 +161,7 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 | R3 | Redaktə yadda qalsın | **Bəli** + "Orijinala qaytar" |
 | R1b | Tab-ın adı | **Postman (N)** — tanış ad, nə etdiyi dərhal aydındır |
 | R4 | POST / PUT / DELETE təsdiqi | **Xeyr** — Send dərhal göndərir |
-| R5 | Siyahı saxlanılsın | **Xeyr** — yalnız yaddaşda; panel bağlanması → itir (Disable silmir, 2.5.17) |
+| R5 | Siyahı saxlanılsın | **Qrupsuzlar — xeyr** (yaddaşda; panel bağlanması → itir, Disable silmir, 2.5.17); **qrupdakılar — bəli**, IndexedDB-də (2.5.25) |
 | R6 | Aktivləşdirmə | Tab-ın öz **Enable ⇄ Disable** düyməsi — **yalnız Send-i** aktivləşdirir; ✈ və siyahı həmişə işləyir, Disable siyahını silmir (2026-12-07, 2.5.17) |
 | R7 | Göndərmə düyməsi | **✈ kağız təyyarə** ikonu, 💾-nin yanında, tooltip "Postman-a göndər"; **Qeyd və Saxlanmışlar**-da |
 | R8 | Saxlanmışlardan da göndərmək | **Bəli** |

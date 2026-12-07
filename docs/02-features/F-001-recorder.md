@@ -12,6 +12,7 @@ QA və developer Inspect açmadan problemin baş verdiyi andakı bütün API tra
 
 ## Qəbul meyarları
 - [x] Side panel-də Start / Stop düyməsi var
+- [ ] Panel açılanda qeyd **avtomatik başlayır** (aktiv tab http/https səhifəsidirsə; artıq qeyd gedirsə və ya siyahı boş deyilsə — pop out / dock, dayandırılmış qeyd — toxunulmur) (2026-12-07, 2.5.20)
 - [x] Qeyd zamanı ikon/badge qeydin getdiyini göstərir (məs. qırmızı "REC")
 - [x] Yalnız **XHR / Fetch** tipli request-lər yazılır (CDP `Network.requestWillBeSent` → `type` = `XHR` və ya `Fetch`); şəkil, CSS, JS, font, HTML sənəd yazılmır (Sessiya #2, Q11)
 - [x] Hər request üçün: URL, method, request headers, payload, status, response headers, response body, timing

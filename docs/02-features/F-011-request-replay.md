@@ -79,7 +79,7 @@ Alternativ (rədd edildi): extension-un öz `fetch`-i — cookie getmir, `<all_u
 - `Authorization` token-i qeyd anındakı dəyərdir; vaxtı bitibsə formda dəyişilir və ya **🔑 Token** ilə yenilənir (aşağıda).
 
 ## 🔑 Token düyməsi (R10, 2.5.18)
-Toolbar-da Enable ⇄ Disable və "Aktiv"-in yanında (sol tərəf) **🔑 Token** düyməsi. Basanda aktiv tab-dan **mövcud token** tapılır, saxlanılır və bütün Postman sorğularına tətbiq olunur.
+Panelin **başlığında, "API Lens" yazısı ilə sağdakı ikonların tam ortasında** **🔑 Mövcud Tokeni əldə et** düyməsi (2.5.21; əvvəl Postman toolbar-ında idi). Basanda aktiv tab-dan **mövcud token** tapılır, saxlanılır və bütün Postman sorğularına tətbiq olunur.
 
 ### Harada axtarılır (hamısı yoxlanılır)
 | # | Mənbə | Nə götürülür |

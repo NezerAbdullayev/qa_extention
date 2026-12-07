@@ -38,12 +38,16 @@ export function App() {
   // F-003: tabs, save dialog, toast notification.
   const [tab, setTab] = useState<'record' | 'saved' | 'state' | 'postman'>('record');
   const [saving, setSaving] = useState<RequestRow | null>(null);
-  const [toast, setToast] = useState<{ text: string; kind?: ToastKind } | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Toasts stack (newest at the bottom), each one disappears on its own timer.
+  const [toasts, setToasts] = useState<{ id: number; text: string; kind?: ToastKind }[]>([]);
+  const toastSeq = useRef(0);
   const showToast = useCallback((text: string, kind?: ToastKind) => {
-    setToast({ text, kind });
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), kind === 'error' ? 4000 : 2500);
+    const id = ++toastSeq.current;
+    setToasts((prev) => [...prev, { id, text, kind }].slice(-5)); // at most 5 on screen
+    setTimeout(
+      () => setToasts((prev) => prev.filter((x) => x.id !== id)),
+      kind === 'error' ? 4000 : 2500,
+    );
   }, []);
   const count = state.requests.length;
   // F-011: ✈ "Postman-a göndər" in "Qeyd" rows — always shown (Enable gates only Send).
@@ -381,22 +385,25 @@ export function App() {
         />
       )}
 
-      {toast && (
+      {toasts.length > 0 && (
         <div
           role="status"
-          className="pointer-events-none fixed inset-x-0 bottom-3 z-50 flex justify-center px-3"
+          className="pointer-events-none fixed inset-x-0 bottom-3 z-50 flex flex-col items-center gap-1.5 px-3"
         >
-          <span
-            className={`rounded px-3 py-1.5 text-xs text-white shadow-lg ${
-              toast.kind === 'error'
-                ? 'bg-red-600'
-                : toast.kind === 'success'
-                  ? 'bg-green-700'
-                  : 'bg-gray-800 dark:bg-gray-700'
-            }`}
-          >
-            {toast.text}
-          </span>
+          {toasts.map((toast) => (
+            <span
+              key={toast.id}
+              className={`rounded px-3 py-1.5 text-xs text-white shadow-lg ${
+                toast.kind === 'error'
+                  ? 'bg-red-600'
+                  : toast.kind === 'success'
+                    ? 'bg-green-700'
+                    : 'bg-gray-800 dark:bg-gray-700'
+              }`}
+            >
+              {toast.text}
+            </span>
+          ))}
         </div>
       )}
     </div>

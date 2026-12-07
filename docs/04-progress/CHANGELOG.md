@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.29] — 2026-12-07
+### Changed
+- Toast-lar üst-üstə yazılmır: eyni anda bir neçəsi olanda **alt-alta** görünür (ən yenisi altda, ən çox 5), hər biri öz vaxtında yox olur
+
 ## [2.5.28] — 2026-12-07
 ### Changed
 - ✈ Postman-a göndər: uğurlu olanda **yaşıl** toast ("✓ Postman-a əlavə olundu"), alınmayanda **qırmızı** ("Postman-a əlavə olunmadı — request tapılmadı"); əvvəl boz idi və xəta göstərilmirdi

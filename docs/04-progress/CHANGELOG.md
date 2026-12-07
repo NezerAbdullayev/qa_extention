@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.26] — 2026-12-07
+### Changed
+- Postman toolbar (`justify-between`): **＋ Yeni qrup** solda; "● Aktiv" və Enable / Disable sağda
+
 ## [2.5.25] — 2026-12-07
 ### Changed
 - F-011 Postman: **qrupdakı API-lər də IndexedDB-də daimi saxlanılır** (`settings` → `postmanGroupItems`: orijinal, redaktə, son cavab) — panel / brauzer bağlananda itmir; yalnız Qrupsuz API-lər panel bağlananda silinir

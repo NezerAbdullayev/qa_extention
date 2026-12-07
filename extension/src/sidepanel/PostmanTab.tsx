@@ -105,29 +105,32 @@ export function PostmanTab({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-1.5 text-xs">
-        <button
-          onClick={() => send({ type: enabled ? 'POSTMAN_DISABLE' : 'POSTMAN_ENABLE' })}
-          className={`rounded border px-3 py-1 font-medium text-white ${
-            enabled
-              ? 'border-gray-900 bg-gray-800 hover:bg-gray-700 dark:border-gray-700 dark:bg-gray-600 dark:hover:bg-gray-500'
-              : 'border-[oklch(0.18_0.08_263.35)] bg-[oklch(0.27_0.11_263.35)] hover:bg-[oklch(0.4_0.17_263.22)]'
-          }`}
-        >
-          {enabled ? t('postman_disable') : t('postman_enable')}
-        </button>
+      {/* Toolbar: ＋ Yeni qrup on the left · status + Enable / Disable on the right */}
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-1.5 text-xs">
         <button
           onClick={() => setDialog('new')}
           className="rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
         >
           ＋ {t('postman_group_new')}
         </button>
-        {enabled && (
-          <span className="flex items-center gap-1.5 text-slate-500">
-            <span className="h-2 w-2 rounded-full bg-green-500" />
-            {t('postman_status_on')}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {enabled && (
+            <span className="flex items-center gap-1.5 text-slate-500">
+              <span className="h-2 w-2 rounded-full bg-green-500" />
+              {t('postman_status_on')}
+            </span>
+          )}
+          <button
+            onClick={() => send({ type: enabled ? 'POSTMAN_DISABLE' : 'POSTMAN_ENABLE' })}
+            className={`rounded border px-3 py-1 font-medium text-white ${
+              enabled
+                ? 'border-gray-900 bg-gray-800 hover:bg-gray-700 dark:border-gray-700 dark:bg-gray-600 dark:hover:bg-gray-500'
+                : 'border-[oklch(0.18_0.08_263.35)] bg-[oklch(0.27_0.11_263.35)] hover:bg-[oklch(0.4_0.17_263.22)]'
+            }`}
+          >
+            {enabled ? t('postman_disable') : t('postman_enable')}
+          </button>
+        </div>
       </div>
       {token && <TokenInfo token={token} />}
       <PostmanHelp />

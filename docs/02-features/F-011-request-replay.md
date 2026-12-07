@@ -120,7 +120,7 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 5. Ad boş ola bilməz; eyni adda ikinci qrup yaradılmır (böyük / kiçik hərf fərq etmir) → pəncərədə xəbərdarlıq.
 6. Bir API yalnız bir qrupda olur. Qrupdakı API silinəndə (🗑) qrupdan da çıxır.
 
-**Saxlanma:** Postman siyahısı kimi — yalnız yaddaşda; panel bağlananda qruplar da silinir (Disable silmir).
+**Saxlanma (2.5.23):** qruplar (ad + sıra) **IndexedDB-də daimi** saxlanılır (`settings` → `postmanGroups`, token kimi): panel / brauzer bağlananda itmir, yalnız ✕ ilə silinir. İçindəki API-lər isə Postman siyahısı kimi yaddaşdadır — panel bağlananda silinir, qrup **boş** qalır.
 
 ## Qəbul meyarları
 - [ ] ✈ düymələri Enable-dan asılı olmayaraq həmişə görünür; Disable ikən Send bloklanır, Enable → işləyir
@@ -160,7 +160,7 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 | R8 | Saxlanmışlardan da göndərmək | **Bəli** |
 | R9 | Aktiv tab ilə API eyni origin olmalıdır? | **Xeyr** (koda keçəndə dəyişdi) — API çox vaxt başqa domendədir; sorğu tətbiq kimi gedir |
 | R10 | Token avtomatik götürülsün | **Bəli** — 🔑 Token düyməsi; bütün mənbələr yoxlanılır, bütün sorğulara tətbiq olunur, IndexedDB-də daimi saxlanılır (2026-12-07, 2.5.18) |
-| R11 | Postman-da qruplaşdırma | **Bəli** — ＋ Yeni qrup, ad + qrupsuz API-lərdən seçim (boş qrup da olar); yalnız yaddaşda (2026-12-07, 2.5.22) |
+| R11 | Postman-da qruplaşdırma | **Bəli** — ＋ Yeni qrup, ad + qrupsuz API-lərdən seçim (boş qrup da olar); qruplar IndexedDB-də daimi, API-lər yaddaşda (2026-12-07, 2.5.22–2.5.23) |
 
 ## Kod
 - `extension/src/background/postman.ts` — header süzgəci (`Cookie`, `Origin`, `Sec-*`, `:authority`…), səhifədə işləyən `fetch` (arqumentlər JSON kimi ötürülür, koda yapışdırılmır), debugger sessiyası paylaşılır / müvəqqəti qoşulur.

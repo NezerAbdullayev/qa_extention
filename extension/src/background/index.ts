@@ -12,7 +12,7 @@
  *
  * TODO (F-001): console errors / exceptions, redirect chain, masking (F-005).
  */
-import { db } from './db';
+import { db, settingsDb } from './db';
 import { buildHar } from '../shared/har';
 import { deleteAllSaved, deleteSaved, getSaved, listSaved, renameSaved, saveApi } from './saved';
 import type {
@@ -22,8 +22,9 @@ import type {
   RecorderState,
   RequestRecord,
 } from '../shared/types';
-import type { PostmanItem, WatchItem } from '../shared/types';
+import type { PostmanItem, PostmanToken, PostmanTokenResult, WatchItem } from '../shared/types';
 import { postmanName, sendInTab, toPostmanRequest } from './postman';
+import { applyToken, findToken } from './token';
 import { PANEL_PORT, toRow } from '../shared/types';
 import { isLocalUrl } from '../shared/isLocalUrl';
 
@@ -57,6 +58,9 @@ let watchScriptId: string | undefined;
 // Send; adding with ✈ always works.
 let postmanEnabled = false;
 const postman = new Map<string, PostmanItem>();
+/** R10 🔑 token — kept in IndexedDB (`settings`), like saved APIs: never cleared automatically. */
+const TOKEN_KEY = 'postmanToken';
+let postmanToken: PostmanToken | null = null;
 
 chrome.sidePanel
   .setPanelBehavior({ openPanelOnActionClick: true })
@@ -73,6 +77,7 @@ function snapshot(): RecorderState {
     requests: [...records.values()].map(toRow),
     watchActive: watchTabId !== null,
     postmanEnabled,
+    postmanToken,
     postman: [...postman.values()].map((i) => ({
       id: i.id,
       name: i.name,
@@ -115,6 +120,7 @@ function saveSession(): Promise<void> {
 const ready: Promise<void> = (async () => {
   try {
     for (const r of await db.getAll()) records.set(r.id, r);
+    postmanToken = (await settingsDb.get<PostmanToken>(TOKEN_KEY).catch(() => undefined)) ?? null;
     const saved = (await chrome.storage.session.get(SESSION_KEY))[SESSION_KEY] as
       | { recording: boolean; tabId: number | null; seq: number; watchTabId?: number | null }
       | undefined;
@@ -633,7 +639,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
           id: crypto.randomUUID(),
           name: postmanName(request),
           original: request,
-          edited: structuredClone(request),
+          edited: postmanToken ? applyToken(request, postmanToken) : structuredClone(request),
         };
         postman.set(item.id, item);
         scheduleBroadcast();
@@ -652,12 +658,29 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       case 'POSTMAN_RESET': {
         const item = postman.get(msg.id);
         if (!item) return null;
-        item.edited = structuredClone(item.original);
+        item.edited = postmanToken
+          ? applyToken(item.original, postmanToken)
+          : structuredClone(item.original);
         scheduleBroadcast();
         return item;
       }
       case 'POSTMAN_DELETE':
         postman.delete(msg.id);
+        scheduleBroadcast();
+        return null;
+      case 'POSTMAN_TOKEN_FETCH': {
+        const shared = (recording && tabId === msg.tabId) || watchTabId === msg.tabId;
+        const found = await findToken(msg.tabId, shared, [...records.values()], target?.url);
+        if (!found.ok) return found satisfies PostmanTokenResult;
+        postmanToken = found.token;
+        await settingsDb.put(TOKEN_KEY, postmanToken);
+        for (const item of postman.values()) item.edited = applyToken(item.edited, postmanToken);
+        scheduleBroadcast();
+        return { ok: true, token: postmanToken, applied: postman.size } satisfies PostmanTokenResult;
+      }
+      case 'POSTMAN_TOKEN_CLEAR':
+        postmanToken = null;
+        await settingsDb.delete(TOKEN_KEY);
         scheduleBroadcast();
         return null;
       case 'POSTMAN_SEND': {

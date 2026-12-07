@@ -2,13 +2,14 @@
  * IndexedDB storage (F-001, F-003, NFR-02).
  *  - `requests`  — current recording; cleared on every Start (Session #2, Q12).
  *  - `savedApis` — requests saved with 💾; never cleared automatically (Session #3, Q3).
+ *  - `settings`  — small key → value data kept forever (F-011 R10: Postman token).
  * The MV3 service worker can be suspended; everything is written here immediately.
  */
 import type { RequestRecord, SavedApi } from '../shared/types';
 
 const DB_NAME = 'api-lens';
-const DB_VERSION = 2;
-type StoreName = 'requests' | 'savedApis';
+const DB_VERSION = 3;
+type StoreName = 'requests' | 'savedApis' | 'settings';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -21,6 +22,7 @@ function open(): Promise<IDBDatabase> {
         db.createObjectStore('requests', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('savedApis'))
         db.createObjectStore('savedApis', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings'); // out-of-line keys
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -68,4 +70,12 @@ export const savedDb = {
   delete: (id: string) => run('savedApis', 'readwrite', (s) => s.delete(id)).then(() => undefined),
   /** Only on the user's explicit "Hamısını sil" (confirmed). */
   clear: () => run('savedApis', 'readwrite', (s) => s.clear()).then(() => undefined),
+};
+
+/** Small key → value settings, kept forever (F-011 R10: Postman token). */
+export const settingsDb = {
+  get: <T>(key: string) => run<T | undefined>('settings', 'readonly', (s) => s.get(key)),
+  put: (key: string, value: unknown) =>
+    run('settings', 'readwrite', (s) => s.put(value, key)).then(() => undefined),
+  delete: (key: string) => run('settings', 'readwrite', (s) => s.delete(key)).then(() => undefined),
 };

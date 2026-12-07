@@ -7,6 +7,7 @@
 ## 2026-12-07
 **Görülən işlər**
 - F-011 Postman: ✈ həmişə görünür, Enable yalnız Send-i aktivləşdirir; Disable siyahını silmir (2.5.17)
+- F-011 Postman: 🔑 Token — tokeni bütün mənbələrdən tapıb bütün sorğulara tətbiq edir, IndexedDB-də daimi saxlayır (2.5.18)
 
 **Növbəti addım**
 - Postman vəziyyətini `chrome.storage.session`-a yazmaq (service worker dayananda siyahı itməsin)

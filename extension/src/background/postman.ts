@@ -84,39 +84,59 @@ function fetchExpression(req: PostmanRequest): string {
 })(${JSON.stringify(args)})`;
 }
 
-/**
- * Runs the request in the tab. `shared` = the recorder / watcher already holds the debugger
- * session of this tab; otherwise attach just for this request and detach right after.
- */
+/** Runs the request in the tab (`shared`: see withDebugger). */
 export async function sendInTab(
   tabId: number,
   req: PostmanRequest,
   shared: boolean,
 ): Promise<PostmanResponse> {
-  const debuggee = { tabId };
   const at = Date.now();
+  const run = await withDebugger(tabId, shared, (debuggee) =>
+    evaluate<Partial<Omit<PostmanResponse, 'at'>> | undefined>(debuggee, fetchExpression(req)),
+  );
+  if (!run.ok) return { error: run.error, ms: 0, at };
+  return { ms: 0, ...run.value, at };
+}
+
+const errText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+/**
+ * Runs `fn` with a debugger session of the tab. `shared` = the recorder / watcher already
+ * holds it; otherwise attach just for `fn` and detach right after.
+ */
+export async function withDebugger<T>(
+  tabId: number,
+  shared: boolean,
+  fn: (debuggee: chrome.debugger.Debuggee) => Promise<T>,
+): Promise<{ ok: true; value: T } | { ok: false; error: string; attach?: boolean }> {
+  const debuggee = { tabId };
   try {
     if (!shared) await chrome.debugger.attach(debuggee, '1.3');
   } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err), ms: 0, at };
+    return { ok: false, error: errText(err), attach: true };
   }
   try {
-    const res = (await chrome.debugger.sendCommand(debuggee, 'Runtime.evaluate', {
-      expression: fetchExpression(req),
-      awaitPromise: true,
-      returnByValue: true,
-    })) as {
-      result?: { value?: Omit<PostmanResponse, 'at'> };
-      exceptionDetails?: { text: string; exception?: { description?: string } };
-    };
-    if (res.exceptionDetails) {
-      const d = res.exceptionDetails;
-      return { error: d.exception?.description ?? d.text, ms: 0, at };
-    }
-    return { ms: 0, ...res.result?.value, at };
+    return { ok: true, value: await fn(debuggee) };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err), ms: 0, at };
+    return { ok: false, error: errText(err) };
   } finally {
     if (!shared) await chrome.debugger.detach(debuggee).catch(() => {});
   }
+}
+
+/** `Runtime.evaluate` (awaits promises) → its JSON value; a page exception is thrown. */
+export async function evaluate<T>(debuggee: chrome.debugger.Debuggee, expression: string): Promise<T> {
+  const res = (await chrome.debugger.sendCommand(debuggee, 'Runtime.evaluate', {
+    expression,
+    awaitPromise: true,
+    returnByValue: true,
+  })) as {
+    result?: { value?: T };
+    exceptionDetails?: { text: string; exception?: { description?: string } };
+  };
+  if (res.exceptionDetails) {
+    const d = res.exceptionDetails;
+    throw new Error(d.exception?.description ?? d.text);
+  }
+  return res.result?.value as T;
 }

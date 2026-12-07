@@ -2,6 +2,12 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.18] — 2026-12-07
+### Added
+- F-011 Postman: **🔑 Token** düyməsi (Enable / Disable-ın yanında) — aktiv tab-dakı saytın tokenini tapır: qeyd olunmuş sorğuların header-i (`Authorization`, `X-Access-Token`…), `localStorage`, `sessionStorage` (iç-içə JSON da), `IndexedDB`, cookie (`HttpOnly` da). Refresh və vaxtı bitmiş tokenlər götürülmür
+- Token bütün Postman sorğularına, sonra əlavə olunanlara və "Orijinala qaytar"-a tətbiq olunur; IndexedDB-də (`settings`) daimi saxlanılır, ✕ ilə silinir
+- Uğurlu → yaşıl toast, uğursuz → qırmızı toast və səbəb
+
 ## [2.5.17] — 2026-12-07
 ### Changed
 - F-011 Postman: ✈ "Postman-a göndər" düyməsi Qeyd / Saxlanmışlar-da **həmişə** görünür; siyahı və redaktə Enable-dan asılı deyil

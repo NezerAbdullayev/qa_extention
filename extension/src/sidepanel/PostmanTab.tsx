@@ -6,6 +6,9 @@ import type {
   PostmanRequest,
   PostmanResponse,
   PostmanRow,
+  PostmanToken,
+  PostmanTokenResult,
+  ToastKind,
 } from '../shared/types';
 import { activeTabId } from './activeTab';
 import { JsonTree } from './JsonTree';
@@ -18,8 +21,19 @@ const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
  * F-011 "Postman" tab: requests sent here with ✈ (from "Qeyd" / "Saxlanmışlar", always
  * possible) — edit and send again from inside the page of the active tab. Its own Enable /
  * Disable button gates ONLY Send; the list lives in memory and is gone when the panel closes.
+ * 🔑 Token (R10) finds the app's token, keeps it forever and applies it to every request.
  */
-export function PostmanTab({ enabled, rows }: { enabled: boolean; rows: PostmanRow[] }) {
+export function PostmanTab({
+  enabled,
+  rows,
+  token,
+  onToast,
+}: {
+  enabled: boolean;
+  rows: PostmanRow[];
+  token: PostmanToken | null;
+  onToast: (text: string, kind?: ToastKind) => void;
+}) {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const toggleOpen = (id: string) =>
     setOpen((prev) => {
@@ -48,7 +62,9 @@ export function PostmanTab({ enabled, rows }: { enabled: boolean; rows: PostmanR
             {t('postman_status_on')}
           </span>
         )}
+        <TokenButton onToast={onToast} />
       </div>
+      {token && <TokenInfo token={token} />}
       <PostmanHelp />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -79,7 +95,10 @@ export function PostmanTab({ enabled, rows }: { enabled: boolean; rows: PostmanR
                     🗑
                   </button>
                 </div>
-                {open.has(row.id) && <PostmanEditor id={row.id} enabled={enabled} />}
+                {open.has(row.id) && (
+                  // remount after 🔑 so the form shows the new token
+                  <PostmanEditor key={token?.at ?? 0} id={row.id} enabled={enabled} />
+                )}
               </li>
             ))}
           </ul>
@@ -298,6 +317,7 @@ const HELP_NOTES = [
   'postman_help_2',
   'postman_help_3',
   'postman_help_4',
+  'postman_help_token',
   'postman_help_5',
 ];
 
@@ -317,5 +337,94 @@ function PostmanHelp() {
         ))}
       </ol>
     </details>
+  );
+}
+
+const TOKEN_ERRORS: Record<Extract<PostmanTokenResult, { ok: false }>['error'], string> = {
+  not_found: 'postman_token_not_found',
+  expired: 'postman_token_expired',
+  no_tab: 'postman_no_tab',
+  attach: 'postman_token_attach',
+};
+
+/** R10 🔑: find the token of the active tab → keep it and apply it to every request. */
+function TokenButton({ onToast }: { onToast: (text: string, kind?: ToastKind) => void }) {
+  const [busy, setBusy] = useState(false);
+  const onClick = async () => {
+    setBusy(true);
+    try {
+      const tabId = await activeTabId();
+      const res: PostmanTokenResult =
+        tabId === undefined
+          ? { ok: false, error: 'no_tab' }
+          : await send<PostmanTokenResult>({ type: 'POSTMAN_TOKEN_FETCH', tabId });
+      if (res.ok) {
+        onToast(
+          t('postman_token_ok', [tokenSource(res.token), String(res.applied)]),
+          'success',
+        );
+      } else {
+        onToast(t(TOKEN_ERRORS[res.error]), 'error');
+      }
+    } catch (err) {
+      onToast(`${t('postman_token_fail')}: ${String(err)}`, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      onClick={onClick}
+      disabled={busy}
+      title={t('postman_token_title')}
+      className="flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white disabled:opacity-40"
+    >
+      <span aria-hidden="true">🔑</span>
+      {busy ? t('postman_token_busy') : t('postman_token')}
+    </button>
+  );
+}
+
+/** "localStorage · auth.accessToken" */
+function tokenSource(token: PostmanToken): string {
+  return token.source === 'request' ? `${t('postman_token_src_request')} · ${token.key}` : `${token.source} · ${token.key}`;
+}
+
+const timeFmt = new Intl.DateTimeFormat('az', {
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** Kept token: header, short value, where from, expiry, ✕ forget. */
+function TokenInfo({ token }: { token: PostmanToken }) {
+  const short =
+    token.value.length > 34 ? `${token.value.slice(0, 22)}…${token.value.slice(-8)}` : token.value;
+  const expired = token.expiresAt !== undefined && token.expiresAt <= Date.now();
+  return (
+    <div
+      className="flex items-center gap-2 border-b border-slate-200 px-3 py-1 text-xs text-slate-500"
+      title={`${token.header}: ${token.value}\n${tokenSource(token)}\n${token.origin}`}
+    >
+      <span aria-hidden="true">🔑</span>
+      <span className="min-w-0 flex-1 truncate font-mono">
+        {token.header}: {short}
+      </span>
+      <span className="shrink-0">{tokenSource(token)}</span>
+      {token.expiresAt !== undefined && (
+        <span className={`shrink-0 ${expired ? 'font-semibold text-red-600 dark:text-red-400' : ''}`}>
+          {expired ? t('postman_token_expired_short') : t('postman_token_until', timeFmt.format(token.expiresAt))}
+        </span>
+      )}
+      <button
+        title={t('postman_token_clear')}
+        aria-label={t('postman_token_clear')}
+        onClick={() => void send({ type: 'POSTMAN_TOKEN_CLEAR' })}
+        className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-800"
+      >
+        ✕
+      </button>
+    </div>
   );
 }

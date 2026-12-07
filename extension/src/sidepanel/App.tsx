@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { t } from '../shared/i18n';
 import { requestName } from '../shared/requestName';
-import type { PanelMessage, RequestRow, SaveResult } from '../shared/types';
+import type { PanelMessage, RequestRow, SaveResult, ToastKind } from '../shared/types';
 import type { Har } from '../shared/har';
 import { download, fileStamp, safeFileName } from './download';
 import { CompareView } from './CompareView';
@@ -38,12 +38,12 @@ export function App() {
   // F-003: tabs, save dialog, toast notification.
   const [tab, setTab] = useState<'record' | 'saved' | 'state' | 'postman'>('record');
   const [saving, setSaving] = useState<RequestRow | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; kind?: ToastKind } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const showToast = useCallback((text: string) => {
-    setToast(text);
+  const showToast = useCallback((text: string, kind?: ToastKind) => {
+    setToast({ text, kind });
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2500);
+    toastTimer.current = setTimeout(() => setToast(null), kind === 'error' ? 4000 : 2500);
   }, []);
   const count = state.requests.length;
   // F-011: ✈ "Postman-a göndər" in "Qeyd" rows — always shown (Enable gates only Send).
@@ -264,7 +264,12 @@ export function App() {
 
         {tab === 'postman' ? (
           <main className="min-h-0 flex-1">
-            <PostmanTab enabled={state.postmanEnabled} rows={state.postman} />
+            <PostmanTab
+              enabled={state.postmanEnabled}
+              rows={state.postman}
+              token={state.postmanToken}
+              onToast={showToast}
+            />
           </main>
         ) : tab === 'state' && showState ? (
           <main className="min-h-0 flex-1">
@@ -379,8 +384,16 @@ export function App() {
           role="status"
           className="pointer-events-none fixed inset-x-0 bottom-3 z-50 flex justify-center px-3"
         >
-          <span className="rounded bg-gray-800 px-3 py-1.5 text-xs text-white shadow-lg dark:bg-gray-700">
-            {toast}
+          <span
+            className={`rounded px-3 py-1.5 text-xs text-white shadow-lg ${
+              toast.kind === 'error'
+                ? 'bg-red-600'
+                : toast.kind === 'success'
+                  ? 'bg-green-700'
+                  : 'bg-gray-800 dark:bg-gray-700'
+            }`}
+          >
+            {toast.text}
           </span>
         </div>
       )}

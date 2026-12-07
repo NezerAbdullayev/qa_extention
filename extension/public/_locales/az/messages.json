@@ -528,5 +528,51 @@
   },
   "postman_help_5": {
     "message": "Siyahı yalnız yaddaşdadır: panel bağlananda silinir."
+  },
+  "postman_help_token": {
+    "message": "🔑 Token — aktiv tab-da açıq saytın tokenini tapır (qeyd olunmuş sorğuların header-i, localStorage, sessionStorage, IndexedDB, cookie), bütün sorğulara tətbiq edir və daimi saxlayır (✕ ilə silinir)."
+  },
+  "postman_token": {
+    "message": "Token"
+  },
+  "postman_token_busy": {
+    "message": "Axtarılır…"
+  },
+  "postman_token_title": {
+    "message": "Aktiv tab-dakı saytın tokenini götür və bütün sorğularda işlət"
+  },
+  "postman_token_ok": {
+    "message": "Token götürüldü ($SOURCE$) — $COUNT$ sorğuya tətbiq olundu",
+    "placeholders": {
+      "source": { "content": "$1" },
+      "count": { "content": "$2" }
+    }
+  },
+  "postman_token_fail": {
+    "message": "Token götürülmədi"
+  },
+  "postman_token_not_found": {
+    "message": "Token tapılmadı — saytda login olun və ya Record ilə bir sorğu qeyd edin."
+  },
+  "postman_token_expired": {
+    "message": "Tapılan tokenlərin vaxtı bitib — saytda yenidən login olun."
+  },
+  "postman_token_attach": {
+    "message": "Səhifəyə qoşulmaq olmadı (chrome:// səhifəsi və ya DevTools açıqdır) — saytın tab-ını aktiv edin."
+  },
+  "postman_token_src_request": {
+    "message": "qeyd olunmuş sorğu"
+  },
+  "postman_token_until": {
+    "message": "$TIME$-dək",
+    "placeholders": {
+      "time": { "content": "$1" }
+    }
+  },
+  "postman_token_expired_short": {
+    "message": "vaxtı bitib"
+  },
+  "postman_token_clear": {
+    "message": "Tokeni unut"
   }
 }

@@ -60,7 +60,30 @@ export interface RecorderState {
   postmanEnabled: boolean;
   /** F-011: requests sent to the "Postman" tab (memory only). */
   postman: PostmanRow[];
+  /** F-011 R10: token taken with 🔑 (kept in IndexedDB, never cleared automatically). */
+  postmanToken: PostmanToken | null;
 }
+
+/** F-011 R10: token found by 🔑 — applied as `header: value` to every Postman request. */
+export interface PostmanToken {
+  /** Header name, e.g. "Authorization". */
+  header: string;
+  /** Full header value, e.g. "Bearer eyJ…". */
+  value: string;
+  source: 'request' | 'localStorage' | 'sessionStorage' | 'indexedDB' | 'cookie';
+  /** Where exactly: header name, storage key path, cookie name… */
+  key: string;
+  /** Page the token was taken from. */
+  origin: string;
+  /** Epoch ms. */
+  at: number;
+  /** JWT `exp`, epoch ms. */
+  expiresAt?: number;
+}
+
+export type PostmanTokenResult =
+  | { ok: true; token: PostmanToken; applied: number }
+  | { ok: false; error: 'not_found' | 'expired' | 'no_tab' | 'attach'; detail?: string };
 
 /** F-011: an editable request in the "Postman" tab. Header values are single-line. */
 export interface PostmanRequest {
@@ -179,6 +202,10 @@ export type PanelMessage =
   | { type: 'POSTMAN_DELETE'; id: string }
   /** Send from inside the page of this tab (fetch with the page's cookies, R1). */
   | { type: 'POSTMAN_SEND'; id: string; tabId: number }
+  /** R10 🔑: find the token of this tab, keep it and apply it to every Postman request. */
+  | { type: 'POSTMAN_TOKEN_FETCH'; tabId: number }
+  /** R10: forget the kept token. */
+  | { type: 'POSTMAN_TOKEN_CLEAR' }
   /** F-002: HAR of the last recording. */
   | { type: 'EXPORT_HAR' }
   // ---- F-003 saved APIs
@@ -199,3 +226,6 @@ export function toRow(r: RequestRecord): RequestRow {
   const { id, rev, seq, url, method, type, status, failed, startedAt, durationMs } = r;
   return { id, rev, seq, url, method, type, status, failed, startedAt, durationMs };
 }
+
+/** Panel toast colour: none = neutral (grey), success = green, error = red. */
+export type ToastKind = 'success' | 'error';

@@ -10,6 +10,7 @@ const INITIAL: RecorderState = {
   watchActive: false,
   postmanEnabled: false,
   postman: [],
+  postmanToken: null,
 };
 
 function send(msg: PanelMessage): Promise<RecorderState> {

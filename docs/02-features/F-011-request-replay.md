@@ -127,6 +127,16 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 
 **Saxlanma (2.5.23–2.5.25):** qruplar (ad + sıra) **və içindəki API-lər** (orijinal, redaktə, son cavab) **IndexedDB-də daimi** saxlanılır (`settings` → `postmanGroups`, `postmanGroupItems`): panel / brauzer bağlananda itmir. Panel bağlananda yalnız **Qrupsuz** API-lər silinir. Qrup ✕ ilə (təsdiqlə) silinəndə içindəki API-lər də bazadan silinir.
 
+### 🔑 Qrupun öz tokeni (R12, 2.5.30)
+- Qrup başlığında **🔑** düyməsi → pəncərə: **header adı** (default `Authorization`) + **token dəyəri** (məs. `Bearer eyJ…`) və iki düymə:
+  - **Yadda saxla** — qrupa token verilir; qrupdakı bütün API-lərə dərhal tətbiq olunur,
+  - **Tokeni sil** — qrupun tokeni silinir; API-lər yenidən **ümumi 🔑 tokeni** işlədir.
+- Qayda (R12): qrupun tokeni **varsa** — içindəki sorğular **onu** işlədir; **yoxdursa** — ümumi 🔑 token (Mövcud Tokeni əldə et).
+- **Qrupun tokeni üstündür:** ümumi 🔑 basılanda tokeni olan qrupların API-lərinə toxunulmur.
+- API qrupa keçəndə (pəncərə və ya sürükləmə) həmin qrupun tokenini alır; Qrupsuz-a keçəndə — ümumi tokeni. "Orijinala qaytar" da eyni qaydanı işlədir.
+- Tokeni olan qrupun başlığında 🔑 rəngli görünür (tooltip: header və qısaldılmış dəyər).
+- Qrupun tokeni qrupla birlikdə IndexedDB-də daimi saxlanılır.
+
 ## Qəbul meyarları
 - [ ] ✈ düymələri Enable-dan asılı olmayaraq həmişə görünür; Disable ikən Send bloklanır, Enable → işləyir
 - [ ] Qeyd və Saxlanmışlar-da ✈ basanda request Postman tab-ına düşür (sayğac artır)
@@ -145,6 +155,7 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 - [ ] Boş və ya təkrar ad → xəbərdarlıq
 - [ ] Qrupu sürükləyib sırasını dəyişmək olur; sıra panel bağlanandan sonra da qalır
 - [ ] API-ni sürükləyib qrupa atmaq (qrupsuzdan və ya başqa qrupdan) və Qrupsuz-a qaytarmaq olur
+- [ ] Qrupun 🔑 tokeni: varsa içindəki sorğular onu, yoxdursa ümumi tokeni işlədir; ümumi 🔑 tokeni olan qrupa toxunmur; Tokeni sil → ümumi tokenə qayıdır
 
 ## Daxil deyil (ilk versiya)
 - Kolleksiyalar / qovluqlar
@@ -168,6 +179,7 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 | R9 | Aktiv tab ilə API eyni origin olmalıdır? | **Xeyr** (koda keçəndə dəyişdi) — API çox vaxt başqa domendədir; sorğu tətbiq kimi gedir |
 | R10 | Token avtomatik götürülsün | **Bəli** — 🔑 Token düyməsi; bütün mənbələr yoxlanılır, bütün sorğulara tətbiq olunur, IndexedDB-də daimi saxlanılır (2026-12-07, 2.5.18) |
 | R11 | Postman-da qruplaşdırma | **Bəli** — ＋ Yeni qrup, ad + qrupsuz API-lərdən seçim (boş qrup da olar); qruplar IndexedDB-də daimi, API-lər yaddaşda ; sürükləmə ilə sıra və qrupa köçürmə (2026-12-07, 2.5.22–2.5.24) |
+| R12 | Qrupun öz tokeni | **Bəli** — qrup başlığında 🔑 (Yadda saxla / Tokeni sil); varsa qrupun tokeni, yoxdursa ümumi 🔑 token; qrupun tokeni üstündür (2026-12-07, 2.5.30) |
 
 ## Kod
 - `extension/src/background/postman.ts` — header süzgəci (`Cookie`, `Origin`, `Sec-*`, `:authority`…), səhifədə işləyən `fetch` (arqumentlər JSON kimi ötürülür, koda yapışdırılmır), debugger sessiyası paylaşılır / müvəqqəti qoşulur.

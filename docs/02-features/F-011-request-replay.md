@@ -76,7 +76,37 @@ Alternativ (rədd edildi): extension-un öz `fetch`-i — cookie getmir, `<all_u
 - **Sorğu aktiv tab-ın içindən gedir** — həmin tab-da bu API-ni çağıran **tətbiq** açıq olmalıdır. Origin yoxlaması **yoxdur** (R9): frontend adətən başqa domendəki API-ni çağırır (`localhost:3000` → `api.test.az`); sorğu tətbiqin özü kimi CORS-dan keçir. Alınmasa (CORS / şəbəkə) xəta və bu izah göstərilir.
 - Göndərmə zamanı debugger qoşulur → Chrome-un "API Lens started debugging" zolağı (Record-dakı kimi). Record / Watch gedirsə sessiya paylaşılır.
 - Binary cavablar (şəkil, fayl) ilk versiyada düzgün göstərilmir — yalnız JSON / mətn.
-- `Authorization` token-i qeyd anındakı dəyərdir; vaxtı bitibsə formda dəyişilir.
+- `Authorization` token-i qeyd anındakı dəyərdir; vaxtı bitibsə formda dəyişilir və ya **🔑 Token** ilə yenilənir (aşağıda).
+
+## 🔑 Token düyməsi (R10, 2.5.18)
+Toolbar-da Enable ⇄ Disable və "Aktiv"-in yanında (sol tərəf) **🔑 Token** düyməsi. Basanda aktiv tab-dan **mövcud token** tapılır, saxlanılır və bütün Postman sorğularına tətbiq olunur.
+
+### Harada axtarılır (hamısı yoxlanılır)
+| # | Mənbə | Nə götürülür |
+|---|---|---|
+| 1 | **Qeyd olunmuş request-lər** (Record-un tab-ı = aktiv tab) | Ən son request-in `Authorization` (və ya `X-Access-Token`, `X-Auth-Token`, `Token`) header-i — **olduğu kimi** (`Bearer …`, `Basic …`) və həmin header adı ilə |
+| 2 | `localStorage`, `sessionStorage` | Dəyər JWT-dirsə; və ya JSON-un içində (iç-içə, `redux-persist` kimi string-ləşdirilmiş JSON da) adı `token / jwt / auth / access` olan sahə |
+| 3 | `IndexedDB` (məs. Firebase) | Eyni qayda, hər store-dan ilk 50 qeyd |
+| 4 | Cookie-lər (`HttpOnly` daxil, CDP `Network.getCookies`) | JWT dəyər və ya adı `token / jwt / auth / access` olan cookie |
+
+### Seçim qaydası
+- Adında `refresh` olan tokenlər **götürülmür** (API-yə göndərilməməlidir).
+- JWT-dirsə `exp` yoxlanılır: **vaxtı bitmiş tokenlər atılır**.
+- Prioritet: qeyd olunmuş header (tətbiqin həqiqətən göndərdiyi) → storage-da `access` adlı → JWT → digər. Bərabərdirsə `exp`-i ən gec olan.
+- Storage / cookie-dən gələn token `Authorization: Bearer <token>` kimi göndərilir (dəyər artıq `Bearer` ilə başlayırsa — olduğu kimi).
+
+### Tətbiq
+- Token tapılanda Postman siyahısındakı **bütün** request-lərdə həmin header dəyişdirilir (yoxdursa əlavə olunur).
+- Sonradan ✈ ilə əlavə olunan request-lərə və "Orijinala qaytar"-a da avtomatik tətbiq olunur.
+- Formda əl ilə dəyişmək yenə mümkündür (Send formdakı dəyəri göndərir).
+
+### Bildiriş
+- Uğurlu → yaşıl toast: haradan götürüldü və neçə sorğuya tətbiq olundu.
+- Uğursuz → qırmızı toast: səbəb (token tapılmadı / hamısının vaxtı bitib / səhifəyə qoşulmaq olmadı / aktiv tab yoxdur).
+
+### Saxlanma
+- Token **Saxlanmışlar ilə eyni IndexedDB-də** (`api-lens` → `settings` store) saxlanılır: panel bağlananda, Disable-da və brauzer bağlananda **itmir**.
+- Toolbar-ın altında: header adı, qısaldılmış dəyər, mənbə, vaxtın bitmə saatı və **✕** (tokeni unut).
 
 ## Qəbul meyarları
 - [ ] ✈ düymələri Enable-dan asılı olmayaraq həmişə görünür; Disable ikən Send bloklanır, Enable → işləyir
@@ -87,6 +117,10 @@ Alternativ (rədd edildi): extension-un öz `fetch`-i — cookie getmir, `<all_u
 - [ ] Səhv JSON body → xəbərdarlıq
 - [ ] Redaktə yadda qalır; "Orijinala qaytar" ilkin request-ə qaytarır
 - [ ] Disable siyahını silmir; panel bağlanması → siyahı silinir; elementi tək-tək silmək olur
+- [ ] 🔑 Token: qeyd olunmuş header / localStorage / sessionStorage / IndexedDB / cookie-dən token tapılır; refresh və vaxtı bitmiş tokenlər götürülmür
+- [ ] Token bütün Postman request-lərinə, sonra əlavə olunanlara və "Orijinala qaytar"-a tətbiq olunur
+- [ ] Uğurlu → yaşıl toast; uğursuz → qırmızı toast və səbəb
+- [ ] Token panel / brauzer bağlanandan sonra da qalır; ✕ ilə silinir
 
 ## Daxil deyil (ilk versiya)
 - Kolleksiyalar / qovluqlar
@@ -108,11 +142,13 @@ Alternativ (rədd edildi): extension-un öz `fetch`-i — cookie getmir, `<all_u
 | R7 | Göndərmə düyməsi | **✈ kağız təyyarə** ikonu, 💾-nin yanında, tooltip "Postman-a göndər"; **Qeyd və Saxlanmışlar**-da |
 | R8 | Saxlanmışlardan da göndərmək | **Bəli** |
 | R9 | Aktiv tab ilə API eyni origin olmalıdır? | **Xeyr** (koda keçəndə dəyişdi) — API çox vaxt başqa domendədir; sorğu tətbiq kimi gedir |
+| R10 | Token avtomatik götürülsün | **Bəli** — 🔑 Token düyməsi; bütün mənbələr yoxlanılır, bütün sorğulara tətbiq olunur, IndexedDB-də daimi saxlanılır (2026-12-07, 2.5.18) |
 
 ## Kod
 - `extension/src/background/postman.ts` — header süzgəci (`Cookie`, `Origin`, `Sec-*`, `:authority`…), səhifədə işləyən `fetch` (arqumentlər JSON kimi ötürülür, koda yapışdırılmır), debugger sessiyası paylaşılır / müvəqqəti qoşulur.
 - `extension/src/sidepanel/PostmanTab.tsx` — Enable / Disable, İstifadə qaydası, siyahı, redaktə forması, cavab (JsonTree, resize olunan qutu).
 - `extension/src/sidepanel/PostmanButton.tsx` — ✈ düyməsi (Qeyd + Saxlanmışlar).
+- `extension/src/background/token.ts` — 🔑 token axtarışı (header / storage / IndexedDB / cookie), seçim, tətbiq.
 
 ## Açıq suallar
 - ❓ Yoxdur (Enable / Disable adları istəsəniz dəyişə bilər)

@@ -530,7 +530,7 @@
     "message": "Siyahı yalnız yaddaşdadır: panel bağlananda silinir."
   },
   "postman_help_token": {
-    "message": "🔑 Token — aktiv tab-da açıq saytın tokenini tapır (qeyd olunmuş sorğuların header-i, localStorage, sessionStorage, IndexedDB, cookie), bütün sorğulara tətbiq edir və daimi saxlayır (✕ ilə silinir)."
+    "message": "🔑 Mövcud Tokeni əldə et (yuxarıda, API Lens başlığının ortasında) — aktiv tab-da açıq saytın tokenini tapır (qeyd olunmuş sorğuların header-i, localStorage, sessionStorage, IndexedDB, cookie), bütün sorğulara tətbiq edir və daimi saxlayır (✕ ilə silinir)."
   },
   "postman_token": {
     "message": "Mövcud Tokeni əldə et"

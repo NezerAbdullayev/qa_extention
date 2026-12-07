@@ -27,12 +27,10 @@ export function PostmanTab({
   enabled,
   rows,
   token,
-  onToast,
 }: {
   enabled: boolean;
   rows: PostmanRow[];
   token: PostmanToken | null;
-  onToast: (text: string, kind?: ToastKind) => void;
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const toggleOpen = (id: string) =>
@@ -62,7 +60,6 @@ export function PostmanTab({
             {t('postman_status_on')}
           </span>
         )}
-        <TokenButton onToast={onToast} />
       </div>
       {token && <TokenInfo token={token} />}
       <PostmanHelp />
@@ -348,7 +345,7 @@ const TOKEN_ERRORS: Record<Extract<PostmanTokenResult, { ok: false }>['error'], 
 };
 
 /** R10 🔑: find the token of the active tab → keep it and apply it to every request. */
-function TokenButton({ onToast }: { onToast: (text: string, kind?: ToastKind) => void }) {
+export function TokenButton({ onToast }: { onToast: (text: string, kind?: ToastKind) => void }) {
   const [busy, setBusy] = useState(false);
   const onClick = async () => {
     setBusy(true);
@@ -377,7 +374,7 @@ function TokenButton({ onToast }: { onToast: (text: string, kind?: ToastKind) =>
       onClick={onClick}
       disabled={busy}
       title={t('postman_token_title')}
-      className="ml-auto flex shrink-0 items-center gap-1 rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white disabled:opacity-40"
+      className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-slate-300 px-2 py-1 text-xs text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white disabled:opacity-40"
     >
       <span aria-hidden="true">🔑</span>
       {busy ? t('postman_token_busy') : t('postman_token')}

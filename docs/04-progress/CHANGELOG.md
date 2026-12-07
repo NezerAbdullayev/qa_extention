@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.25] — 2026-12-07
+### Changed
+- F-011 Postman: **qrupdakı API-lər də IndexedDB-də daimi saxlanılır** (`settings` → `postmanGroupItems`: orijinal, redaktə, son cavab) — panel / brauzer bağlananda itmir; yalnız Qrupsuz API-lər panel bağlananda silinir
+
 ## [2.5.24] — 2026-12-07
 ### Added
 - F-011 Postman qrupları: **sürükləmə** (⠿) — qrupu başqa qrupun üstünə / altına ataraq sırasını dəyişmək (IndexedDB-də saxlanılır); API-ni qrupa atmaq (qrupsuzdan və ya başqa qrupdan), Qrupsuz başlığına atıb qrupdan çıxarmaq. Atılacaq yer işıqlanır

@@ -75,6 +75,23 @@ const GROUPS_KEY = 'postmanGroups';
 function saveGroups(): Promise<void> {
   return settingsDb.put(GROUPS_KEY, [...postmanGroups.values()]);
 }
+/**
+ * R11: the items IN a group are kept too (edits and last response included); ungrouped
+ * ones stay memory only. Written after every Postman change, debounced.
+ */
+const GROUP_ITEMS_KEY = 'postmanGroupItems';
+let persistTimer: ReturnType<typeof setTimeout> | undefined;
+function schedulePersistGrouped(): void {
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => {
+    const grouped = [...postman.values()].filter(
+      (i) => i.groupId !== undefined && postmanGroups.has(i.groupId),
+    );
+    settingsDb
+      .put(GROUP_ITEMS_KEY, grouped)
+      .catch((err) => console.error('[API Lens] saving Postman groups failed', err));
+  }, 300);
+}
 /** R10 🔑 token — kept in IndexedDB (`settings`), like saved APIs: never cleared automatically. */
 const TOKEN_KEY = 'postmanToken';
 let postmanToken: PostmanToken | null = null;
@@ -142,6 +159,8 @@ const ready: Promise<void> = (async () => {
     postmanToken = (await settingsDb.get<PostmanToken>(TOKEN_KEY).catch(() => undefined)) ?? null;
     const groups = await settingsDb.get<PostmanGroup[]>(GROUPS_KEY).catch(() => undefined);
     for (const g of groups ?? []) postmanGroups.set(g.id, g);
+    const items = await settingsDb.get<PostmanItem[]>(GROUP_ITEMS_KEY).catch(() => undefined);
+    for (const i of items ?? []) if (i.groupId && postmanGroups.has(i.groupId)) postman.set(i.id, i);
     const saved = (await chrome.storage.session.get(SESSION_KEY))[SESSION_KEY] as
       | { recording: boolean; tabId: number | null; seq: number; watchTabId?: number | null }
       | undefined;
@@ -202,9 +221,9 @@ async function resetList(): Promise<void> {
 async function closeAndClear(): Promise<void> {
   if (recording) await stop();
   await stopWatch(); // nobody can see or turn it off once the panel is gone
-  postmanEnabled = false; // F-011 R5: the Postman list is gone with the panel
-  postman.clear();
-  // R11: groups stay (IndexedDB) — they are just empty now
+  postmanEnabled = false; // F-011 R5: the ungrouped Postman items are gone with the panel
+  // R11: groups and the items in them stay (IndexedDB)
+  for (const [id, item] of postman) if (!item.groupId || !postmanGroups.has(item.groupId)) postman.delete(id);
   await clearRecords();
   await saveSession();
   scheduleBroadcast();
@@ -813,9 +832,16 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         return null;
     }
   };
-  handle().then(sendResponse, (err) => {
-    console.error('[API Lens] message failed', msg, err);
-    sendResponse(null);
-  });
+  // R11: any Postman change → write the grouped items to IndexedDB (debounced).
+  const changesPostman = msg.type.startsWith('POSTMAN_') && msg.type !== 'POSTMAN_GET';
+  handle()
+    .then((res) => {
+      if (changesPostman) schedulePersistGrouped();
+      return res;
+    })
+    .then(sendResponse, (err) => {
+      console.error('[API Lens] message failed', msg, err);
+      sendResponse(null);
+    });
   return true; // async response
 });

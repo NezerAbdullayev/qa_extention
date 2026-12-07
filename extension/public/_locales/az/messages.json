@@ -527,7 +527,7 @@
     "message": "Send — sorğu aktiv brauzer tab-ının içindən gedir (saytdakı login / cookie ilə). Həmin tab-da API-ni çağıran sayt açıq olmalıdır."
   },
   "postman_help_5": {
-    "message": "Siyahı yalnız yaddaşdadır: panel bağlananda silinir."
+    "message": "Qrupsuz API-lər yalnız yaddaşdadır: panel bağlananda silinir. Qrupa salınanlar daimi saxlanılır."
   },
   "postman_help_token": {
     "message": "🔑 Mövcud Tokeni əldə et (yuxarıda, API Lens başlığının ortasında) — aktiv tab-da açıq saytın tokenini tapır (qeyd olunmuş sorğuların header-i, localStorage, sessionStorage, IndexedDB, cookie), bütün sorğulara tətbiq edir və daimi saxlayır (✕ ilə silinir)."
@@ -592,5 +592,5 @@
   "postman_group_error_duplicate": { "message": "Bu adda qrup artıq var." },
   "postman_group_drag": { "message": "Sürükləyin — qrupun yerini dəyişmək üçün" },
   "postman_item_drag": { "message": "Sürükləyib qrupa (və ya Qrupsuz-a) atın" },
-  "postman_help_group": { "message": "＋ Yeni qrup — ad yazın, qrupu olmayan API-lərdən seçin və Tətbiq et basın (seçimsiz də olar). Qrup başlığında ＋ ad dəyişir / API əlavə edir, ✕ qrupu silir (API-lər qalır). ⠿ ilə sürükləyin: qrupu — sırasını dəyişmək, API-ni — qrupa atmaq (Qrupsuz başlığına atanda qrupdan çıxır). Qruplar daimi saxlanılır (panel bağlananda içindəki API-lər silinir, qrup boş qalır)." }
+  "postman_help_group": { "message": "＋ Yeni qrup — ad yazın, qrupu olmayan API-lərdən seçin və Tətbiq et basın (seçimsiz də olar). Qrup başlığında ＋ ad dəyişir / API əlavə edir, ✕ qrupu silir (API-lər qalır). ⠿ ilə sürükləyin: qrupu — sırasını dəyişmək, API-ni — qrupa atmaq (Qrupsuz başlığına atanda qrupdan çıxır). Qruplar və içindəki API-lər (redaktə və son cavab ilə) daimi saxlanılır; panel bağlananda yalnız Qrupsuz API-lər silinir." }
 }

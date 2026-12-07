@@ -119,6 +119,11 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
    - **✕** — qrupu silmək; içindəki API-lər **silinmir**, "Qrupsuz"-a qayıdır.
 5. Ad boş ola bilməz; eyni adda ikinci qrup yaradılmır (böyük / kiçik hərf fərq etmir) → pəncərədə xəbərdarlıq.
 6. Bir API yalnız bir qrupda olur. Qrupdakı API silinəndə (🗑) qrupdan da çıxır.
+7. **Sürükləmə (2.5.24):**
+   - **Qrupu** başlığından (⠿) tutub başqa qrupun üstünə / altına atmaq → qrupların **sırası** dəyişir (yeni sıra IndexedDB-də saxlanılır).
+   - **API-ni** (⠿) tutub qrupun başlığına və ya içinə atmaq → həmin qrupa keçir. Qrupsuz API-lər də, başqa qrupdakılar da köçürülə bilər.
+   - API-ni **Qrupsuz** başlığına atmaq → qrupdan çıxır.
+   - Atılacaq yer sürükləmə zamanı işıqlanır (qrup üçün mavi xətt — üstü / altı; API üçün qrup çərçivəsi).
 
 **Saxlanma (2.5.23):** qruplar (ad + sıra) **IndexedDB-də daimi** saxlanılır (`settings` → `postmanGroups`, token kimi): panel / brauzer bağlananda itmir, yalnız ✕ ilə silinir. İçindəki API-lər isə Postman siyahısı kimi yaddaşdadır — panel bağlananda silinir, qrup **boş** qalır.
 
@@ -138,6 +143,8 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 - [ ] ＋ Yeni qrup: ad + qrupsuz API-lərdən seçim; seçim olmadan da qrup yaranır
 - [ ] Qrup başlığında ＋ (ad dəyiş / API əlavə et) və ✕ (qrupu sil, API-lər Qrupsuz-a qayıdır)
 - [ ] Boş və ya təkrar ad → xəbərdarlıq
+- [ ] Qrupu sürükləyib sırasını dəyişmək olur; sıra panel bağlanandan sonra da qalır
+- [ ] API-ni sürükləyib qrupa atmaq (qrupsuzdan və ya başqa qrupdan) və Qrupsuz-a qaytarmaq olur
 
 ## Daxil deyil (ilk versiya)
 - Kolleksiyalar / qovluqlar
@@ -160,7 +167,7 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 | R8 | Saxlanmışlardan da göndərmək | **Bəli** |
 | R9 | Aktiv tab ilə API eyni origin olmalıdır? | **Xeyr** (koda keçəndə dəyişdi) — API çox vaxt başqa domendədir; sorğu tətbiq kimi gedir |
 | R10 | Token avtomatik götürülsün | **Bəli** — 🔑 Token düyməsi; bütün mənbələr yoxlanılır, bütün sorğulara tətbiq olunur, IndexedDB-də daimi saxlanılır (2026-12-07, 2.5.18) |
-| R11 | Postman-da qruplaşdırma | **Bəli** — ＋ Yeni qrup, ad + qrupsuz API-lərdən seçim (boş qrup da olar); qruplar IndexedDB-də daimi, API-lər yaddaşda (2026-12-07, 2.5.22–2.5.23) |
+| R11 | Postman-da qruplaşdırma | **Bəli** — ＋ Yeni qrup, ad + qrupsuz API-lərdən seçim (boş qrup da olar); qruplar IndexedDB-də daimi, API-lər yaddaşda ; sürükləmə ilə sıra və qrupa köçürmə (2026-12-07, 2.5.22–2.5.24) |
 
 ## Kod
 - `extension/src/background/postman.ts` — header süzgəci (`Cookie`, `Origin`, `Sec-*`, `:authority`…), səhifədə işləyən `fetch` (arqumentlər JSON kimi ötürülür, koda yapışdırılmır), debugger sessiyası paylaşılır / müvəqqəti qoşulur.

@@ -737,6 +737,26 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         await saveGroups();
         scheduleBroadcast();
         return null;
+      case 'POSTMAN_GROUP_MOVE': {
+        const moving = postmanGroups.get(msg.id);
+        if (!moving || msg.id === msg.beforeId) return null;
+        const order = [...postmanGroups.values()].filter((g) => g.id !== msg.id);
+        const at = msg.beforeId === null ? -1 : order.findIndex((g) => g.id === msg.beforeId);
+        order.splice(at === -1 ? order.length : at, 0, moving);
+        postmanGroups.clear();
+        for (const g of order) postmanGroups.set(g.id, g);
+        await saveGroups();
+        scheduleBroadcast();
+        return null;
+      }
+      case 'POSTMAN_ITEM_GROUP': {
+        const item = postman.get(msg.id);
+        if (!item) return null;
+        if (msg.groupId !== null && postmanGroups.has(msg.groupId)) item.groupId = msg.groupId;
+        else delete item.groupId;
+        scheduleBroadcast();
+        return null;
+      }
       case 'POSTMAN_TOKEN_CLEAR':
         postmanToken = null;
         await settingsDb.delete(TOKEN_KEY);

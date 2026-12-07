@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { t } from '../shared/i18n';
 import type {
   PanelMessage,
@@ -18,6 +18,11 @@ import { PostmanGroupDialog } from './PostmanGroupDialog';
 
 const send = <T,>(msg: PanelMessage) => chrome.runtime.sendMessage(msg) as Promise<T>;
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
+
+/** R11 drag & drop payload types (lower case — dataTransfer.types is lower-cased). */
+const GROUP_MIME = 'application/x-apilens-group';
+const ITEM_MIME = 'application/x-apilens-item';
+type DropTarget = { kind: 'before' | 'after' | 'into'; id: string } | { kind: 'ungroup' } | null;
 
 /**
  * F-011 "Postman" tab: requests sent here with ✈ (from "Qeyd" / "Saxlanmışlar", always
@@ -41,6 +46,8 @@ export function PostmanTab({
   const [closedGroups, setClosedGroups] = useState<Set<string>>(new Set());
   /** Group dialog: null = closed, 'new' = create, otherwise the group being edited. */
   const [dialog, setDialog] = useState<'new' | PostmanGroup | null>(null);
+  /** Drag & drop (R11): where the dragged group / item would land — for the highlight. */
+  const [drop, setDrop] = useState<DropTarget>(null);
   const toggle = (set: typeof setOpen, id: string) =>
     set((prev) => {
       const next = new Set(prev);
@@ -58,8 +65,43 @@ export function PostmanTab({
       onToggle={() => toggle(setOpen, row.id)}
       enabled={enabled}
       tokenAt={token?.at ?? 0}
+      onDragEnd={() => setDrop(null)}
     />
   );
+
+  /** Upper half of a group → in front of it, lower half → after it. */
+  const half = (e: DragEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return e.clientY < r.top + r.height / 2 ? 'before' : 'after';
+  };
+  const leave = (e: DragEvent<HTMLElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop(null);
+  };
+  const onGroupDragOver = (e: DragEvent<HTMLElement>, g: PostmanGroup) => {
+    const types = e.dataTransfer.types;
+    if (types.includes(GROUP_MIME)) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      setDrop({ kind: half(e), id: g.id });
+    } else if (types.includes(ITEM_MIME)) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      setDrop({ kind: 'into', id: g.id });
+    }
+  };
+  const onGroupDrop = (e: DragEvent<HTMLElement>, g: PostmanGroup) => {
+    e.preventDefault();
+    setDrop(null);
+    const groupId = e.dataTransfer.getData(GROUP_MIME);
+    const itemId = e.dataTransfer.getData(ITEM_MIME);
+    if (groupId) {
+      const i = groups.findIndex((x) => x.id === g.id);
+      const beforeId = half(e) === 'before' ? g.id : (groups[i + 1]?.id ?? null);
+      if (groupId !== g.id) void send({ type: 'POSTMAN_GROUP_MOVE', id: groupId, beforeId });
+    } else if (itemId) {
+      void send({ type: 'POSTMAN_ITEM_GROUP', id: itemId, groupId: g.id });
+    }
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -98,12 +140,37 @@ export function PostmanTab({
             {groups.map((g) => {
               const items = rows.filter((r) => r.groupId === g.id);
               const isOpen = !closedGroups.has(g.id);
+              const here = drop && 'id' in drop && drop.id === g.id ? drop.kind : null;
               return (
-                <section key={g.id} className="border-b border-slate-200">
+                <section
+                  key={g.id}
+                  onDragOver={(e) => onGroupDragOver(e, g)}
+                  onDragLeave={leave}
+                  onDrop={(e) => onGroupDrop(e, g)}
+                  className={`border-y-2 border-t-transparent border-b-slate-200 ${
+                    here === 'before'
+                      ? 'border-t-blue-500'
+                      : here === 'after'
+                        ? 'border-b-blue-500'
+                        : here === 'into'
+                          ? 'bg-blue-50/60 outline outline-2 -outline-offset-2 outline-blue-400 dark:bg-blue-500/10'
+                          : ''
+                  }`}
+                >
                   <div
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData(GROUP_MIME, g.id);
+                      e.dataTransfer.effectAllowed = 'move';
+                    }}
+                    onDragEnd={() => setDrop(null)}
                     onClick={() => toggle(setClosedGroups, g.id)}
+                    title={t('postman_group_drag')}
                     className="flex cursor-pointer items-center gap-2 bg-slate-50 px-3 py-1.5 text-xs hover:bg-slate-100"
                   >
+                    <span aria-hidden="true" className="cursor-grab text-slate-400 active:cursor-grabbing">
+                      ⠿
+                    </span>
                     <span className="text-slate-400">{isOpen ? '▾' : '▸'}</span>
                     <span aria-hidden="true">📁</span>
                     <span className="min-w-0 flex-1 truncate font-semibold">{g.name}</span>
@@ -140,12 +207,33 @@ export function PostmanTab({
                 </section>
               );
             })}
-            {groups.length > 0 && ungrouped.length > 0 && (
-              <h3 className="bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-500">
-                {t('postman_group_none')} · {ungrouped.length}
-              </h3>
-            )}
-            <ul className="divide-y divide-slate-100">{ungrouped.map(itemRow)}</ul>
+            <div
+              onDragOver={(e) => {
+                if (groups.length === 0 || !e.dataTransfer.types.includes(ITEM_MIME)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                setDrop({ kind: 'ungroup' });
+              }}
+              onDragLeave={leave}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDrop(null);
+                const itemId = e.dataTransfer.getData(ITEM_MIME);
+                if (itemId) void send({ type: 'POSTMAN_ITEM_GROUP', id: itemId, groupId: null });
+              }}
+              className={
+                drop?.kind === 'ungroup'
+                  ? 'bg-blue-50/60 outline outline-2 -outline-offset-2 outline-blue-400 dark:bg-blue-500/10'
+                  : ''
+              }
+            >
+              {groups.length > 0 && (
+                <h3 className="bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-500">
+                  {t('postman_group_none')} · {ungrouped.length}
+                </h3>
+              )}
+              <ul className="divide-y divide-slate-100">{ungrouped.map(itemRow)}</ul>
+            </div>
           </>
         )}
       </div>
@@ -161,7 +249,7 @@ export function PostmanTab({
   );
 }
 
-/** One request row + its edit form when open. */
+/** One request row + its edit form when open. The row (not the form) can be dragged. */
 function PostmanItemRow(props: {
   row: PostmanRow;
   open: boolean;
@@ -169,15 +257,29 @@ function PostmanItemRow(props: {
   enabled: boolean;
   /** 🔑 time — remount the form after 🔑 so it shows the new token. */
   tokenAt: number;
+  onDragEnd: () => void;
 }) {
   const { row, open } = props;
   return (
     <li className={open ? 'bg-slate-50/60' : ''}>
       <div
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData(ITEM_MIME, row.id);
+          e.dataTransfer.effectAllowed = 'move';
+        }}
+        onDragEnd={props.onDragEnd}
         onClick={props.onToggle}
         title={row.url}
         className="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-slate-50"
       >
+        <span
+          aria-hidden="true"
+          title={t('postman_item_drag')}
+          className="cursor-grab text-slate-300 active:cursor-grabbing"
+        >
+          ⠿
+        </span>
         <span className="text-slate-400">{open ? '▾' : '▸'}</span>
         <span className="min-w-0 flex-1 truncate font-mono text-xs">{row.name}</span>
         <span className="w-14 shrink-0 text-xs text-slate-500">{row.method}</span>

@@ -230,6 +230,10 @@ export type PanelMessage =
   | { type: 'POSTMAN_GROUP_SAVE'; id?: string; name: string; itemIds: string[] }
   /** R11: delete a group — its items go back to "Qrupsuz". */
   | { type: 'POSTMAN_GROUP_DELETE'; id: string }
+  /** R11 drag: move a group in front of `beforeId` (null = to the end). */
+  | { type: 'POSTMAN_GROUP_MOVE'; id: string; beforeId: string | null }
+  /** R11 drag: put an item into a group (null = "Qrupsuz"). */
+  | { type: 'POSTMAN_ITEM_GROUP'; id: string; groupId: string | null }
   /** F-002: HAR of the last recording. */
   | { type: 'EXPORT_HAR' }
   // ---- F-003 saved APIs

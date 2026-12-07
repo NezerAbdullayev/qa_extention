@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-07
+**Görülən işlər**
+- F-011 Postman: ✈ həmişə görünür, Enable yalnız Send-i aktivləşdirir; Disable siyahını silmir (2.5.17)
+
+**Növbəti addım**
+- Postman vəziyyətini `chrome.storage.session`-a yazmaq (service worker dayananda siyahı itməsin)
+- F-011-i real layihədə yoxlamaq
+
+---
+
 ## 2026-11-06
 **Görülən işlər**
 - Watch / Unwatch düymələri, İstifadə qaydası, host qoruması (2.5.8 – 2.5.14)

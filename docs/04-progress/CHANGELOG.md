@@ -2,6 +2,11 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.17] — 2026-12-07
+### Changed
+- F-011 Postman: ✈ "Postman-a göndər" düyməsi Qeyd / Saxlanmışlar-da **həmişə** görünür; siyahı və redaktə Enable-dan asılı deyil
+- **Enable ⇄ Disable** yalnız göndərməni (Send) idarə edir; Disable siyahını artıq silmir (yalnız panel bağlananda silinir)
+
 ## [2.5.16] — 2026-11-06
 ### Added
 - F-011 **Postman** (4-cü tab): Qeyd / Saxlanmışlar-da ✈ ilə request-i bura göndərmək, method / URL / header / body-ni redaktə edib **Send** — sorğu aktiv tab-ın içindən (saytdakı login / cookie ilə) gedir; status, müddət və response görünür

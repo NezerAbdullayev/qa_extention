@@ -3,7 +3,7 @@ import type { PanelMessage } from '../shared/types';
 
 /**
  * F-011 ✈ "Postman-a göndər" — in "Qeyd" and "Saxlanmışlar" rows, next to 💾 and styled the
- * same. Shown only while the Postman tab is enabled (R6, R7).
+ * same. Always shown — the Postman tab's Enable gates only Send (R6, R7).
  */
 export function PostmanButton(props: {
   from: 'record' | 'saved';

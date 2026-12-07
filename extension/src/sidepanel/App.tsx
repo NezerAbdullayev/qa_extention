@@ -46,9 +46,8 @@ export function App() {
     toastTimer.current = setTimeout(() => setToast(null), 2500);
   }, []);
   const count = state.requests.length;
-  // F-011: ✈ "Postman-a göndər" in "Qeyd" rows — only while the Postman tab is enabled.
-  const postmanBtn = (id: string) =>
-    state.postmanEnabled ? <PostmanButton from="record" id={id} onToast={showToast} /> : null;
+  // F-011: ✈ "Postman-a göndər" in "Qeyd" rows — always shown (Enable gates only Send).
+  const postmanBtn = (id: string) => <PostmanButton from="record" id={id} onToast={showToast} />;
   // F-010: State tab only for a local page (localhost / 127.0.0.1); otherwise hidden.
   // F-010: "State" tab only for a local page — the active tab, the recorded one, or the one
   // already being watched (so it can always be turned off); otherwise hidden.
@@ -273,11 +272,7 @@ export function App() {
           </main>
         ) : tab === 'saved' ? (
           <main className="min-h-0 flex-1">
-            <SavedList
-              items={saved.items}
-              onToast={showToast}
-              postmanEnabled={state.postmanEnabled}
-            />
+            <SavedList items={saved.items} onToast={showToast} />
           </main>
         ) : comparing ? (
           <main className="min-h-0 flex-1">
@@ -454,7 +449,7 @@ function RequestListRow(props: {
   checked: boolean;
   onCheck: () => void;
   onSave: () => void;
-  /** F-011 ✈ button (null while the Postman tab is disabled). */
+  /** F-011 ✈ "Postman-a göndər" button. */
   postman: ReactNode;
 }) {
   const { row, mode, open, onToggle, onSave } = props;

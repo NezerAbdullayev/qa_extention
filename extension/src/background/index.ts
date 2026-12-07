@@ -53,7 +53,8 @@ let watchTabId: number | null = null;
 /** Page.addScriptToEvaluateOnNewDocument id — removed when the watcher is turned off. */
 let watchScriptId: string | undefined;
 
-// F-011 "Postman" tab — memory only (R5): gone on Disable and when the panel closes.
+// F-011 "Postman" tab — memory only (R5): gone when the panel closes. `postmanEnabled` gates only
+// Send; adding with ✈ always works.
 let postmanEnabled = false;
 const postman = new Map<string, PostmanItem>();
 
@@ -616,12 +617,12 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         scheduleBroadcast();
         return null;
       case 'POSTMAN_DISABLE':
+        // Only sending is turned off — the list stays (gone only when the panel closes).
         postmanEnabled = false;
-        postman.clear();
         scheduleBroadcast();
         return null;
       case 'POSTMAN_ADD': {
-        if (!postmanEnabled) return { ok: false };
+        // ✈ always works — Enable gates only Send.
         const record =
           msg.from === 'record'
             ? (records.get(msg.id) ?? (await db.get(msg.id)))
@@ -662,6 +663,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       case 'POSTMAN_SEND': {
         const item = postman.get(msg.id);
         if (!item) return null;
+        if (!postmanEnabled) return null; // sending is enabled only by the tab's own button
         // Reuse the recorder's / watcher's debugger session of this tab, if any.
         const shared = (recording && tabId === msg.tabId) || watchTabId === msg.tabId;
         const last = await sendInTab(msg.tabId, item.edited, shared);

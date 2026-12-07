@@ -25,12 +25,9 @@ const dateFmt = new Intl.DateTimeFormat('az', {
 export function SavedList({
   items,
   onToast,
-  postmanEnabled,
 }: {
   items: SavedApiSummary[];
   onToast: (text: string) => void;
-  /** F-011: show ✈ "Postman-a göndər" on each row. */
-  postmanEnabled: boolean;
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -95,7 +92,7 @@ export function SavedList({
           }
           onCheck={() => setSelected((p) => toggle(p, s.id))}
           onRename={() => setRenaming(s)}
-          postman={postmanEnabled ? <PostmanButton from="saved" id={s.id} onToast={onToast} /> : null}
+          postman={<PostmanButton from="saved" id={s.id} onToast={onToast} />}
           onDelete={async () => {
             await send({ type: 'DELETE_SAVED', id: s.id });
             onToast(t('saved_deleted', s.name));
@@ -233,7 +230,7 @@ function SavedRow(props: {
   onCheck: () => void;
   onRename: () => void;
   onDelete: () => void;
-  /** F-011 ✈ button (null while the Postman tab is disabled). */
+  /** F-011 ✈ "Postman-a göndər" button. */
   postman: ReactNode;
 }) {
   const { s, mode, open } = props;

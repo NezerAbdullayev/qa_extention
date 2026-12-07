@@ -466,8 +466,8 @@
   "postman_status_on": {
     "message": "Aktiv"
   },
-  "postman_off_hint": {
-    "message": "Request-ləri redaktə edib yenidən göndərmək üçün \"Enable\" basın. Sonra Qeyd və ya Saxlanmışlar-da ✈ ilə request-i bura göndərin."
+  "postman_send_disabled": {
+    "message": "Göndərmək üçün yuxarıda \"Enable\" basın"
   },
   "postman_empty": {
     "message": "Siyahı boşdur. Qeyd və ya Saxlanmışlar-da ✈ basın."
@@ -515,18 +515,18 @@
     "message": "Sorğu aktiv tab-ın içindən gedir: həmin tab-da bu API-ni çağıran sayt açıq olmalıdır (CORS / login üçün)."
   },
   "postman_help_1": {
-    "message": "\"Enable\" basın — Qeyd və Saxlanmışlar-da hər sətirdə ✈ düyməsi görünəcək."
+    "message": "Qeyd və ya Saxlanmışlar-da sətirdəki ✈ düyməsini basın — request bu siyahıya düşür (həmişə mümkündür)."
   },
   "postman_help_2": {
-    "message": "✈ basın — request bu siyahıya düşür."
+    "message": "Sətrə klikləyin: method, URL, header-ləri və body-ni dəyişin. Dəyişikliklər yadda qalır; \"Orijinala qaytar\" ilkin request-ə qaytarır."
   },
   "postman_help_3": {
-    "message": "Sətrə klikləyin: method, URL, header-ləri və body-ni dəyişin. Dəyişikliklər yadda qalır; \"Orijinala qaytar\" ilkin request-ə qaytarır."
+    "message": "Göndərmək üçün \"Enable\" basın — yalnız aktiv ikən Send işləyir. \"Disable\" yalnız göndərməni söndürür, siyahı qalır."
   },
   "postman_help_4": {
     "message": "Send — sorğu aktiv brauzer tab-ının içindən gedir (saytdakı login / cookie ilə). Həmin tab-da API-ni çağıran sayt açıq olmalıdır."
   },
   "postman_help_5": {
-    "message": "Siyahı yalnız yaddaşdadır: \"Disable\" və ya panel bağlananda silinir."
+    "message": "Siyahı yalnız yaddaşdadır: panel bağlananda silinir."
   }
 }

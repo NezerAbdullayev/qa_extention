@@ -15,9 +15,9 @@ const send = <T,>(msg: PanelMessage) => chrome.runtime.sendMessage(msg) as Promi
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
 /**
- * F-011 "Postman" tab: requests sent here with ✈ (from "Qeyd" / "Saxlanmışlar") — edit and
- * send again from inside the page of the active tab. Enabled / disabled ONLY by its own
- * button (like the State tab); the list lives in memory and is gone on Disable / panel close.
+ * F-011 "Postman" tab: requests sent here with ✈ (from "Qeyd" / "Saxlanmışlar", always
+ * possible) — edit and send again from inside the page of the active tab. Its own Enable /
+ * Disable button gates ONLY Send; the list lives in memory and is gone when the panel closes.
  */
 export function PostmanTab({ enabled, rows }: { enabled: boolean; rows: PostmanRow[] }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -52,9 +52,7 @@ export function PostmanTab({ enabled, rows }: { enabled: boolean; rows: PostmanR
       <PostmanHelp />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {!enabled ? (
-          <p className="px-3 py-6 text-center text-xs text-slate-400">{t('postman_off_hint')}</p>
-        ) : rows.length === 0 ? (
+        {rows.length === 0 ? (
           <p className="px-3 py-6 text-center text-xs text-slate-400">{t('postman_empty')}</p>
         ) : (
           <ul className="divide-y divide-slate-100">
@@ -81,7 +79,7 @@ export function PostmanTab({ enabled, rows }: { enabled: boolean; rows: PostmanR
                     🗑
                   </button>
                 </div>
-                {open.has(row.id) && <PostmanEditor id={row.id} />}
+                {open.has(row.id) && <PostmanEditor id={row.id} enabled={enabled} />}
               </li>
             ))}
           </ul>
@@ -102,8 +100,11 @@ function StatusText({ status, failed }: { status?: number; failed?: boolean }) {
   );
 }
 
-/** Edit form + Send + last response of one item. Edits are kept (R3), saved as you type. */
-function PostmanEditor({ id }: { id: string }) {
+/**
+ * Edit form + Send + last response of one item. Edits are kept (R3), saved as you type.
+ * Editing always works; Send only while the tab is enabled (R6).
+ */
+function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
   const [req, setReq] = useState<PostmanRequest | null>(null);
   const [last, setLast] = useState<PostmanResponse | undefined>();
   const [sending, setSending] = useState(false);
@@ -141,7 +142,8 @@ function PostmanEditor({ id }: { id: string }) {
         setLast({ error: t('postman_no_tab'), ms: 0, at: Date.now() });
         return;
       }
-      setLast(await send<PostmanResponse>({ type: 'POSTMAN_SEND', id, tabId }));
+      const res = await send<PostmanResponse | null>({ type: 'POSTMAN_SEND', id, tabId });
+      if (res) setLast(res); // null = disabled meanwhile / deleted
     } finally {
       setSending(false);
     }
@@ -232,7 +234,8 @@ function PostmanEditor({ id }: { id: string }) {
       <div className="flex items-center gap-2">
         <button
           onClick={onSend}
-          disabled={sending}
+          disabled={sending || !enabled}
+          title={enabled ? undefined : t('postman_send_disabled')}
           className="rounded border border-[oklch(0.18_0.08_263.35)] bg-[oklch(0.27_0.11_263.35)] px-3 py-1 font-medium text-white hover:bg-[oklch(0.4_0.17_263.22)] disabled:opacity-40"
         >
           {sending ? t('postman_sending') : t('postman_send')}
@@ -240,6 +243,7 @@ function PostmanEditor({ id }: { id: string }) {
         <button onClick={onReset} className="rounded px-2 py-1 text-slate-600 hover:bg-slate-100">
           ↺ {t('postman_reset')}
         </button>
+        {!enabled && <span className="text-slate-400">{t('postman_send_disabled')}</span>}
       </div>
 
       {last && <PostmanResult res={last} />}

@@ -590,5 +590,5 @@
   "postman_group_apply": { "message": "Tətbiq et" },
   "postman_group_error_empty": { "message": "Qrupun adını yazın." },
   "postman_group_error_duplicate": { "message": "Bu adda qrup artıq var." },
-  "postman_help_group": { "message": "＋ Yeni qrup — ad yazın, qrupu olmayan API-lərdən seçin və Tətbiq et basın (seçimsiz də olar). Qrup başlığında ＋ ad dəyişir / API əlavə edir, ✕ qrupu silir (API-lər qalır). Qruplar da panel bağlananda silinir." }
+  "postman_help_group": { "message": "＋ Yeni qrup — ad yazın, qrupu olmayan API-lərdən seçin və Tətbiq et basın (seçimsiz də olar). Qrup başlığında ＋ ad dəyişir / API əlavə edir, ✕ qrupu silir (API-lər qalır). Qruplar daimi saxlanılır (panel bağlananda içindəki API-lər silinir, qrup boş qalır)." }
 }

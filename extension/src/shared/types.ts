@@ -62,7 +62,7 @@ export interface RecorderState {
   postman: PostmanRow[];
   /** F-011 R10: token taken with 🔑 (kept in IndexedDB, never cleared automatically). */
   postmanToken: PostmanToken | null;
-  /** F-011 R11: groups of the "Postman" tab, in creation order (memory only). */
+  /** F-011 R11: groups of the "Postman" tab, in creation order (kept in IndexedDB). */
   postmanGroups: PostmanGroup[];
 }
 

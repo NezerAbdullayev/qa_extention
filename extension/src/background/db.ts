@@ -2,7 +2,7 @@
  * IndexedDB storage (F-001, F-003, NFR-02).
  *  - `requests`  — current recording; cleared on every Start (Session #2, Q12).
  *  - `savedApis` — requests saved with 💾; never cleared automatically (Session #3, Q3).
- *  - `settings`  — small key → value data kept forever (F-011 R10: Postman token).
+ *  - `settings`  — small key → value data kept forever (F-011 R10: Postman token, R11: Postman groups).
  * The MV3 service worker can be suspended; everything is written here immediately.
  */
 import type { RequestRecord, SavedApi } from '../shared/types';
@@ -72,7 +72,7 @@ export const savedDb = {
   clear: () => run('savedApis', 'readwrite', (s) => s.clear()).then(() => undefined),
 };
 
-/** Small key → value settings, kept forever (F-011 R10: Postman token). */
+/** Small key → value settings, kept forever (F-011 R10: Postman token, R11: Postman groups). */
 export const settingsDb = {
   get: <T>(key: string) => run<T | undefined>('settings', 'readonly', (s) => s.get(key)),
   put: (key: string, value: unknown) =>

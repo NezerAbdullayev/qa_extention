@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.23] — 2026-12-07
+### Changed
+- F-011 Postman: **qruplar IndexedDB-də daimi saxlanılır** (`settings` → `postmanGroups`) — panel / brauzer bağlananda itmir, yalnız ✕ ilə silinir. İçindəki API-lər əvvəlki kimi yaddaşdadır: panel bağlananda silinir, qrup boş qalır
+
 ## [2.5.22] — 2026-12-07
 ### Added
 - F-011 Postman: **📁 qruplar** — Enable-ın yanında **＋ Yeni qrup**: ad + qrupu olmayan API-lərdən seçim → Tətbiq et (seçimsiz də qrup yaranır). Siyahıda əvvəlcə qruplar (açılıb-bağlanır), sonra "Qrupsuz"

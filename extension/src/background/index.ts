@@ -65,8 +65,16 @@ let watchScriptId: string | undefined;
 // Send; adding with ✈ always works.
 let postmanEnabled = false;
 const postman = new Map<string, PostmanItem>();
-/** R11 groups — memory only, like the list (Map keeps creation order). */
+/**
+ * R11 groups (Map keeps creation order) — kept in IndexedDB (`settings`), never cleared
+ * automatically. Only the groups: the items stay memory only, so after the panel closes
+ * the groups are still there but empty.
+ */
 const postmanGroups = new Map<string, PostmanGroup>();
+const GROUPS_KEY = 'postmanGroups';
+function saveGroups(): Promise<void> {
+  return settingsDb.put(GROUPS_KEY, [...postmanGroups.values()]);
+}
 /** R10 🔑 token — kept in IndexedDB (`settings`), like saved APIs: never cleared automatically. */
 const TOKEN_KEY = 'postmanToken';
 let postmanToken: PostmanToken | null = null;
@@ -132,6 +140,8 @@ const ready: Promise<void> = (async () => {
   try {
     for (const r of await db.getAll()) records.set(r.id, r);
     postmanToken = (await settingsDb.get<PostmanToken>(TOKEN_KEY).catch(() => undefined)) ?? null;
+    const groups = await settingsDb.get<PostmanGroup[]>(GROUPS_KEY).catch(() => undefined);
+    for (const g of groups ?? []) postmanGroups.set(g.id, g);
     const saved = (await chrome.storage.session.get(SESSION_KEY))[SESSION_KEY] as
       | { recording: boolean; tabId: number | null; seq: number; watchTabId?: number | null }
       | undefined;
@@ -194,7 +204,7 @@ async function closeAndClear(): Promise<void> {
   await stopWatch(); // nobody can see or turn it off once the panel is gone
   postmanEnabled = false; // F-011 R5: the Postman list is gone with the panel
   postman.clear();
-  postmanGroups.clear();
+  // R11: groups stay (IndexedDB) — they are just empty now
   await clearRecords();
   await saveSession();
   scheduleBroadcast();
@@ -717,12 +727,14 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
           const item = postman.get(id);
           if (item && item.groupId === undefined) item.groupId = group.id; // only ungrouped ones
         }
+        await saveGroups();
         scheduleBroadcast();
         return { ok: true } satisfies PostmanGroupResult;
       }
       case 'POSTMAN_GROUP_DELETE':
         postmanGroups.delete(msg.id);
         for (const item of postman.values()) if (item.groupId === msg.id) delete item.groupId;
+        await saveGroups();
         scheduleBroadcast();
         return null;
       case 'POSTMAN_TOKEN_CLEAR':

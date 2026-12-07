@@ -377,7 +377,7 @@ function TokenButton({ onToast }: { onToast: (text: string, kind?: ToastKind) =>
       onClick={onClick}
       disabled={busy}
       title={t('postman_token_title')}
-      className="flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white disabled:opacity-40"
+      className="ml-auto flex shrink-0 items-center gap-1 rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white disabled:opacity-40"
     >
       <span aria-hidden="true">🔑</span>
       {busy ? t('postman_token_busy') : t('postman_token')}

@@ -533,7 +533,7 @@
     "message": "🔑 Token — aktiv tab-da açıq saytın tokenini tapır (qeyd olunmuş sorğuların header-i, localStorage, sessionStorage, IndexedDB, cookie), bütün sorğulara tətbiq edir və daimi saxlayır (✕ ilə silinir)."
   },
   "postman_token": {
-    "message": "Token"
+    "message": "Mövcud Tokeni əldə et"
   },
   "postman_token_busy": {
     "message": "Axtarılır…"

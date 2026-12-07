@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.19] — 2026-12-07
+### Changed
+- Postman toolbar: Enable / Disable solda, 🔑 düyməsi sağ küncdə; düymənin adı "🔑 Mövcud Tokeni əldə et"
+
 ## [2.5.18] — 2026-12-07
 ### Added
 - F-011 Postman: **🔑 Token** düyməsi (Enable / Disable-ın yanında) — aktiv tab-dakı saytın tokenini tapır: qeyd olunmuş sorğuların header-i (`Authorization`, `X-Access-Token`…), `localStorage`, `sessionStorage` (iç-içə JSON da), `IndexedDB`, cookie (`HttpOnly` da). Refresh və vaxtı bitmiş tokenlər götürülmür

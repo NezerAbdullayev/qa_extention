@@ -108,6 +108,20 @@ Panelin **başlığında, "API Lens" yazısı ilə sağdakı ikonların tam orta
 - Token **Saxlanmışlar ilə eyni IndexedDB-də** (`api-lens` → `settings` store) saxlanılır: panel bağlananda, Disable-da və brauzer bağlananda **itmir**.
 - Toolbar-ın altında: header adı, qısaldılmış dəyər, mənbə, vaxtın bitmə saatı və **✕** (tokeni unut).
 
+## 📁 Qruplar (R11, 2.5.22)
+Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
+
+1. Basanda pəncərə açılır: **qrupun adı** + Postman siyahısında **qrupu olmayan** API-lərin checkbox siyahısı.
+2. **Tətbiq et** → qrup yaranır, seçilmiş API-lər onun altına keçir. **Heç nə seçilməsə də** qrup yaranır (boş qrup).
+3. Siyahıda əvvəlcə qruplar (açılıb-bağlanan başlıq: 📁 ad · say), altında **Qrupsuz** API-lər.
+4. Qrup başlığında:
+   - **＋** — həmin pəncərə: adı dəyişmək və qrupsuz API-lərdən yenisini əlavə etmək,
+   - **✕** — qrupu silmək; içindəki API-lər **silinmir**, "Qrupsuz"-a qayıdır.
+5. Ad boş ola bilməz; eyni adda ikinci qrup yaradılmır (böyük / kiçik hərf fərq etmir) → pəncərədə xəbərdarlıq.
+6. Bir API yalnız bir qrupda olur. Qrupdakı API silinəndə (🗑) qrupdan da çıxır.
+
+**Saxlanma:** Postman siyahısı kimi — yalnız yaddaşda; panel bağlananda qruplar da silinir (Disable silmir).
+
 ## Qəbul meyarları
 - [ ] ✈ düymələri Enable-dan asılı olmayaraq həmişə görünür; Disable ikən Send bloklanır, Enable → işləyir
 - [ ] Qeyd və Saxlanmışlar-da ✈ basanda request Postman tab-ına düşür (sayğac artır)
@@ -121,6 +135,9 @@ Panelin **başlığında, "API Lens" yazısı ilə sağdakı ikonların tam orta
 - [ ] Token bütün Postman request-lərinə, sonra əlavə olunanlara və "Orijinala qaytar"-a tətbiq olunur
 - [ ] Uğurlu → yaşıl toast; uğursuz → qırmızı toast və səbəb
 - [ ] Token panel / brauzer bağlanandan sonra da qalır; ✕ ilə silinir
+- [ ] ＋ Yeni qrup: ad + qrupsuz API-lərdən seçim; seçim olmadan da qrup yaranır
+- [ ] Qrup başlığında ＋ (ad dəyiş / API əlavə et) və ✕ (qrupu sil, API-lər Qrupsuz-a qayıdır)
+- [ ] Boş və ya təkrar ad → xəbərdarlıq
 
 ## Daxil deyil (ilk versiya)
 - Kolleksiyalar / qovluqlar
@@ -143,6 +160,7 @@ Panelin **başlığında, "API Lens" yazısı ilə sağdakı ikonların tam orta
 | R8 | Saxlanmışlardan da göndərmək | **Bəli** |
 | R9 | Aktiv tab ilə API eyni origin olmalıdır? | **Xeyr** (koda keçəndə dəyişdi) — API çox vaxt başqa domendədir; sorğu tətbiq kimi gedir |
 | R10 | Token avtomatik götürülsün | **Bəli** — 🔑 Token düyməsi; bütün mənbələr yoxlanılır, bütün sorğulara tətbiq olunur, IndexedDB-də daimi saxlanılır (2026-12-07, 2.5.18) |
+| R11 | Postman-da qruplaşdırma | **Bəli** — ＋ Yeni qrup, ad + qrupsuz API-lərdən seçim (boş qrup da olar); yalnız yaddaşda (2026-12-07, 2.5.22) |
 
 ## Kod
 - `extension/src/background/postman.ts` — header süzgəci (`Cookie`, `Origin`, `Sec-*`, `:authority`…), səhifədə işləyən `fetch` (arqumentlər JSON kimi ötürülür, koda yapışdırılmır), debugger sessiyası paylaşılır / müvəqqəti qoşulur.

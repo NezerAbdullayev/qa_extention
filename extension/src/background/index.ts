@@ -23,6 +23,7 @@ import type {
   RequestRecord,
 } from '../shared/types';
 import type {
+  HeaderToken,
   PostmanGroup,
   PostmanGroupResult,
   PostmanItem,
@@ -72,6 +73,19 @@ const postman = new Map<string, PostmanItem>();
  */
 const postmanGroups = new Map<string, PostmanGroup>();
 const GROUPS_KEY = 'postmanGroups';
+/** R12: the item's group token, if its group has one. */
+function groupToken(item: PostmanItem): HeaderToken | undefined {
+  return item.groupId ? postmanGroups.get(item.groupId)?.token : undefined;
+}
+/** R12: group token if the group has one, otherwise the global 🔑 token. */
+function effectiveToken(item: PostmanItem): HeaderToken | null {
+  return groupToken(item) ?? postmanToken;
+}
+/** R12: put the effective token on the item's form (after it changed group / token). */
+function retoken(item: PostmanItem): void {
+  const tok = effectiveToken(item);
+  if (tok) item.edited = applyToken(item.edited, tok);
+}
 function saveGroups(): Promise<void> {
   return settingsDb.put(GROUPS_KEY, [...postmanGroups.values()]);
 }
@@ -686,7 +700,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
           id: crypto.randomUUID(),
           name: postmanName(request),
           original: request,
-          edited: postmanToken ? applyToken(request, postmanToken) : structuredClone(request),
+          edited: postmanToken ? applyToken(request, postmanToken) : structuredClone(request), // new = ungrouped
         };
         postman.set(item.id, item);
         scheduleBroadcast();
@@ -705,9 +719,8 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       case 'POSTMAN_RESET': {
         const item = postman.get(msg.id);
         if (!item) return null;
-        item.edited = postmanToken
-          ? applyToken(item.original, postmanToken)
-          : structuredClone(item.original);
+        const tok = effectiveToken(item);
+        item.edited = tok ? applyToken(item.original, tok) : structuredClone(item.original);
         scheduleBroadcast();
         return item;
       }
@@ -721,9 +734,15 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         if (!found.ok) return found satisfies PostmanTokenResult;
         postmanToken = found.token;
         await settingsDb.put(TOKEN_KEY, postmanToken);
-        for (const item of postman.values()) item.edited = applyToken(item.edited, postmanToken);
+        // R12: groups with their own token keep it — the group token wins
+        let applied = 0;
+        for (const item of postman.values()) {
+          if (groupToken(item)) continue;
+          item.edited = applyToken(item.edited, postmanToken);
+          applied++;
+        }
         scheduleBroadcast();
-        return { ok: true, token: postmanToken, applied: postman.size } satisfies PostmanTokenResult;
+        return { ok: true, token: postmanToken, applied } satisfies PostmanTokenResult;
       }
       case 'POSTMAN_GROUP_SAVE': {
         const name = msg.name.trim();
@@ -744,7 +763,10 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         }
         for (const id of msg.itemIds) {
           const item = postman.get(id);
-          if (item && item.groupId === undefined) item.groupId = group.id; // only ungrouped ones
+          if (item && item.groupId === undefined) {
+            item.groupId = group.id; // only ungrouped ones
+            retoken(item);
+          }
         }
         await saveGroups();
         scheduleBroadcast();
@@ -774,6 +796,18 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         if (!item) return null;
         if (msg.groupId !== null && postmanGroups.has(msg.groupId)) item.groupId = msg.groupId;
         else delete item.groupId;
+        retoken(item);
+        scheduleBroadcast();
+        return null;
+      }
+      case 'POSTMAN_GROUP_TOKEN': {
+        const group = postmanGroups.get(msg.id);
+        if (!group) return null;
+        const value = msg.token?.value.trim() ?? '';
+        if (msg.token && value !== '') group.token = { header: msg.token.header.trim() || 'Authorization', value };
+        else delete group.token; // back to the global 🔑 token
+        for (const item of postman.values()) if (item.groupId === group.id) retoken(item);
+        await saveGroups();
         scheduleBroadcast();
         return null;
       }

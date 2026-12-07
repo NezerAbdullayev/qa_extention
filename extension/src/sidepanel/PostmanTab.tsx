@@ -15,6 +15,7 @@ import { activeTabId } from './activeTab';
 import { JsonTree } from './JsonTree';
 import { ResizableBox } from './ResizableBox';
 import { PostmanGroupDialog } from './PostmanGroupDialog';
+import { GroupTokenDialog } from './GroupTokenDialog';
 
 const send = <T,>(msg: PanelMessage) => chrome.runtime.sendMessage(msg) as Promise<T>;
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
@@ -46,6 +47,8 @@ export function PostmanTab({
   const [closedGroups, setClosedGroups] = useState<Set<string>>(new Set());
   /** Group dialog: null = closed, 'new' = create, otherwise the group being edited. */
   const [dialog, setDialog] = useState<'new' | PostmanGroup | null>(null);
+  /** R12: group whose own token is being edited. */
+  const [tokenGroup, setTokenGroup] = useState<PostmanGroup | null>(null);
   /** Drag & drop (R11): where the dragged group / item would land — for the highlight. */
   const [drop, setDrop] = useState<DropTarget>(null);
   /** Group whose ✕ was pressed — its header asks "silinsin? Bəli / Xeyr". */
@@ -66,7 +69,8 @@ export function PostmanTab({
       open={open.has(row.id)}
       onToggle={() => toggle(setOpen, row.id)}
       enabled={enabled}
-      tokenAt={token?.at ?? 0}
+      // remount the form when the token it shows changes (global 🔑, group token, group move)
+      tokenKey={`${token?.at ?? 0}|${row.groupId ?? ''}|${groups.find((g) => g.id === row.groupId)?.token?.value ?? ''}`}
       onDragEnd={() => setDrop(null)}
     />
   );
@@ -208,6 +212,21 @@ export function PostmanTab({
                         <span className="min-w-0 flex-1 truncate font-semibold">{g.name}</span>
                         <span className="shrink-0 text-slate-500">{items.length}</span>
                         <button
+                          title={
+                            g.token
+                              ? t('postman_gtoken_has', `${g.token.header}: ${g.token.value.slice(0, 24)}…`)
+                              : t('postman_gtoken_none')
+                          }
+                          aria-label={t('postman_gtoken_button')}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTokenGroup(g);
+                          }}
+                          className={`shrink-0 rounded px-1 hover:bg-slate-200 ${g.token ? '' : 'opacity-40 grayscale hover:opacity-100'}`}
+                        >
+                          🔑
+                        </button>
+                        <button
                           title={t('postman_group_edit')}
                           aria-label={t('postman_group_edit')}
                           onClick={(e) => {
@@ -279,6 +298,9 @@ export function PostmanTab({
           onClose={() => setDialog(null)}
         />
       )}
+      {tokenGroup && (
+        <GroupTokenDialog group={tokenGroup} global={token} onClose={() => setTokenGroup(null)} />
+      )}
     </div>
   );
 }
@@ -289,8 +311,8 @@ function PostmanItemRow(props: {
   open: boolean;
   onToggle: () => void;
   enabled: boolean;
-  /** 🔑 time — remount the form after 🔑 so it shows the new token. */
-  tokenAt: number;
+  /** Changes when the token of this item changes — remounts the form to show it. */
+  tokenKey: string;
   onDragEnd: () => void;
 }) {
   const { row, open } = props;
@@ -330,7 +352,7 @@ function PostmanItemRow(props: {
           🗑
         </button>
       </div>
-      {open && <PostmanEditor key={props.tokenAt} id={row.id} enabled={props.enabled} />}
+      {open && <PostmanEditor key={props.tokenKey} id={row.id} enabled={props.enabled} />}
     </li>
   );
 }

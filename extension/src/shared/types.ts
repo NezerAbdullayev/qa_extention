@@ -70,10 +70,18 @@ export interface RecorderState {
 export interface PostmanGroup {
   id: string;
   name: string;
+  /** R12: own token — its items use it instead of the global 🔑 token. */
+  token?: HeaderToken;
 }
 
 /** F-011 R11: create (no id) or edit a group — rename + move ungrouped items into it. */
 export type PostmanGroupResult = { ok: true } | { ok: false; error: 'empty' | 'duplicate' | 'not_found' };
+
+/** A token header to set on requests: `header: value`. */
+export interface HeaderToken {
+  header: string;
+  value: string;
+}
 
 /** F-011 R10: token found by 🔑 — applied as `header: value` to every Postman request. */
 export interface PostmanToken {
@@ -234,6 +242,8 @@ export type PanelMessage =
   | { type: 'POSTMAN_GROUP_MOVE'; id: string; beforeId: string | null }
   /** R11 drag: put an item into a group (null = "Qrupsuz"). */
   | { type: 'POSTMAN_ITEM_GROUP'; id: string; groupId: string | null }
+  /** R12: set (or with null remove) a group's own token. */
+  | { type: 'POSTMAN_GROUP_TOKEN'; id: string; token: HeaderToken | null }
   /** F-002: HAR of the last recording. */
   | { type: 'EXPORT_HAR' }
   // ---- F-003 saved APIs

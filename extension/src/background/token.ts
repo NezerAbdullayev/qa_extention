@@ -10,7 +10,7 @@
  *  4. cookies, HttpOnly too (CDP Network.getCookies)
  * Refresh tokens and expired JWTs are never taken.
  */
-import type { PostmanRequest, PostmanToken, RequestRecord } from '../shared/types';
+import type { HeaderToken, PostmanRequest, PostmanToken, RequestRecord } from '../shared/types';
 import { evaluate, withDebugger } from './postman';
 
 /** Request headers that carry a token (lower case). */
@@ -244,7 +244,7 @@ export async function findToken(
 }
 
 /** Sets the token header on a request: replaces it (any case) or adds it. */
-export function applyToken(req: PostmanRequest, token: PostmanToken): PostmanRequest {
+export function applyToken(req: PostmanRequest, token: HeaderToken): PostmanRequest {
   const name = token.header.toLowerCase();
   let done = false;
   const headers: [string, string][] = [];

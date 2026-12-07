@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.30] — 2026-12-07
+### Added
+- F-011 Postman: **qrupun öz tokeni** — qrup başlığında 🔑 → pəncərə (header + token) və iki düymə: **Yadda saxla** / **Tokeni sil**. Token varsa qrupdakı sorğular onu, yoxdursa ümumi 🔑 tokeni işlədir; ümumi 🔑 tokeni olan qruplara toxunmur. API qrupa keçəndə (pəncərə / sürükləmə) qrupun tokenini alır; IndexedDB-də qrupla birlikdə saxlanılır
+
 ## [2.5.29] — 2026-12-07
 ### Changed
 - Toast-lar üst-üstə yazılmır: eyni anda bir neçəsi olanda **alt-alta** görünür (ən yenisi altda, ən çox 5), hər biri öz vaxtında yox olur

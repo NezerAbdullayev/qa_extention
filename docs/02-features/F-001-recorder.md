@@ -12,7 +12,7 @@ QA və developer Inspect açmadan problemin baş verdiyi andakı bütün API tra
 
 ## Qəbul meyarları
 - [x] Side panel-də Start / Stop düyməsi var
-- [ ] Panel açılanda qeyd **avtomatik başlayır** (aktiv tab http/https səhifəsidirsə; artıq qeyd gedirsə — pop out / dock — və ya istifadəçi ⏹ Stop basıbsa — panel bağlanana qədər — toxunulmur) (2026-12-07, 2.5.20). 2.5.36: əvvəlki "siyahı boş deyilsə" şərti götürüldü — panel bağlananda silinməmiş köhnə siyahı (service worker yatmışdı / extension reload) avto-qeydi bloklayırdı
+- [ ] Panel açılanda qeyd **avtomatik başlayır** (aktiv tab http/https səhifəsidirsə; artıq qeyd gedirsə — pop out / dock — və ya istifadəçi ⏹ Stop basıbsa — panel bağlanana qədər — toxunulmur) (2026-12-07, 2.5.20). 2.5.36: əvvəlki "siyahı boş deyilsə" şərti götürüldü — panel bağlananda silinməmiş köhnə siyahı (service worker yatmışdı / extension reload) avto-qeydi bloklayırdı. 2.6.1: panel açılanda aktiv tab qeyd oluna bilməyən səhifədirsə (`chrome://extensions` — ↻ Reload-dan sonra, yeni tab), qeyd tab dəyişəndə / səhifə yüklənəndə başlayır (panel açıq olduğu müddətdə, ilk uğurlu başlanğıca qədər); əvvəlki paneldə basılmış ⏹ yeni açılışda nəzərə alınmır
 - [x] Qeyd zamanı ikon/badge qeydin getdiyini göstərir (məs. qırmızı "REC")
 - [x] Yalnız **XHR / Fetch** tipli request-lər yazılır (CDP `Network.requestWillBeSent` → `type` = `XHR` və ya `Fetch`); şəkil, CSS, JS, font, HTML sənəd yazılmır (Sessiya #2, Q11)
 - [x] Hər request üçün: URL, method, request headers, payload, status, response headers, response body, timing

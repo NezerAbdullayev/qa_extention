@@ -137,6 +137,24 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 - Tokeni olan qrupun başlığında 🔑 rəngli görünür (tooltip: header və qısaldılmış dəyər).
 - Qrupun tokeni qrupla birlikdə IndexedDB-də daimi saxlanılır.
 
+### 🧩 Skriptlər və ardıcıl işlətmə (R13, 2.5.31)
+Qrup **ssenari** kimi işləyir: API-lər sırayla göndərilir, birinin cavabındakı dəyəri növbəti götürür.
+
+**Hər API-nin formasında "🧩 Skript" bölməsi** (istəyə bağlı, JavaScript):
+- **Sorğudan əvvəl** — göndərmədən əvvəl işləyir; `req`-i (method, url, headers obyekti, body) dəyişə bilər.
+- **Cavabdan sonra** — cavab gələndən sonra işləyir; dəyər götürüb `vars`-a yazır.
+- Skriptdə olanlar: `vars` (dəyişənlər), `req`, `res` (`status`, `statusText`, `headers`, `body`, `json`, `ms`), `log(...)`, `stop(mesaj)`; `await` işlədilə bilər; səhifənin öz obyektləri (`location`, `localStorage` …) əlçatandır.
+- URL-də, header-də və body-də **`{{ad}}`** → `vars.ad` ilə əvəz olunur (pre-skriptdən sonra). Tapılmayan `{{ad}}` olduğu kimi qalır.
+
+**Qrup başlığında ▶ (Ardıcıl işlət):**
+- Qrupdakı API-lər **yuxarıdan aşağı** sırayla göndərilir; sıra API-ləri qrup içində ⠿ ilə sürükləməklə dəyişir (sətirlər nömrələnir).
+- Dayanır: şəbəkə xətası, skript xətası, `stop()`; **post-skripti olmayan** API-də 4xx/5xx (post-skript varsa, qərarı o verir). ■ ilə əl ilə dayandırılır.
+- Enable aktiv olmalıdır (Send kimi). Tab **lokal deyilsə** (prod) əvvəl təsdiq soruşur: real məlumat dəyişə bilər.
+- Nəticə qrup başlığının altında: hər addımın statusu, müddəti, xətası; sonda `vars`. Hər API-nin son cavabı (log-larla) öz formasında görünür.
+- **Dəyişənlər qrupa aiddir** və IndexedDB-də qrupla saxlanılır; tək Send də həmin dəyişənləri işlədir və yeniləyir. Qrupsuz API-nin Send-i boş `vars` ilə işləyir. "vars-ı sıfırla" ilə təmizlənir.
+- Skriptlər saytın səhifəsinin içində, DevTools konsolu kimi işləyir (`Runtime.evaluate`) — saytın CSP-si mane olmur; localhost və deploy olunmuş saytda eyni işləyir.
+- ⚠ Skript saytın səhifəsinə tam çıxışla işləyir — yalnız özünüzün yazdığı / yoxladığınız skriptləri işlədin.
+
 ## Qəbul meyarları
 - [ ] ✈ düymələri Enable-dan asılı olmayaraq həmişə görünür; Disable ikən Send bloklanır, Enable → işləyir
 - [ ] Qeyd və Saxlanmışlar-da ✈ basanda request Postman tab-ına düşür (sayğac artır)
@@ -156,11 +174,14 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 - [ ] Qrupu sürükləyib sırasını dəyişmək olur; sıra panel bağlanandan sonra da qalır
 - [ ] API-ni sürükləyib qrupa atmaq (qrupsuzdan və ya başqa qrupdan) və Qrupsuz-a qaytarmaq olur
 - [ ] Qrupun 🔑 tokeni: varsa içindəki sorğular onu, yoxdursa ümumi tokeni işlədir; ümumi 🔑 tokeni olan qrupa toxunmur; Tokeni sil → ümumi tokenə qayıdır
+- [ ] 🧩 Skript: pre / post skript yazmaq olur, yadda qalır; `{{ad}}` vars-dan əvəz olunur; log və skript xətası cavabda görünür
+- [ ] ▶ qrupu sırayla işlədir; 1-ci API-nin cavabından götürülən dəyər 2-ci API-də işlənir; xəta / stop() / ■ → dayanır; prod tab-da təsdiq soruşur
+- [ ] Qrup içində API-lərin sırası sürükləmə ilə dəyişir və qalır
 
 ## Daxil deyil (ilk versiya)
 - Kolleksiyalar / qovluqlar
-- Environment dəyişənləri (`{{token}}`, `{{baseUrl}}`)
-- Avtomatik ardıcıl / toplu göndərmə (QA "data vurma" ssenariləri)
+- Qlobal environment-lər (dəyişənlər yalnız qrupa aiddir — R13)
+- Toplu / paralel göndərmə (QA "data vurma" ssenariləri)
 - Cavabların müqayisəsi (sonra F-004 ilə ola bilər)
 - Binary / fayl yükləmə (multipart)
 
@@ -180,11 +201,13 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 | R10 | Token avtomatik götürülsün | **Bəli** — 🔑 Token düyməsi; bütün mənbələr yoxlanılır, bütün sorğulara tətbiq olunur, IndexedDB-də daimi saxlanılır (2026-12-07, 2.5.18) |
 | R11 | Postman-da qruplaşdırma | **Bəli** — ＋ Yeni qrup, ad + qrupsuz API-lərdən seçim (boş qrup da olar); qruplar IndexedDB-də daimi, API-lər yaddaşda ; sürükləmə ilə sıra və qrupa köçürmə (2026-12-07, 2.5.22–2.5.24) |
 | R12 | Qrupun öz tokeni | **Bəli** — qrup başlığında 🔑 (Yadda saxla / Tokeni sil); varsa qrupun tokeni, yoxdursa ümumi 🔑 token; qrupun tokeni üstündür (2026-12-07, 2.5.30) |
+| R13 | Ardıcıl ssenari | **Bəli — tam JS skript (B variantı)**: pre / post skript, `vars`, `{{ad}}`, qrupda ▶ ardıcıl işlətmə; dəyişənlər qrupa aid, prod-da təsdiq (2026-12-08, 2.5.31) |
 
 ## Kod
 - `extension/src/background/postman.ts` — header süzgəci (`Cookie`, `Origin`, `Sec-*`, `:authority`…), səhifədə işləyən `fetch` (arqumentlər JSON kimi ötürülür, koda yapışdırılmır), debugger sessiyası paylaşılır / müvəqqəti qoşulur.
 - `extension/src/sidepanel/PostmanTab.tsx` — Enable / Disable, İstifadə qaydası, siyahı, redaktə forması, cavab (JsonTree, resize olunan qutu).
 - `extension/src/sidepanel/PostmanButton.tsx` — ✈ düyməsi (Qeyd + Saxlanmışlar).
+- `extension/src/background/postman.ts` → `scriptExpression` — R13 skript + `{{ad}}` + fetch bir `Runtime.evaluate`-də.
 - `extension/src/background/token.ts` — 🔑 token axtarışı (header / storage / IndexedDB / cookie), seçim, tətbiq.
 
 ## Açıq suallar

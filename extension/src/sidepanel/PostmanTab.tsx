@@ -944,24 +944,35 @@ function RunPanel({ group, run }: { group: PostmanGroup; run?: PostmanRun }) {
           )}
         </>
       )}
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold text-slate-600">vars</span>
-        {Object.keys(vars).length > 0 && !run?.running && (
-          <button
-            onClick={() => void send({ type: 'POSTMAN_VARS_CLEAR', id: group.id })}
-            className="rounded px-1.5 py-0.5 text-slate-500 hover:bg-slate-100"
-          >
-            ↺ {t('postman_vars_clear')}
-          </button>
+      {/* vars start closed (2.7.1) — the summary shows how many there are */}
+      <details className="group/vars">
+        <summary className="flex cursor-pointer select-none list-none items-center gap-1 [&::-webkit-details-marker]:hidden">
+          <span className="inline-block w-3 text-[10px] text-slate-400 transition-transform duration-300 group-open/vars:rotate-90">
+            ▸
+          </span>
+          <span className="font-semibold text-slate-600">vars</span>
+          <span className="text-slate-400">· {Object.keys(vars).length}</span>
+          <span className="flex-1" />
+          {Object.keys(vars).length > 0 && !run?.running && (
+            <button
+              onClick={(e) => {
+                e.preventDefault(); // not open / close
+                void send({ type: 'POSTMAN_VARS_CLEAR', id: group.id });
+              }}
+              className="rounded px-1.5 py-0.5 text-slate-500 hover:bg-slate-100"
+            >
+              ↺ {t('postman_vars_clear')}
+            </button>
+          )}
+        </summary>
+        {Object.keys(vars).length === 0 ? (
+          <p className="mt-1 text-slate-400">{t('postman_vars_empty')}</p>
+        ) : (
+          <div className="mt-1 max-h-40 overflow-auto rounded bg-slate-50 p-1.5 font-mono">
+            <JsonTree value={vars} />
+          </div>
         )}
-      </div>
-      {Object.keys(vars).length === 0 ? (
-        <p className="text-slate-400">{t('postman_vars_empty')}</p>
-      ) : (
-        <div className="max-h-40 overflow-auto rounded bg-slate-50 p-1.5 font-mono">
-          <JsonTree value={vars} />
-        </div>
-      )}
+      </details>
     </div>
   );
 }

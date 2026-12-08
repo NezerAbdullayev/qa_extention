@@ -57,7 +57,9 @@ export function PostmanTab({
   onToast: (text: string, kind?: ToastKind) => void;
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
-  const [closedGroups, setClosedGroups] = useState<Set<string>>(new Set());
+  /** Opened groups / modules — all start closed (2.6.3). */
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
+  const openGroup = (id: string) => setOpenGroups((prev) => new Set(prev).add(id));
   /** Group / module dialog: null = closed, a group = edit it, otherwise create (R15: module / in a module). */
   const [dialog, setDialog] = useState<PostmanGroup | { module?: boolean; parentId?: string } | null>(null);
   /** R12: group whose own token is being edited. */
@@ -120,7 +122,7 @@ export function PostmanTab({
     if (tabId === undefined) return onToast(t('postman_no_tab'), 'error');
     const res = await send<{ ok: boolean; error?: string } | null>({ type: 'POSTMAN_GROUP_RUN', id: g.id, tabId });
     if (res && !res.ok) onToast(t(`postman_run_err_${res.error ?? 'not_found'}`), 'error');
-    else setClosedGroups((prev) => new Set([...prev].filter((id) => id !== g.id))); // show the steps
+    else openGroup(g.id); // show the steps
   };
 
   /** R14 ⬇: the group as a .apilens.json file (tokens removed by the background). */
@@ -194,7 +196,7 @@ export function PostmanTab({
       if (groupId === g.id) return;
       if (kind === 'into') {
         void send({ type: 'POSTMAN_GROUP_MOVE', id: groupId, beforeId: null, parentId: g.id });
-        setClosedGroups((prev) => new Set([...prev].filter((id) => id !== g.id)));
+        openGroup(g.id);
         return;
       }
       const level = siblings(g);
@@ -212,7 +214,7 @@ export function PostmanTab({
     const items = rows.filter((r) => r.groupId === g.id);
     const children = isModule ? groups.filter((c) => parentOf(c) === g.id) : [];
     const total = items.length + children.reduce((n, c) => n + rows.filter((r) => r.groupId === c.id).length, 0);
-    const isOpen = !closedGroups.has(g.id);
+    const isOpen = openGroups.has(g.id);
     const here = drop && 'id' in drop && drop.id === g.id ? drop.kind : null;
     const run = isModule ? undefined : runs[g.id];
     const iconBtn = 'shrink-0 rounded px-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800';
@@ -240,7 +242,7 @@ export function PostmanTab({
             e.dataTransfer.effectAllowed = 'move';
           }}
           onDragEnd={() => setDrop(null)}
-          onClick={() => toggle(setClosedGroups, g.id)}
+          onClick={() => toggle(setOpenGroups, g.id)}
           title={isModule ? t('postman_module_drag') : t('postman_group_drag')}
           className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-xs ${
             isModule ? 'bg-slate-100 hover:bg-slate-200/70' : 'bg-slate-50 hover:bg-slate-100'

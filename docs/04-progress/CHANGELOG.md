@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.6.3] — 2026-12-08
+### Changed
+- F-011 Postman: tab-a girəndə bütün modullar və qruplar **bağlı** görünür (əvvəl açıq idi); başlığa klik açır. ▶ basılan qrup özü açılır
+
 ## [2.6.2] — 2026-12-08
 ### Fixed
 - Dark mode: açılan siyahıların (select) seçimləri ağ fonda ağ yazı ilə görünmürdü (qrup pəncərəsində Modul, Postman-da method) — indi bütün siyahılarda yazı qaradır

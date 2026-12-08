@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.6.1] — 2026-12-08
+### Fixed
+- F-001: panel açılanda qeyd yenə başlamırdı, əgər aktiv tab qeyd oluna bilməyən səhifə idisə (adətən ↻ Reload-dan sonra `chrome://extensions`). İndi panel açıq ikən tab dəyişəndə / səhifə yüklənəndə qeyd özü başlayır (ilk uğurlu başlanğıca qədər). Əvvəlki paneldə basılmış ⏹ (bağlanması işlənməmiş olsa belə) yeni açılışı bloklamır
+
 ## [2.6.0] — 2026-12-08
 ### Added
 - F-011 Postman: **📦 Modullar** (R15) — qruplardan yuxarı bölmə: ＋ Yeni modul; içinə ＋📁 ilə qrup, ＋ ilə API (və ya sürükləmə: qrupu modulun ortasına, API-ni modula; Qrupsuz-a atanda qrup moduldan çıxır). Qrup pəncərəsində Modul seçimi. **Modulda ▶ yoxdur**, içindəki qrupların ▶-i var. Modul silinəndə qrupları və API-ləri də silinir (təsdiqlə). 🔑: qrupun tokeni → modulun tokeni → ümumi token. ⬇ Export / ⬆ Import modulu bütöv daşıyır (qruplar + API-lər + skriptlər, tokensiz)

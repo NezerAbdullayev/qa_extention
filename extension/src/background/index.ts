@@ -728,15 +728,26 @@ const CLOSE_GRACE_MS = 3000;
 let openPanels = 0;
 let clearTimer: ReturnType<typeof setTimeout> | undefined;
 
+let closePending = false;
+
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== PANEL_PORT) return;
+  // A fresh open (not a move within the grace period): ⏹ of an earlier panel no longer counts,
+  // even if that panel's close was never handled (service worker restarted meanwhile).
+  if (openPanels === 0 && !closePending) {
+    userStopped = false;
+    void saveSession();
+  }
   openPanels++;
   clearTimeout(clearTimer);
+  closePending = false;
   port.onDisconnect.addListener(() => {
     openPanels = Math.max(0, openPanels - 1);
     if (openPanels > 0) return;
     clearTimeout(clearTimer);
+    closePending = true;
     clearTimer = setTimeout(() => {
+      closePending = false;
       if (openPanels === 0) void ready.then(closeAndClear);
     }, CLOSE_GRACE_MS);
   });

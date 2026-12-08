@@ -25,17 +25,42 @@ export function useRecorder() {
 
   useEffect(() => {
     // Panel opened → recording starts by default (background decides if it should).
+    // The active tab may not be recordable yet (chrome://extensions after ↻ Reload, a new tab):
+    // then it is tried again on tab switch / page load until recording has started once.
+    let started = false;
+    const autoStart = async () => {
+      if (started) return;
+      const id = await activeTabId().catch(() => undefined);
+      if (id === undefined) return;
+      const next = await send({ type: 'AUTO_START', tabId: id });
+      setState(next);
+      if (next.recording) started = true;
+    };
     void (async () => {
       setState(await send({ type: 'GET_STATE' }));
-      const id = await activeTabId().catch(() => undefined);
-      if (id !== undefined) setState(await send({ type: 'AUTO_START', tabId: id }));
+      await autoStart();
     })();
+    const onTab = () => void autoStart();
+    const onUpdated = (_id: number, info: { status?: string }) => {
+      if (info.status === 'complete') void autoStart();
+    };
+    chrome.tabs.onActivated.addListener(onTab);
+    chrome.tabs.onUpdated.addListener(onUpdated);
+    chrome.windows.onFocusChanged.addListener(onTab);
 
     const onMessage = (msg: BackgroundMessage) => {
-      if (msg.type === 'STATE') setState(msg.state);
+      if (msg.type === 'STATE') {
+        setState(msg.state);
+        if (msg.state.recording) started = true; // started (or ▶ pressed) — no more auto tries
+      }
     };
     chrome.runtime.onMessage.addListener(onMessage);
-    return () => chrome.runtime.onMessage.removeListener(onMessage);
+    return () => {
+      chrome.runtime.onMessage.removeListener(onMessage);
+      chrome.tabs.onActivated.removeListener(onTab);
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      chrome.windows.onFocusChanged.removeListener(onTab);
+    };
   }, []);
 
   const start = useCallback(async () => {

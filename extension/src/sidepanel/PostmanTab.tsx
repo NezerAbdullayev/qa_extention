@@ -748,7 +748,7 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
     saveSets(sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)));
   /** ＋ Case qrupu: a new empty group, its popup opens at once. */
   const addSet = () => {
-    const set: PostmanCaseSet = { id: crypto.randomUUID(), name: `${t('postman_case')} ${sets.length + 2}`, cases: [] };
+    const set: PostmanCaseSet = { id: crypto.randomUUID(), name: `${t('postman_case')} ${sets.length + (cases.length ? 2 : 1)}`, cases: [] };
     saveSets([...sets, set]);
     setCaseOpen(set.id);
   };
@@ -870,6 +870,8 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
       </section>
 
       <div className="space-y-1.5">
+        {/* the first list only when it has cases (old data / 47 cases); new lists = ＋ Case qrupu */}
+        {cases.length > 0 && (
         <CaseRow
           label={t('postman_case')}
           cases={cases}
@@ -878,6 +880,7 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
           onOpen={() => setCaseOpen('main')}
           onDelete={(cid) => saveCases(cases.filter((c) => c.id !== cid), null)}
         />
+        )}
         {/* R17: extra case groups — one dropdown each; their values are added together */}
         {sets.map((s) => (
           <CaseRow
@@ -890,7 +893,6 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
             onDelete={(cid) => patchSet(s.id, { cases: s.cases.filter((c) => c.id !== cid), caseId: undefined })}
           />
         ))}
-        {(cases.length > 0 || sets.length > 0) && (
           <button
             type="button"
             onClick={addSet}
@@ -899,7 +901,6 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
           >
             ＋ {t('postman_case_set_new')}
           </button>
-        )}
       </div>
       {caseOpen === 'main' && (
         <CaseDialog

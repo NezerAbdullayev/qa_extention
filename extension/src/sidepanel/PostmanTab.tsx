@@ -812,8 +812,16 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
         />
       </div>
 
-      <section className="space-y-1">
-        <h3 className="font-semibold text-slate-600">{t('postman_headers')}</h3>
+      {/* Headers start closed (click to open); Body below is always open */}
+      <details className="group/headers">
+        <summary className="flex cursor-pointer select-none list-none items-center gap-1 [&::-webkit-details-marker]:hidden">
+          <span className="inline-block w-3 text-[10px] text-slate-400 transition-transform duration-300 group-open/headers:rotate-90">
+            ▸
+          </span>
+          <span className="font-semibold text-slate-600">{t('postman_headers')}</span>
+          <span className="text-slate-400">· {req.headers.length}</span>
+        </summary>
+        <div className="mt-1 space-y-1">
         {req.headers.map(([name, value], i) => (
           <div key={i} className="flex gap-1">
             <input
@@ -844,7 +852,8 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
         >
           + {t('postman_add_header')}
         </button>
-      </section>
+        </div>
+      </details>
 
       <section className="space-y-1">
         <h3 className="font-semibold text-slate-600">{t('postman_body')}</h3>

@@ -30,6 +30,8 @@ const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 /** R11 drag & drop payload types (lower case — dataTransfer.types is lower-cased). */
 const GROUP_MIME = 'application/x-apilens-group';
 const ITEM_MIME = 'application/x-apilens-item';
+/** R15: a module is dragged — it only moves on the top level. */
+const MODULE_MIME = 'application/x-apilens-module';
 type DropTarget = { kind: 'before' | 'after' | 'into'; id: string } | { kind: 'ungroup' } | null;
 
 /**
@@ -56,8 +58,8 @@ export function PostmanTab({
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [closedGroups, setClosedGroups] = useState<Set<string>>(new Set());
-  /** Group dialog: null = closed, 'new' = create, otherwise the group being edited. */
-  const [dialog, setDialog] = useState<'new' | PostmanGroup | null>(null);
+  /** Group / module dialog: null = closed, a group = edit it, otherwise create (R15: module / in a module). */
+  const [dialog, setDialog] = useState<PostmanGroup | { module?: boolean; parentId?: string } | null>(null);
   /** R12: group whose own token is being edited. */
   const [tokenGroup, setTokenGroup] = useState<PostmanGroup | null>(null);
   /** Drag & drop (R11): where the dragged group / item would land — for the highlight. */
@@ -72,6 +74,11 @@ export function PostmanTab({
       return next;
     });
 
+  /** R12 / R15: token value the item gets from its group, or from the group's module. */
+  const groupTokenOf = (groupId?: string) => {
+    const g = groups.find((x) => x.id === groupId);
+    return g?.token?.value ?? groups.find((x) => x.id === g?.parentId)?.token?.value;
+  };
   const ungrouped = rows.filter((r) => r.groupId === undefined || !groups.some((g) => g.id === r.groupId));
   const itemRow = (row: PostmanRow, index?: number) => (
     <PostmanItemRow
@@ -102,7 +109,7 @@ export function PostmanTab({
       onToggle={() => toggle(setOpen, row.id)}
       enabled={enabled}
       // remount the form when the token it shows changes (global 🔑, group token, group move)
-      tokenKey={`${token?.at ?? 0}|${row.groupId ?? ''}|${groups.find((g) => g.id === row.groupId)?.token?.value ?? ''}`}
+      tokenKey={`${token?.at ?? 0}|${row.groupId ?? ''}|${groupTokenOf(row.groupId) ?? ''}`}
       onDragEnd={() => setDrop(null)}
     />
   );
@@ -121,7 +128,8 @@ export function PostmanTab({
     const file = await send<PostmanGroupFile | null>({ type: 'POSTMAN_GROUP_EXPORT', id: g.id });
     if (!file) return onToast(t('postman_export_fail'), 'error');
     download(`${safeFileName(g.name)}_${fileStamp()}.apilens.json`, JSON.stringify(file, null, 2));
-    onToast(t('postman_export_ok', [g.name, String(file.group.items.length)]), 'success');
+    const count = file.group.items.length + (file.group.groups ?? []).reduce((n, x) => n + x.items.length, 0);
+    onToast(t('postman_export_ok', [g.name, String(count)]), 'success');
   };
 
   /** R14 ⬆: a colleague's file → a new group with its APIs and scripts. */
@@ -139,38 +147,259 @@ export function PostmanTab({
   };
   const importInput = useRef<HTMLInputElement>(null);
 
-  /** Upper half of a group → in front of it, lower half → after it. */
+  /** Upper half → in front of it, lower half → after it. */
   const half = (e: DragEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     return e.clientY < r.top + r.height / 2 ? 'before' : 'after';
   };
+  /** R15: a group dragged over a module — top quarter before, bottom quarter after, else into. */
+  const third = (e: DragEvent<HTMLElement>): 'before' | 'after' | 'into' => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const y = e.clientY - r.top;
+    const edge = Math.min(14, r.height / 4);
+    return y < edge ? 'before' : y > r.height - edge ? 'after' : 'into';
+  };
   const leave = (e: DragEvent<HTMLElement>) => {
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop(null);
   };
-  const onGroupDragOver = (e: DragEvent<HTMLElement>, g: PostmanGroup) => {
+  const modules = groups.filter((g) => g.kind === 'module');
+  /** R15: the module a group is in (only if that module still exists). */
+  const parentOf = (g: PostmanGroup) => (g.parentId && modules.some((m) => m.id === g.parentId) ? g.parentId : null);
+  /** Groups / modules on the same level as `g` (top level or inside the same module). */
+  const siblings = (g: PostmanGroup) => groups.filter((x) => parentOf(x) === parentOf(g));
+  const dropZone = (e: DragEvent<HTMLElement>, g: PostmanGroup) => {
     const types = e.dataTransfer.types;
-    if (types.includes(GROUP_MIME)) {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      setDrop({ kind: half(e), id: g.id });
-    } else if (types.includes(ITEM_MIME)) {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      setDrop({ kind: 'into', id: g.id });
-    }
+    if (types.includes(MODULE_MIME)) return parentOf(g) === null ? half(e) : null; // modules: top level only
+    if (types.includes(GROUP_MIME)) return g.kind === 'module' ? third(e) : half(e);
+    if (types.includes(ITEM_MIME)) return 'into';
+    return null;
+  };
+  const onGroupDragOver = (e: DragEvent<HTMLElement>, g: PostmanGroup) => {
+    const kind = dropZone(e, g);
+    if (!kind) return; // e.g. a module over a group inside a module → its module handles it
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    setDrop({ kind, id: g.id });
   };
   const onGroupDrop = (e: DragEvent<HTMLElement>, g: PostmanGroup) => {
+    const kind = dropZone(e, g);
+    if (!kind) return;
     e.preventDefault();
+    e.stopPropagation();
     setDrop(null);
-    const groupId = e.dataTransfer.getData(GROUP_MIME);
+    const groupId = e.dataTransfer.getData(MODULE_MIME) || e.dataTransfer.getData(GROUP_MIME);
     const itemId = e.dataTransfer.getData(ITEM_MIME);
     if (groupId) {
-      const i = groups.findIndex((x) => x.id === g.id);
-      const beforeId = half(e) === 'before' ? g.id : (groups[i + 1]?.id ?? null);
-      if (groupId !== g.id) void send({ type: 'POSTMAN_GROUP_MOVE', id: groupId, beforeId });
+      if (groupId === g.id) return;
+      if (kind === 'into') {
+        void send({ type: 'POSTMAN_GROUP_MOVE', id: groupId, beforeId: null, parentId: g.id });
+        setClosedGroups((prev) => new Set([...prev].filter((id) => id !== g.id)));
+        return;
+      }
+      const level = siblings(g);
+      const i = level.findIndex((x) => x.id === g.id);
+      const beforeId = kind === 'before' ? g.id : (level[i + 1]?.id ?? null);
+      void send({ type: 'POSTMAN_GROUP_MOVE', id: groupId, beforeId, parentId: parentOf(g) });
     } else if (itemId) {
       void send({ type: 'POSTMAN_ITEM_GROUP', id: itemId, groupId: g.id });
     }
+  };
+
+  /** One group or module (a module renders its groups inside). */
+  const renderGroup = (g: PostmanGroup) => {
+    const isModule = g.kind === 'module';
+    const items = rows.filter((r) => r.groupId === g.id);
+    const children = isModule ? groups.filter((c) => parentOf(c) === g.id) : [];
+    const total = items.length + children.reduce((n, c) => n + rows.filter((r) => r.groupId === c.id).length, 0);
+    const isOpen = !closedGroups.has(g.id);
+    const here = drop && 'id' in drop && drop.id === g.id ? drop.kind : null;
+    const run = isModule ? undefined : runs[g.id];
+    const iconBtn = 'shrink-0 rounded px-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800';
+    return (
+      <section
+        key={g.id}
+        onDragOver={(e) => onGroupDragOver(e, g)}
+        onDragLeave={leave}
+        onDrop={(e) => onGroupDrop(e, g)}
+        className={`border-y-2 border-t-transparent border-b-slate-200 ${
+          here === 'before'
+            ? 'border-t-blue-500'
+            : here === 'after'
+              ? 'border-b-blue-500'
+              : here === 'into'
+                ? 'bg-blue-50/60 outline outline-2 -outline-offset-2 outline-blue-400 dark:bg-blue-500/10'
+                : ''
+        }`}
+      >
+        <div
+          draggable
+          onDragStart={(e) => {
+            e.stopPropagation(); // a group inside a module: not its module
+            e.dataTransfer.setData(isModule ? MODULE_MIME : GROUP_MIME, g.id);
+            e.dataTransfer.effectAllowed = 'move';
+          }}
+          onDragEnd={() => setDrop(null)}
+          onClick={() => toggle(setClosedGroups, g.id)}
+          title={isModule ? t('postman_module_drag') : t('postman_group_drag')}
+          className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-xs ${
+            isModule ? 'bg-slate-100 hover:bg-slate-200/70' : 'bg-slate-50 hover:bg-slate-100'
+          }`}
+        >
+          <span aria-hidden="true" className="cursor-grab text-slate-400 active:cursor-grabbing">
+            ⠿
+          </span>
+          <span className="text-slate-400">{isOpen ? '▾' : '▸'}</span>
+          <span aria-hidden="true">{isModule ? '📦' : '📁'}</span>
+          {confirmDelete === g.id ? (
+            // Delete asks first — goes with all its items (2.5.27), a module with its groups (R15)
+            <span onClick={(e) => e.stopPropagation()} className="flex min-w-0 flex-1 items-center justify-end gap-1">
+              <span className="min-w-0 truncate text-red-600 dark:text-red-400">
+                {isModule
+                  ? t('postman_module_delete_confirm', [g.name, String(children.length), String(total)])
+                  : t('postman_group_delete_confirm', [g.name, String(items.length)])}
+              </span>
+              <button
+                onClick={() => {
+                  setConfirmDelete(null);
+                  void send({ type: 'POSTMAN_GROUP_DELETE', id: g.id });
+                }}
+                className="shrink-0 rounded bg-red-600 px-1.5 py-0.5 text-white hover:bg-red-500"
+              >
+                {t('common_yes')}
+              </button>
+              <button
+                onClick={() => setConfirmDelete(null)}
+                className="shrink-0 rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-200"
+              >
+                {t('common_no')}
+              </button>
+            </span>
+          ) : (
+            <>
+              <span className={`min-w-0 flex-1 truncate ${isModule ? 'font-bold' : 'font-semibold'}`}>{g.name}</span>
+              <span
+                className="shrink-0 text-slate-500"
+                title={isModule ? t('postman_module_count', [String(children.length), String(total)]) : undefined}
+              >
+                {isModule ? `${children.length} · ${total}` : items.length}
+              </span>
+              {!isModule &&
+                (run?.running ? (
+                  <button
+                    title={t('postman_run_stop')}
+                    aria-label={t('postman_run_stop')}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void send({ type: 'POSTMAN_GROUP_STOP', id: g.id });
+                    }}
+                    className="shrink-0 rounded px-1.5 text-red-600 hover:bg-red-50"
+                  >
+                    ■
+                  </button>
+                ) : (
+                  <button
+                    title={enabled ? t('postman_run') : t('postman_send_disabled')}
+                    aria-label={t('postman_run')}
+                    disabled={!enabled || items.length === 0}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void runGroup(g);
+                    }}
+                    className="shrink-0 rounded px-1.5 text-green-700 hover:bg-green-50 disabled:opacity-30 dark:text-green-400"
+                  >
+                    ▶
+                  </button>
+                ))}
+              <button
+                title={t('postman_export_title')}
+                aria-label={t('postman_export_title')}
+                disabled={total === 0}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void exportGroup(g);
+                }}
+                className="shrink-0 rounded px-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800 disabled:opacity-30"
+              >
+                ⬇
+              </button>
+              <button
+                title={
+                  g.token
+                    ? t('postman_gtoken_has', `${g.token.header}: ${g.token.value.slice(0, 24)}…`)
+                    : t('postman_gtoken_none')
+                }
+                aria-label={t('postman_gtoken_button')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setTokenGroup(g);
+                }}
+                className={`shrink-0 rounded px-1 hover:bg-slate-200 ${g.token ? '' : 'opacity-40 grayscale hover:opacity-100'}`}
+              >
+                🔑
+              </button>
+              {isModule && (
+                <button
+                  title={t('postman_module_add_group')}
+                  aria-label={t('postman_module_add_group')}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDialog({ parentId: g.id });
+                  }}
+                  className={iconBtn}
+                >
+                  ＋📁
+                </button>
+              )}
+              <button
+                title={isModule ? t('postman_module_edit') : t('postman_group_edit')}
+                aria-label={isModule ? t('postman_module_edit') : t('postman_group_edit')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDialog(g);
+                }}
+                className={iconBtn}
+              >
+                ＋
+              </button>
+              <button
+                title={isModule ? t('postman_module_delete') : t('postman_group_delete')}
+                aria-label={isModule ? t('postman_module_delete') : t('postman_group_delete')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setConfirmDelete(g.id);
+                }}
+                className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+              >
+                ✕
+              </button>
+            </>
+          )}
+        </div>
+        {isOpen && (
+          // the body: height follows the content; drag the bottom edge to make it taller /
+          // shorter (kept per group), double-click → auto again
+          <ResizableBox defaultMax={null} storageKey={`apilens.groupHeight.${g.id}`}>
+            {(run || g.vars) && <RunPanel group={g} run={run} />}
+            {isModule && children.length > 0 && (
+              <div className="border-l-2 border-slate-200 pl-3">{children.map(renderGroup)}</div>
+            )}
+            {items.length === 0 ? (
+              children.length === 0 && (
+                <p className="px-3 py-2 pl-9 text-xs text-slate-400">
+                  {isModule ? t('postman_module_empty') : t('postman_group_empty')}
+                </p>
+              )
+            ) : (
+              <ul className="divide-y divide-slate-100 pl-4">
+                {/* only a group's APIs are numbered — it is the ▶ order; a module has no ▶ */}
+                {items.map((r, i) => itemRow(r, isModule ? undefined : i))}
+              </ul>
+            )}
+          </ResizableBox>
+        )}
+      </section>
+    );
   };
 
   return (
@@ -179,7 +408,14 @@ export function PostmanTab({
       <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-1.5 text-xs">
         <div className="flex items-center gap-1.5">
           <button
-            onClick={() => setDialog('new')}
+            onClick={() => setDialog({ module: true })}
+            title={t('postman_module_new_title')}
+            className="rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+          >
+            ＋ {t('postman_module_new')}
+          </button>
+          <button
+            onClick={() => setDialog({})}
             className="rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
           >
             ＋ {t('postman_group_new')}
@@ -229,168 +465,11 @@ export function PostmanTab({
           <p className="px-3 py-6 text-center text-xs text-slate-400">{t('postman_empty')}</p>
         ) : (
           <>
-            {groups.map((g) => {
-              const items = rows.filter((r) => r.groupId === g.id);
-              const isOpen = !closedGroups.has(g.id);
-              const here = drop && 'id' in drop && drop.id === g.id ? drop.kind : null;
-              const run = runs[g.id];
-              return (
-                <section
-                  key={g.id}
-                  onDragOver={(e) => onGroupDragOver(e, g)}
-                  onDragLeave={leave}
-                  onDrop={(e) => onGroupDrop(e, g)}
-                  className={`border-y-2 border-t-transparent border-b-slate-200 ${
-                    here === 'before'
-                      ? 'border-t-blue-500'
-                      : here === 'after'
-                        ? 'border-b-blue-500'
-                        : here === 'into'
-                          ? 'bg-blue-50/60 outline outline-2 -outline-offset-2 outline-blue-400 dark:bg-blue-500/10'
-                          : ''
-                  }`}
-                >
-                  <div
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData(GROUP_MIME, g.id);
-                      e.dataTransfer.effectAllowed = 'move';
-                    }}
-                    onDragEnd={() => setDrop(null)}
-                    onClick={() => toggle(setClosedGroups, g.id)}
-                    title={t('postman_group_drag')}
-                    className="flex cursor-pointer items-center gap-2 bg-slate-50 px-3 py-1.5 text-xs hover:bg-slate-100"
-                  >
-                    <span aria-hidden="true" className="cursor-grab text-slate-400 active:cursor-grabbing">
-                      ⠿
-                    </span>
-                    <span className="text-slate-400">{isOpen ? '▾' : '▸'}</span>
-                    <span aria-hidden="true">📁</span>
-                    {confirmDelete === g.id ? (
-                      // Delete asks first — the group goes with all its items (2.5.27)
-                      <span
-                        onClick={(e) => e.stopPropagation()}
-                        className="flex min-w-0 flex-1 items-center justify-end gap-1"
-                      >
-                        <span className="min-w-0 truncate text-red-600 dark:text-red-400">
-                          {t('postman_group_delete_confirm', [g.name, String(items.length)])}
-                        </span>
-                        <button
-                          onClick={() => {
-                            setConfirmDelete(null);
-                            void send({ type: 'POSTMAN_GROUP_DELETE', id: g.id });
-                          }}
-                          className="shrink-0 rounded bg-red-600 px-1.5 py-0.5 text-white hover:bg-red-500"
-                        >
-                          {t('common_yes')}
-                        </button>
-                        <button
-                          onClick={() => setConfirmDelete(null)}
-                          className="shrink-0 rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-200"
-                        >
-                          {t('common_no')}
-                        </button>
-                      </span>
-                    ) : (
-                      <>
-                        <span className="min-w-0 flex-1 truncate font-semibold">{g.name}</span>
-                        <span className="shrink-0 text-slate-500">{items.length}</span>
-                        {run?.running ? (
-                          <button
-                            title={t('postman_run_stop')}
-                            aria-label={t('postman_run_stop')}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void send({ type: 'POSTMAN_GROUP_STOP', id: g.id });
-                            }}
-                            className="shrink-0 rounded px-1.5 text-red-600 hover:bg-red-50"
-                          >
-                            ■
-                          </button>
-                        ) : (
-                          <button
-                            title={enabled ? t('postman_run') : t('postman_send_disabled')}
-                            aria-label={t('postman_run')}
-                            disabled={!enabled || items.length === 0}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void runGroup(g);
-                            }}
-                            className="shrink-0 rounded px-1.5 text-green-700 hover:bg-green-50 disabled:opacity-30 dark:text-green-400"
-                          >
-                            ▶
-                          </button>
-                        )}
-                        <button
-                          title={t('postman_export_title')}
-                          aria-label={t('postman_export_title')}
-                          disabled={items.length === 0}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void exportGroup(g);
-                          }}
-                          className="shrink-0 rounded px-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800 disabled:opacity-30"
-                        >
-                          ⬇
-                        </button>
-                        <button
-                          title={
-                            g.token
-                              ? t('postman_gtoken_has', `${g.token.header}: ${g.token.value.slice(0, 24)}…`)
-                              : t('postman_gtoken_none')
-                          }
-                          aria-label={t('postman_gtoken_button')}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setTokenGroup(g);
-                          }}
-                          className={`shrink-0 rounded px-1 hover:bg-slate-200 ${g.token ? '' : 'opacity-40 grayscale hover:opacity-100'}`}
-                        >
-                          🔑
-                        </button>
-                        <button
-                          title={t('postman_group_edit')}
-                          aria-label={t('postman_group_edit')}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDialog(g);
-                          }}
-                          className="shrink-0 rounded px-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
-                        >
-                          ＋
-                        </button>
-                        <button
-                          title={t('postman_group_delete')}
-                          aria-label={t('postman_group_delete')}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setConfirmDelete(g.id);
-                          }}
-                          className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                        >
-                          ✕
-                        </button>
-                      </>
-                    )}
-                  </div>
-                  {isOpen && (
-                    // the group's body: height follows the content; drag the bottom edge to
-                    // make it taller / shorter (kept per group), double-click → auto again
-                    <ResizableBox defaultMax={null} storageKey={`apilens.groupHeight.${g.id}`}>
-                      {(run || g.vars) && <RunPanel group={g} run={run} />}
-                      {items.length === 0 ? (
-                        <p className="px-3 py-2 pl-9 text-xs text-slate-400">{t('postman_group_empty')}</p>
-                      ) : (
-                        <ul className="divide-y divide-slate-100 pl-4">{items.map((r, i) => itemRow(r, i))}</ul>
-                      )}
-                    </ResizableBox>
-                  )}
-                </section>
-              );
-            })}
+            {groups.filter((g) => parentOf(g) === null).map(renderGroup)}
             <div
               onDragOver={(e) => {
-                if (groups.length === 0 || !e.dataTransfer.types.includes(ITEM_MIME)) return;
+                const types = e.dataTransfer.types;
+                if (groups.length === 0 || !(types.includes(ITEM_MIME) || types.includes(GROUP_MIME))) return;
                 e.preventDefault();
                 e.dataTransfer.dropEffect = 'move';
                 setDrop({ kind: 'ungroup' });
@@ -400,7 +479,9 @@ export function PostmanTab({
                 e.preventDefault();
                 setDrop(null);
                 const itemId = e.dataTransfer.getData(ITEM_MIME);
+                const groupId = e.dataTransfer.getData(GROUP_MIME);
                 if (itemId) void send({ type: 'POSTMAN_ITEM_GROUP', id: itemId, groupId: null });
+                else if (groupId) void send({ type: 'POSTMAN_GROUP_MOVE', id: groupId, beforeId: null, parentId: null });
               }}
               className={
                 drop?.kind === 'ungroup'
@@ -421,7 +502,10 @@ export function PostmanTab({
 
       {dialog && (
         <PostmanGroupDialog
-          group={dialog === 'new' ? undefined : dialog}
+          group={'id' in dialog ? dialog : undefined}
+          module={'id' in dialog ? undefined : dialog.module}
+          parentId={'id' in dialog ? undefined : dialog.parentId}
+          modules={groups.filter((g) => g.kind === 'module')}
           ungrouped={ungrouped}
           onClose={() => setDialog(null)}
         />
@@ -868,6 +952,7 @@ const HELP_NOTES = [
   'postman_help_2',
   'postman_help_3',
   'postman_help_group',
+  'postman_help_module',
   'postman_help_4',
   'postman_help_token',
   'postman_help_script',

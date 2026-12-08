@@ -85,7 +85,13 @@ export interface PostmanGroupFile {
   exportedAt: string;
   /** API Lens version that wrote it. */
   app: string;
-  group: { name: string; items: PostmanFileItem[] };
+  group: {
+    name: string;
+    items: PostmanFileItem[];
+    /** R15: a module — its groups (with their APIs) come along. */
+    kind?: 'module';
+    groups?: { name: string; items: PostmanFileItem[] }[];
+  };
 }
 
 export type PostmanImportResult = { ok: true; name: string; count: number } | { ok: false; error: 'invalid' };
@@ -120,6 +126,10 @@ export interface PostmanGroup {
   token?: HeaderToken;
   /** R13: variables of the group's scripts (kept with the group). */
   vars?: PostmanVars;
+  /** R15: 'module' = a container of groups and APIs (no ▶); none = a normal group. */
+  kind?: 'module';
+  /** R15: the module a group is in (groups only — a module is never inside one). */
+  parentId?: string;
 }
 
 /** F-011 R11: create (no id) or edit a group — rename + move ungrouped items into it. */
@@ -294,11 +304,20 @@ export type PanelMessage =
   /** R10: forget the kept token. */
   | { type: 'POSTMAN_TOKEN_CLEAR' }
   /** R11: create a group (no `id`) or rename one; `itemIds` (ungrouped items) move into it. */
-  | { type: 'POSTMAN_GROUP_SAVE'; id?: string; name: string; itemIds: string[] }
+  | {
+      type: 'POSTMAN_GROUP_SAVE';
+      id?: string;
+      name: string;
+      itemIds: string[];
+      /** R15: create a module (new only). */
+      kind?: 'module';
+      /** R15: groups — the module to be in (null = none, undefined = keep). */
+      parentId?: string | null;
+    }
   /** R11: delete a group together with its items (the panel asks first). */
   | { type: 'POSTMAN_GROUP_DELETE'; id: string }
   /** R11 drag: move a group in front of `beforeId` (null = to the end). */
-  | { type: 'POSTMAN_GROUP_MOVE'; id: string; beforeId: string | null }
+  | { type: 'POSTMAN_GROUP_MOVE'; id: string; beforeId: string | null; parentId?: string | null }
   /** R11 drag: put an item into a group (null = "Qrupsuz"). */
   | { type: 'POSTMAN_ITEM_GROUP'; id: string; groupId: string | null; beforeId?: string | null }
   /** R12: set (or with null remove) a group's own token. */

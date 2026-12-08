@@ -841,5 +841,60 @@
   },
   "postman_script_save_hint": {
     "message": "Ctrl+S — yadda saxla · Esc — bağla"
+  },
+  "postman_module_new": {
+    "message": "Yeni modul"
+  },
+  "postman_module_new_title": {
+    "message": "Modul — içində qruplar və API-lər olan böyük bölmə (modulda ▶ yoxdur, qruplarında var)"
+  },
+  "postman_module_edit": {
+    "message": "Modulu redaktə et — ad dəyiş / API əlavə et"
+  },
+  "postman_module_pick": {
+    "message": "Modul"
+  },
+  "postman_module_none": {
+    "message": "— Modulsuz —"
+  },
+  "postman_module_drag": {
+    "message": "Sürükləyib modulun sırasını dəyişin; qrupu modulun ortasına atanda modula düşür"
+  },
+  "postman_module_add_group": {
+    "message": "Bu modulun içində yeni qrup yarat"
+  },
+  "postman_module_delete": {
+    "message": "Modulu sil (içindəki qruplar və API-lərlə birlikdə)"
+  },
+  "postman_module_empty": {
+    "message": "Modul boşdur — başlıqdakı ＋📁 ilə qrup, ＋ ilə API əlavə edin və ya bura sürükləyin."
+  },
+  "postman_module_delete_confirm": {
+    "message": "«$NAME$» modulu, içindəki $GROUPS$ qrup və $COUNT$ API silinsin?",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "groups": {
+        "content": "$2"
+      },
+      "count": {
+        "content": "$3"
+      }
+    }
+  },
+  "postman_module_count": {
+    "message": "$GROUPS$ qrup · $COUNT$ API",
+    "placeholders": {
+      "groups": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "postman_help_module": {
+    "message": "📦 Modul — qruplardan yuxarı bölmə: ＋ Yeni modul ilə yaradın; içinə ＋📁 ilə qrup, ＋ ilə API əlavə edin (və ya sürükləyin: qrupu modulun ortasına, API-ni modulun üstünə). Modulda ▶ yoxdur — içindəki qruplar ▶ ilə işlədilir. Qrupu Qrupsuz başlığına atanda moduldan çıxır. 🔑: qrupun tokeni → modulun tokeni → ümumi token. ⬇ modulu bütöv (qruplar + API-lər + skriptlər, tokensiz) fayl kimi verir, ⬆ Import onu eyni quruluşla yaradır."
   }
 }

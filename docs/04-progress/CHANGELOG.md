@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.6.0] — 2026-12-08
+### Added
+- F-011 Postman: **📦 Modullar** (R15) — qruplardan yuxarı bölmə: ＋ Yeni modul; içinə ＋📁 ilə qrup, ＋ ilə API (və ya sürükləmə: qrupu modulun ortasına, API-ni modula; Qrupsuz-a atanda qrup moduldan çıxır). Qrup pəncərəsində Modul seçimi. **Modulda ▶ yoxdur**, içindəki qrupların ▶-i var. Modul silinəndə qrupları və API-ləri də silinir (təsdiqlə). 🔑: qrupun tokeni → modulun tokeni → ümumi token. ⬇ Export / ⬆ Import modulu bütöv daşıyır (qruplar + API-lər + skriptlər, tokensiz)
+
 ## [2.5.37] — 2026-12-08
 ### Changed
 - F-011 Postman 🧩 Skript: formadakı iki sahə əvəzinə **popup** — iki tab (Sorğudan əvvəl | Cavabdan sonra, skripti olanda yaşıl nöqtə), böyük redaktor (Tab → 2 boşluq), istifadə siyahısı; Yadda saxla / Ctrl+S, Ləğv et / Esc. Formada 🧩 düyməsi və ✓ / – göstəriciləri

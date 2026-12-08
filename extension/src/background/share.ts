@@ -35,27 +35,27 @@ export function exportGroup(
   items: PostmanItem[],
   tokenHeaders: string[],
   app: string,
+  /** R15: a module's groups (with their APIs). */
+  groups?: { name: string; items: PostmanItem[] }[],
 ): PostmanGroupFile {
   const headers = new Set(tokenHeaders.map((h) => h.trim().toLowerCase()));
-  return {
-    format: FORMAT,
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    app,
-    group: {
-      name,
-      items: items.map((i) => {
-        const out: PostmanFileItem = {
-          name: i.name,
-          original: stripTokens(i.original, headers),
-          edited: stripTokens(i.edited, headers),
-        };
-        if (i.preScript?.trim()) out.preScript = i.preScript;
-        if (i.postScript?.trim()) out.postScript = i.postScript;
-        return out;
-      }),
-    },
-  };
+  const toFile = (list: PostmanItem[]) =>
+    list.map((i) => {
+      const out: PostmanFileItem = {
+        name: i.name,
+        original: stripTokens(i.original, headers),
+        edited: stripTokens(i.edited, headers),
+      };
+      if (i.preScript?.trim()) out.preScript = i.preScript;
+      if (i.postScript?.trim()) out.postScript = i.postScript;
+      return out;
+    });
+  const group: PostmanGroupFile['group'] = { name, items: toFile(items) };
+  if (groups) {
+    group.kind = 'module';
+    group.groups = groups.map((g) => ({ name: g.name, items: toFile(g.items) }));
+  }
+  return { format: FORMAT, version: 1, exportedAt: new Date().toISOString(), app, group };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
@@ -71,10 +71,32 @@ function toRequest(v: unknown): PostmanRequest | null {
   return { method: v.method, url: v.url, headers, body: str(v.body) ? v.body : '' };
 }
 
-/** Checks an imported file's JSON → the group's name and APIs, or null when it is not ours. */
-export function parseGroupFile(data: unknown): { name: string; items: PostmanFileItem[] } | null {
+export interface ParsedGroup {
+  name: string;
+  items: PostmanFileItem[];
+  /** R15: set for a module file. */
+  groups?: { name: string; items: PostmanFileItem[] }[];
+}
+
+/** Checks an imported file's JSON → the group (or module) with its APIs, or null when not ours. */
+export function parseGroupFile(data: unknown): ParsedGroup | null {
   if (!isObj(data) || data.format !== FORMAT || data.version !== 1 || !isObj(data.group)) return null;
-  const { name, items } = data.group;
+  const one = parseOne(data.group);
+  if (!one) return null;
+  if (data.group.kind !== 'module') return one;
+  if (!Array.isArray(data.group.groups)) return null;
+  const groups: { name: string; items: PostmanFileItem[] }[] = [];
+  for (const g of data.group.groups) {
+    const parsed = parseOne(g);
+    if (!parsed) return null;
+    groups.push(parsed);
+  }
+  return { ...one, groups };
+}
+
+function parseOne(g: unknown): { name: string; items: PostmanFileItem[] } | null {
+  if (!isObj(g)) return null;
+  const { name, items } = g;
   if (!str(name) || name.trim() === '' || !Array.isArray(items)) return null;
   const out: PostmanFileItem[] = [];
   for (const i of items) {

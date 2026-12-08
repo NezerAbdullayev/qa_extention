@@ -11,8 +11,16 @@ export function PostmanGroupDialog(props: {
   group?: PostmanGroup;
   ungrouped: PostmanRow[];
   onClose: () => void;
+  /** R15: create a module (ignored when editing — `group.kind` decides). */
+  module?: boolean;
+  /** R15: modules a group can be put in. */
+  modules: PostmanGroup[];
+  /** R15: module preselected for a new group (＋📁 in a module's header). */
+  parentId?: string;
 }) {
+  const isModule = props.group ? props.group.kind === 'module' : !!props.module;
   const [name, setName] = useState(props.group?.name ?? '');
+  const [parentId, setParentId] = useState(props.group?.parentId ?? props.parentId ?? '');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,6 +50,7 @@ export function PostmanGroupDialog(props: {
       name,
       // keep the list order
       itemIds: props.ungrouped.filter((r) => picked.has(r.id)).map((r) => r.id),
+      ...(isModule ? { kind: 'module' as const } : { parentId: parentId || null }),
     };
     const res = (await chrome.runtime.sendMessage(msg)) as PostmanGroupResult;
     setBusy(false);
@@ -70,7 +79,9 @@ export function PostmanGroupDialog(props: {
         className="flex max-h-[80vh] w-full max-w-sm flex-col rounded-lg border border-slate-200 bg-surface p-4 shadow-xl"
       >
         <h2 id="group-dialog-title" className="font-semibold">
-          📁 {props.group ? t('postman_group_edit') : t('postman_group_new')}
+          {isModule
+            ? `📦 ${props.group ? t('postman_module_edit') : t('postman_module_new')}`
+            : `📁 ${props.group ? t('postman_group_edit') : t('postman_group_new')}`}
         </h2>
 
         <label className="mt-3 block text-xs font-medium text-slate-600" htmlFor="group-dialog-name">
@@ -91,6 +102,29 @@ export function PostmanGroupDialog(props: {
           }`}
         />
         {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
+
+        {!isModule && props.modules.length > 0 && (
+          <>
+            <label className="mt-3 block text-xs font-medium text-slate-600" htmlFor="group-dialog-module">
+              📦 {t('postman_module_pick')}
+            </label>
+            <select
+              id="group-dialog-module"
+              value={parentId}
+              onChange={(e) => setParentId(e.target.value)}
+              className="mt-1 w-full rounded border border-slate-300 bg-transparent px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-200"
+            >
+              <option value="" className="bg-white text-slate-900">
+                {t('postman_module_none')}
+              </option>
+              {props.modules.map((m) => (
+                <option key={m.id} value={m.id} className="bg-white text-slate-900">
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
 
         <div className="mt-3 flex items-center justify-between text-xs font-medium text-slate-600">
           <span>{t('postman_group_pick')}</span>

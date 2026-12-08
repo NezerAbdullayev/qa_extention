@@ -83,9 +83,23 @@ const postman = new Map<string, PostmanItem>();
  */
 const postmanGroups = new Map<string, PostmanGroup>();
 const GROUPS_KEY = 'postmanGroups';
-/** R12: the item's group token, if its group has one. */
+/** R12 / R15: the item's group token, else the token of the module the group is in. */
 function groupToken(item: PostmanItem): HeaderToken | undefined {
-  return item.groupId ? postmanGroups.get(item.groupId)?.token : undefined;
+  const group = item.groupId ? postmanGroups.get(item.groupId) : undefined;
+  if (!group) return undefined;
+  return group.token ?? (group.parentId ? postmanGroups.get(group.parentId)?.token : undefined);
+}
+/** R15: is `id` a module? */
+function isModule(id: string | null | undefined): id is string {
+  return !!id && postmanGroups.get(id)?.kind === 'module';
+}
+/** R15: the groups inside a module. */
+function childGroups(moduleId: string): PostmanGroup[] {
+  return [...postmanGroups.values()].filter((g) => g.parentId === moduleId);
+}
+/** R15: item is in this group / module, or in a group of this module. */
+function inScope(item: PostmanItem, id: string): boolean {
+  return item.groupId === id || (!!item.groupId && postmanGroups.get(item.groupId)?.parentId === id);
 }
 /** R12: group token if the group has one, otherwise the global 🔑 token. */
 function effectiveToken(item: PostmanItem): HeaderToken | null {
@@ -849,7 +863,14 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
           group = found;
         } else {
           group = { id: crypto.randomUUID(), name };
+          if (msg.kind === 'module') group.kind = 'module';
           postmanGroups.set(group.id, group);
+        }
+        // R15: a group goes into / out of a module (a module never goes into one)
+        if (group.kind !== 'module' && msg.parentId !== undefined) {
+          if (isModule(msg.parentId)) group.parentId = msg.parentId;
+          else delete group.parentId;
+          for (const item of postman.values()) if (item.groupId === group.id) retoken(item);
         }
         for (const id of msg.itemIds) {
           const item = postman.get(id);
@@ -862,18 +883,28 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         scheduleBroadcast();
         return { ok: true } satisfies PostmanGroupResult;
       }
-      case 'POSTMAN_GROUP_DELETE':
-        postmanGroups.delete(msg.id);
-        postmanRuns.delete(msg.id);
-        runStops.add(msg.id); // a run of it stops after its current step
-        // its items are deleted with it (2.5.27, confirmed in the panel)
-        for (const [id, item] of postman) if (item.groupId === msg.id) postman.delete(id);
+      case 'POSTMAN_GROUP_DELETE': {
+        // R15: a module goes with its groups; their items go too (2.5.27, confirmed in the panel)
+        const ids = [msg.id, ...(isModule(msg.id) ? childGroups(msg.id).map((g) => g.id) : [])];
+        for (const id of ids) {
+          postmanGroups.delete(id);
+          postmanRuns.delete(id);
+          runStops.add(id); // a run of it stops after its current step
+        }
+        for (const [id, item] of postman) if (item.groupId && ids.includes(item.groupId)) postman.delete(id);
         await saveGroups();
         scheduleBroadcast();
         return null;
+      }
       case 'POSTMAN_GROUP_MOVE': {
         const moving = postmanGroups.get(msg.id);
         if (!moving || msg.id === msg.beforeId) return null;
+        // R15: drag a group into a module / out of it
+        if (moving.kind !== 'module' && msg.parentId !== undefined) {
+          if (isModule(msg.parentId)) moving.parentId = msg.parentId;
+          else delete moving.parentId;
+          for (const item of postman.values()) if (item.groupId === moving.id) retoken(item);
+        }
         const order = [...postmanGroups.values()].filter((g) => g.id !== msg.id);
         const at = msg.beforeId === null ? -1 : order.findIndex((g) => g.id === msg.beforeId);
         order.splice(at === -1 ? order.length : at, 0, moving);
@@ -899,7 +930,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         const value = msg.token?.value.trim() ?? '';
         if (msg.token && value !== '') group.token = { header: msg.token.header.trim() || 'Authorization', value };
         else delete group.token; // back to the global 🔑 token
-        for (const item of postman.values()) if (item.groupId === group.id) retoken(item);
+        for (const item of postman.values()) if (inScope(item, group.id)) retoken(item);
         await saveGroups();
         scheduleBroadcast();
         return null;
@@ -917,6 +948,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       case 'POSTMAN_GROUP_RUN': {
         const group = postmanGroups.get(msg.id);
         if (!group) return { ok: false, error: 'not_found' };
+        if (group.kind === 'module') return { ok: false, error: 'not_found' }; // R15: modules have no ▶
         if (!postmanEnabled) return { ok: false, error: 'disabled' }; // like Send (R6)
         if (postmanRuns.get(msg.id)?.running) return { ok: false, error: 'running' };
         if (![...postman.values()].some((i) => i.groupId === msg.id)) return { ok: false, error: 'empty' };
@@ -929,32 +961,48 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       case 'POSTMAN_GROUP_EXPORT': {
         const group = postmanGroups.get(msg.id);
         if (!group) return null;
-        const items = [...postman.values()].filter((i) => i.groupId === group.id);
-        const tokenHeaders = [postmanToken?.header, group.token?.header].filter((h): h is string => !!h);
-        return exportGroup(group.name, items, tokenHeaders, chrome.runtime.getManifest().version) satisfies PostmanGroupFile;
+        const itemsOf = (id: string) => [...postman.values()].filter((i) => i.groupId === id);
+        const children = group.kind === 'module' ? childGroups(group.id) : [];
+        const tokenHeaders = [postmanToken?.header, ...[group, ...children].map((g) => g.token?.header)].filter(
+          (h): h is string => !!h,
+        );
+        return exportGroup(
+          group.name,
+          itemsOf(group.id),
+          tokenHeaders,
+          chrome.runtime.getManifest().version,
+          group.kind === 'module' ? children.map((g) => ({ name: g.name, items: itemsOf(g.id) })) : undefined,
+        ) satisfies PostmanGroupFile;
       }
       case 'POSTMAN_GROUP_IMPORT': {
         const parsed = parseGroupFile(msg.data);
         if (!parsed) return { ok: false, error: 'invalid' } satisfies PostmanImportResult;
-        const name = freeName(parsed.name, [...postmanGroups.values()].map((g) => g.name));
-        const group: PostmanGroup = { id: crypto.randomUUID(), name };
-        postmanGroups.set(group.id, group);
-        for (const f of parsed.items) {
-          const item: PostmanItem = {
-            id: crypto.randomUUID(),
-            name: f.name,
-            original: f.original,
-            edited: f.edited,
-            groupId: group.id,
-          };
-          if (f.preScript) item.preScript = f.preScript;
-          if (f.postScript) item.postScript = f.postScript;
-          retoken(item); // the importer's own 🔑 token
-          postman.set(item.id, item);
-        }
+        const taken = () => [...postmanGroups.values()].map((g) => g.name);
+        const add = (g: { name: string; items: typeof parsed.items }, extra: Partial<PostmanGroup>) => {
+          const group: PostmanGroup = { id: crypto.randomUUID(), name: freeName(g.name, taken()), ...extra };
+          postmanGroups.set(group.id, group);
+          for (const f of g.items) {
+            const item: PostmanItem = {
+              id: crypto.randomUUID(),
+              name: f.name,
+              original: f.original,
+              edited: f.edited,
+              groupId: group.id,
+            };
+            if (f.preScript) item.preScript = f.preScript;
+            if (f.postScript) item.postScript = f.postScript;
+            retoken(item); // the importer's own 🔑 token
+            postman.set(item.id, item);
+          }
+          return group;
+        };
+        // R15: a module file brings its groups along
+        const top = add(parsed, parsed.groups ? { kind: 'module' } : {});
+        for (const g of parsed.groups ?? []) add(g, { parentId: top.id });
+        const count = parsed.items.length + (parsed.groups ?? []).reduce((n, g) => n + g.items.length, 0);
         await saveGroups();
         scheduleBroadcast();
-        return { ok: true, name, count: parsed.items.length } satisfies PostmanImportResult;
+        return { ok: true, name: top.name, count } satisfies PostmanImportResult;
       }
       case 'POSTMAN_VARS_CLEAR': {
         const group = postmanGroups.get(msg.id);

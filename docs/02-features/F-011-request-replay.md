@@ -182,6 +182,16 @@ Qrup **həmkara fayl kimi** göndərilir: o, Import edəndə eyni qrupu, içind�
 - ⬇ Export modulu bütöv fayl kimi verir (qruplar + API-lər + skriptlər, tokensiz); ⬆ Import modulu eyni quruluşla yaradır.
 - Modullar və içindəkilər IndexedDB-də qruplar kimi daimi saxlanılır.
 
+### 🗂 Case-lər — bir API-nin variantları (R16, 2.7.0)
+Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üçün **bir API-də bir neçə case** saxlanılır; dropdown-dan seçilən case-in dəyərləri sorğuya qoyulur.
+- **Case** = ad + **açar → dəyər** siyahısı. Məs. «Qeydiyyat»: `applicationType = REGISTRATION`, `formCode = 101`; «Məlumat dəyişikliyi»: `applicationType = CHANGE`, `formCode = 205`.
+- API formasında **Case: [Qeydiyyat ▾]** dropdown + **⚙** düyməsi. ⚙ → popup: case-lər siyahısı, hər birinin adı və açar / dəyər sətirləri; **＋ Yeni case**, **⧉ Kopyala** (oxşar case-i kopyalayıb az dəyişmək üçün), **✕ Sil**; Yadda saxla / Ləğv et.
+- Seçim **hər API-yə aiddir** (R16 qərarı): digər API-lərə təsir etmir. Dropdown-da "— Case yoxdur —" da var.
+- Dəyərlər URL / header / body-də **`{{açar}}`** ilə işlənir — `vars`-dan **üstündür** (eyni ad olsa case-in dəyəri gedir). Skriptlərdə **`data`** obyekti kimi əlçatandır (`data.applicationType`). Case dəyərləri `vars`-a yazılmır, başqa API-lərə keçmir.
+- Dəyərlər mətn kimi qoyulur: body-də `"{{açar}}"` (dırnaqla) mətn, `{{açar}}` (dırnaqsız) rəqəm / true kimi gedir.
+- **Send** və **▶** həmin API-də **seçilmiş** case ilə göndərir (R16: yalnız seçilən case). API sətrində seçilmiş case-in adı nişan kimi görünür.
+- Case-lər API ilə birlikdə saxlanılır (qrupdakı API-lər — IndexedDB) və **Export / Import**-a daxildir.
+
 ## Qəbul meyarları
 - [ ] ✈ düymələri Enable-dan asılı olmayaraq həmişə görünür; Disable ikən Send bloklanır, Enable → işləyir
 - [ ] Qeyd və Saxlanmışlar-da ✈ basanda request Postman tab-ına düşür (sayğac artır)
@@ -205,6 +215,7 @@ Qrup **həmkara fayl kimi** göndərilir: o, Import edəndə eyni qrupu, içind�
 - [ ] ▶ qrupu sırayla işlədir; 1-ci API-nin cavabından götürülən dəyər 2-ci API-də işlənir; xəta / stop() / ■ → dayanır; təsdiq soruşmur
 - [ ] Qrup içində API-lərin sırası sürükləmə ilə dəyişir və qalır
 - [ ] 📦 Modul: yaratmaq, içinə qrup və API əlavə etmək (pəncərə + sürükləmə); modulda ▶ yoxdur, içindəki qruplarda var; silmə içindəkilərlə birlikdə; export / import modulu bütöv daşıyır
+- [ ] 🗂 Case: API-də case yaratmaq / kopyalamaq / silmək; dropdown seçimi {{açar}}-ları dəyişir; Send və ▶ seçilmiş case ilə gedir; export / import case-ləri daşıyır
 - [ ] ⬇ Export → .apilens.json; ⬆ Import → eyni qrup, API-lər (sıra ilə) və skriptlər yaranır; ad təkrarlananda "(2)"; tokenlər və vars faylda yoxdur; səhv fayl → qırmızı toast
 
 ## Daxil deyil (ilk versiya)
@@ -233,6 +244,7 @@ Qrup **həmkara fayl kimi** göndərilir: o, Import edəndə eyni qrupu, içind�
 | R13 | Ardıcıl ssenari | **Bəli — tam JS skript (B variantı)**: pre / post skript, `vars`, `{{ad}}`, qrupda ▶ ardıcıl işlətmə; dəyişənlər qrupa aid (2026-12-08, 2.5.31); prod təsdiqi yoxdur (2.5.34) |
 | R14 | Qrupu başqa user-ə göndərmək | **Bəli — JSON fayl** (⬇ Export / ⬆ Import); tokenlər, vars və cavablar faylda olmur (2026-12-08, 2.5.32) |
 | R15 | Modullar | **Bəli** — qruplardan yuxarı konteyner (qruplar + API-lər), modulda ▶ yoxdur, içindəki qruplarda var; bir pillə (modul modula girmir) (2026-12-08, 2.6.0) |
+| R16 | Case-lər (variantlar) | **Bəli — hər API-də ayrıca**; açar → dəyər, dropdown seçimi, {{açar}} vars-dan üstün, skriptdə `data`; ▶ yalnız seçilən case ilə (2026-12-08, 2.7.0) |
 
 ## Kod
 - `extension/src/background/postman.ts` — header süzgəci (`Cookie`, `Origin`, `Sec-*`, `:authority`…), səhifədə işləyən `fetch` (arqumentlər JSON kimi ötürülür, koda yapışdırılmır), debugger sessiyası paylaşılır / müvəqqəti qoşulur.

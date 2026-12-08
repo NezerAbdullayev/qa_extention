@@ -63,6 +63,20 @@ export function PostmanTab({
   const [open, setOpen] = useState<Set<string>>(new Set());
   /** Run panels closed with ✕: group id → the run (its `at`) that was closed. A new ▶ run shows it again. */
   const [closedRuns, setClosedRuns] = useState<Record<string, number>>({});
+  // A run that ended with every step ✓ closes by itself after 2 s; a failed / stopped one stays.
+  // Keyed by "group:at" so frequent state broadcasts do not restart the timer.
+  const doneKey = Object.entries(runs)
+    .filter(([id, r]) => !r.running && !r.stopped && r.steps.every((st) => st.state === 'ok') && closedRuns[id] !== r.at)
+    .map(([id, r]) => `${id}:${r.at}`)
+    .join('|');
+  useEffect(() => {
+    if (!doneKey) return;
+    const timer = setTimeout(() => {
+      const next = Object.fromEntries(doneKey.split('|').map((k) => [k.slice(0, k.lastIndexOf(':')), Number(k.slice(k.lastIndexOf(':') + 1))]));
+      setClosedRuns((prev) => ({ ...prev, ...next }));
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [doneKey]);
   // Wide separate window → DevTools-like split view, same as the "Qeyd" tab (D6):
   // a clicked API opens on the right instead of under its row.
   const { split, leftWidth, startResize } = useSplitLayout();

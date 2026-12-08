@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.10.4] — 2026-12-08
+### Changed
+- F-011 Postman ▶: bütün addımları ✓ olan iş bitəndən 2 saniyə sonra nəticə paneli (addımlar + vars) özü bağlanır; səhvlə və ya ■ ilə dayanan iş açıq qalır (✕ ilə bağlanır).
+
 ## [2.10.3] — 2026-12-08
 ### Changed
 - F-011 Postman 🗂 Case: boş "Case · ⚙ Case əlavə et" sətri artıq görünmür — case siyahıları yalnız **＋ Case qrupu** ilə yaradılır (düymə həmişə görünür). Köhnə ilk siyahıda case varsa, o əvvəlki kimi göstərilir; hamısı silinəndə sətir də itir.

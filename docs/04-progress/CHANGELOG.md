@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.34] — 2026-12-08
+### Removed
+- F-011 Postman ▶: "Lokal sayt deyil — real məlumat dəyişə bilər. İşlədilsin?" təsdiqi götürüldü — ▶ istənilən saytda dərhal işləyir
+
 ## [2.5.33] — 2026-12-08
 ### Changed
 - F-011 Postman 🧩 Skript: izah oxunaqlı edildi — qısa giriş + açılan "Skriptdə nələrdən istifadə etmək olar" siyahısı (`vars`, `{{ad}}`, `req`, `res`, `log`, `stop`, `await` — hər biri izah və nümunə ilə); "Sorğudan əvvəl" və "Cavabdan sonra" sahələrinin altında nə vaxt işlədiyi yazılır

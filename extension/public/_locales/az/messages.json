@@ -715,9 +715,6 @@
   "postman_run_stopped": {
     "message": "✗ Dayandı"
   },
-  "postman_run_prod_confirm": {
-    "message": "Lokal sayt deyil — real məlumat dəyişə bilər. İşlədilsin?"
-  },
   "postman_run_err_disabled": {
     "message": "Ardıcıl işlətmək üçün əvvəl Enable basın."
   },
@@ -764,7 +761,7 @@
     "message": "Dəyişən yoxdur — skriptdə vars.ad = … yazın."
   },
   "postman_help_script": {
-    "message": "🧩 Skript və ▶ — API formasında \"Sorğudan əvvəl\" / \"Cavabdan sonra\" JavaScript yazın (məs. vars.token = res.json.accessToken), növbəti API-də {{token}} işlədin. Qrup başlığında ▶ API-ləri sırayla göndərir (sıranı ⠿ ilə sürükləyib dəyişin), xətada dayanır; ■ dayandırır. Dəyişənlər qrupla saxlanılır. Lokal olmayan saytda əvvəl təsdiq soruşur."
+    "message": "🧩 Skript və ▶ — API formasında \"Sorğudan əvvəl\" / \"Cavabdan sonra\" JavaScript yazın (məs. vars.token = res.json.accessToken), növbəti API-də {{token}} işlədin. Qrup başlığında ▶ API-ləri sırayla göndərir (sıranı ⠿ ilə sürükləyib dəyişin), xətada dayanır; ■ dayandırır. Dəyişənlər qrupla saxlanılır."
   },
   "postman_import": {
     "message": "Import"

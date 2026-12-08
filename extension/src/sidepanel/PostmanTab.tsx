@@ -63,8 +63,6 @@ export function PostmanTab({
   const [drop, setDrop] = useState<DropTarget>(null);
   /** Group whose ✕ was pressed — its header asks "silinsin? Bəli / Xeyr". */
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-  /** R13: group whose ▶ waits for "not a local site — continue?". */
-  const [confirmRun, setConfirmRun] = useState<string | null>(null);
   const toggle = (set: typeof setOpen, id: string) =>
     set((prev) => {
       const next = new Set(prev);
@@ -108,12 +106,10 @@ export function PostmanTab({
     />
   );
 
-  /** R13 ▶: run the group in the active tab — a non-local site asks first (`sure`). */
-  const runGroup = async (g: PostmanGroup, sure = false) => {
-    setConfirmRun(null);
+  /** R13 ▶: run the group in the active tab. */
+  const runGroup = async (g: PostmanGroup) => {
     const tabId = await activeTabId();
     if (tabId === undefined) return onToast(t('postman_no_tab'), 'error');
-    if (!sure && !(await send<boolean>({ type: 'IS_LOCAL_TAB', tabId }))) return setConfirmRun(g.id);
     const res = await send<{ ok: boolean; error?: string } | null>({ type: 'POSTMAN_GROUP_RUN', id: g.id, tabId });
     if (res && !res.ok) onToast(t(`postman_run_err_${res.error ?? 'not_found'}`), 'error');
     else setClosedGroups((prev) => new Set([...prev].filter((id) => id !== g.id))); // show the steps
@@ -289,28 +285,6 @@ export function PostmanTab({
                         </button>
                         <button
                           onClick={() => setConfirmDelete(null)}
-                          className="shrink-0 rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-200"
-                        >
-                          {t('common_no')}
-                        </button>
-                      </span>
-                    ) : confirmRun === g.id ? (
-                      // R13: ▶ on a non-local (deployed / prod) site asks first
-                      <span
-                        onClick={(e) => e.stopPropagation()}
-                        className="flex min-w-0 flex-1 items-center justify-end gap-1"
-                      >
-                        <span className="min-w-0 truncate text-amber-700 dark:text-amber-400">
-                          ⚠ {t('postman_run_prod_confirm')}
-                        </span>
-                        <button
-                          onClick={() => void runGroup(g, true)}
-                          className="shrink-0 rounded bg-amber-600 px-1.5 py-0.5 text-white hover:bg-amber-500"
-                        >
-                          {t('common_yes')}
-                        </button>
-                        <button
-                          onClick={() => setConfirmRun(null)}
                           className="shrink-0 rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-200"
                         >
                           {t('common_no')}

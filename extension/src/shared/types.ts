@@ -68,6 +68,28 @@ export interface RecorderState {
   postmanRuns: Record<string, PostmanRun>;
 }
 
+/** R14: one API of a shared group file — no ids, tokens, vars or responses. */
+export interface PostmanFileItem {
+  name: string;
+  original: PostmanRequest;
+  edited: PostmanRequest;
+  preScript?: string;
+  postScript?: string;
+}
+
+/** R14 ⬇: a group as a file, to send to a colleague (⬆ Import). */
+export interface PostmanGroupFile {
+  format: 'api-lens-postman-group';
+  version: 1;
+  /** ISO time. */
+  exportedAt: string;
+  /** API Lens version that wrote it. */
+  app: string;
+  group: { name: string; items: PostmanFileItem[] };
+}
+
+export type PostmanImportResult = { ok: true; name: string; count: number } | { ok: false; error: 'invalid' };
+
 /** R13: script variables — set by scripts, used as {{name}}. JSON values. */
 export type PostmanVars = Record<string, unknown>;
 
@@ -287,6 +309,10 @@ export type PanelMessage =
   | { type: 'POSTMAN_GROUP_RUN'; id: string; tabId: number }
   /** R13 ■: stop the group's run after the current step. */
   | { type: 'POSTMAN_GROUP_STOP'; id: string }
+  /** R14 ⬇: the group as a file (tokens removed). */
+  | { type: 'POSTMAN_GROUP_EXPORT'; id: string }
+  /** R14 ⬆: create a group from a file's parsed JSON. */
+  | { type: 'POSTMAN_GROUP_IMPORT'; data: unknown }
   /** R13: forget the group's variables (and its last run). */
   | { type: 'POSTMAN_VARS_CLEAR'; id: string }
   /** F-002: HAR of the last recording. */

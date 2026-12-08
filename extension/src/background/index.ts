@@ -25,7 +25,9 @@ import type {
 import type {
   HeaderToken,
   PostmanGroup,
+  PostmanGroupFile,
   PostmanGroupResult,
+  PostmanImportResult,
   PostmanItem,
   PostmanResponse,
   PostmanRun,
@@ -35,6 +37,7 @@ import type {
 } from '../shared/types';
 import { postmanName, runStep, sendInTab, stepFailed, toPostmanRequest, withDebugger } from './postman';
 import { applyToken, findToken } from './token';
+import { exportGroup, freeName, parseGroupFile } from './share';
 import { PANEL_PORT, toRow } from '../shared/types';
 import { isLocalUrl } from '../shared/isLocalUrl';
 
@@ -912,6 +915,36 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       case 'POSTMAN_GROUP_STOP':
         if (postmanRuns.get(msg.id)?.running) runStops.add(msg.id);
         return null;
+      case 'POSTMAN_GROUP_EXPORT': {
+        const group = postmanGroups.get(msg.id);
+        if (!group) return null;
+        const items = [...postman.values()].filter((i) => i.groupId === group.id);
+        const tokenHeaders = [postmanToken?.header, group.token?.header].filter((h): h is string => !!h);
+        return exportGroup(group.name, items, tokenHeaders, chrome.runtime.getManifest().version) satisfies PostmanGroupFile;
+      }
+      case 'POSTMAN_GROUP_IMPORT': {
+        const parsed = parseGroupFile(msg.data);
+        if (!parsed) return { ok: false, error: 'invalid' } satisfies PostmanImportResult;
+        const name = freeName(parsed.name, [...postmanGroups.values()].map((g) => g.name));
+        const group: PostmanGroup = { id: crypto.randomUUID(), name };
+        postmanGroups.set(group.id, group);
+        for (const f of parsed.items) {
+          const item: PostmanItem = {
+            id: crypto.randomUUID(),
+            name: f.name,
+            original: f.original,
+            edited: f.edited,
+            groupId: group.id,
+          };
+          if (f.preScript) item.preScript = f.preScript;
+          if (f.postScript) item.postScript = f.postScript;
+          retoken(item); // the importer's own 🔑 token
+          postman.set(item.id, item);
+        }
+        await saveGroups();
+        scheduleBroadcast();
+        return { ok: true, name, count: parsed.items.length } satisfies PostmanImportResult;
+      }
       case 'POSTMAN_VARS_CLEAR': {
         const group = postmanGroups.get(msg.id);
         if (!group) return null;

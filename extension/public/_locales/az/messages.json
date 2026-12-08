@@ -768,5 +768,45 @@
   },
   "postman_help_script": {
     "message": "🧩 Skript və ▶ — API formasında \"Sorğudan əvvəl\" / \"Cavabdan sonra\" JavaScript yazın (məs. vars.token = res.json.accessToken), növbəti API-də {{token}} işlədin. Qrup başlığında ▶ API-ləri sırayla göndərir (sıranı ⠿ ilə sürükləyib dəyişin), xətada dayanır; ■ dayandırır. Dəyişənlər qrupla saxlanılır. Lokal olmayan saytda əvvəl təsdiq soruşur."
+  },
+  "postman_import": {
+    "message": "Import"
+  },
+  "postman_import_title": {
+    "message": "Həmkarın göndərdiyi .apilens.json faylından qrup yarat"
+  },
+  "postman_import_ok": {
+    "message": "✓ «$NAME$» qrupu import olundu — $COUNT$ API",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "postman_import_invalid": {
+    "message": "Fayl oxunmadı — API Lens qrup faylı (.apilens.json) deyil"
+  },
+  "postman_export_title": {
+    "message": "Export — qrupu fayl kimi yüklə (həmkara göndərmək üçün; tokenlər faylda olmur)"
+  },
+  "postman_export_ok": {
+    "message": "✓ «$NAME$» faylı yükləndi — $COUNT$ API (tokensiz)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "postman_export_fail": {
+    "message": "Qrup export olunmadı"
+  },
+  "postman_help_share": {
+    "message": "⬇ / ⬆ Paylaşmaq — qrup başlığında ⬇ qrupu .apilens.json faylı kimi yükləyir (API-lər sıra ilə, body və skriptlər daxil; tokenlər, vars və cavablar faylda olmur). Faylı həmkara göndərin: o, ⬆ Import ilə faylı seçir və eyni qrup yaranır, onun öz 🔑 tokeni tətbiq olunur."
   }
 }

@@ -6,6 +6,8 @@ import type {
   PostmanRequest,
   PostmanResponse,
   PostmanGroup,
+  PostmanGroupFile,
+  PostmanImportResult,
   PostmanRow,
   PostmanRun,
   PostmanRunStep,
@@ -19,6 +21,7 @@ import { JsonTree } from './JsonTree';
 import { ResizableBox } from './ResizableBox';
 import { PostmanGroupDialog } from './PostmanGroupDialog';
 import { GroupTokenDialog } from './GroupTokenDialog';
+import { download, fileStamp, safeFileName } from './download';
 
 const send = <T,>(msg: PanelMessage) => chrome.runtime.sendMessage(msg) as Promise<T>;
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
@@ -116,6 +119,29 @@ export function PostmanTab({
     else setClosedGroups((prev) => new Set([...prev].filter((id) => id !== g.id))); // show the steps
   };
 
+  /** R14 ⬇: the group as a .apilens.json file (tokens removed by the background). */
+  const exportGroup = async (g: PostmanGroup) => {
+    const file = await send<PostmanGroupFile | null>({ type: 'POSTMAN_GROUP_EXPORT', id: g.id });
+    if (!file) return onToast(t('postman_export_fail'), 'error');
+    download(`${safeFileName(g.name)}_${fileStamp()}.apilens.json`, JSON.stringify(file, null, 2));
+    onToast(t('postman_export_ok', [g.name, String(file.group.items.length)]), 'success');
+  };
+
+  /** R14 ⬆: a colleague's file → a new group with its APIs and scripts. */
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    let data: unknown;
+    try {
+      data = JSON.parse(await file.text());
+    } catch {
+      return onToast(t('postman_import_invalid'), 'error');
+    }
+    const res = await send<PostmanImportResult | null>({ type: 'POSTMAN_GROUP_IMPORT', data });
+    if (res?.ok) onToast(t('postman_import_ok', [res.name, String(res.count)]), 'success');
+    else onToast(t('postman_import_invalid'), 'error');
+  };
+  const importInput = useRef<HTMLInputElement>(null);
+
   /** Upper half of a group → in front of it, lower half → after it. */
   const half = (e: DragEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -154,12 +180,31 @@ export function PostmanTab({
     <div className="flex h-full flex-col">
       {/* Toolbar: ＋ Yeni qrup on the left · status + Enable / Disable on the right */}
       <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-1.5 text-xs">
-        <button
-          onClick={() => setDialog('new')}
-          className="rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
-        >
-          ＋ {t('postman_group_new')}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => setDialog('new')}
+            className="rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+          >
+            ＋ {t('postman_group_new')}
+          </button>
+          <button
+            onClick={() => importInput.current?.click()}
+            title={t('postman_import_title')}
+            className="rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+          >
+            ⬆ {t('postman_import')}
+          </button>
+          <input
+            ref={importInput}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={(e) => {
+              void importFile(e.target.files?.[0]);
+              e.target.value = ''; // the same file can be chosen again
+            }}
+          />
+        </div>
         <div className="flex items-center gap-2">
           {enabled && (
             <span className="flex items-center gap-1.5 text-slate-500">
@@ -301,6 +346,18 @@ export function PostmanTab({
                             ▶
                           </button>
                         )}
+                        <button
+                          title={t('postman_export_title')}
+                          aria-label={t('postman_export_title')}
+                          disabled={items.length === 0}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void exportGroup(g);
+                          }}
+                          className="shrink-0 rounded px-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800 disabled:opacity-30"
+                        >
+                          ⬇
+                        </button>
                         <button
                           title={
                             g.token
@@ -846,6 +903,7 @@ const HELP_NOTES = [
   'postman_help_4',
   'postman_help_token',
   'postman_help_script',
+  'postman_help_share',
   'postman_help_5',
 ];
 

@@ -989,5 +989,11 @@
   },
   "postman_case_array_err_key": {
     "message": "Açar adı boş ola bilməz"
+  },
+  "postman_case_search": {
+    "message": "Case axtar"
+  },
+  "postman_case_search_none": {
+    "message": "Tapılmadı"
   }
 }

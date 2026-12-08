@@ -836,13 +836,16 @@ function CaseRow(props: {
 }) {
   const current = props.cases.find((c) => c.id === props.caseId);
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="font-semibold text-slate-600">🗂 {t('postman_case')}</span>
+    <div className="space-y-1">
+    <div className="flex min-w-0 items-center gap-1.5">
+      <span className="shrink-0 font-semibold text-slate-600">🗂 {t('postman_case')}</span>
       {props.cases.length > 0 && (
+        // long case names: the select takes the free width and cuts its text, never wider
         <select
           value={props.caseId ?? ''}
           onChange={(e) => props.onSelect(e.target.value || null)}
-          className="max-w-[14rem] rounded border border-slate-300 bg-transparent px-2 py-1 text-xs focus:border-blue-500 focus:outline-none"
+          title={current?.name}
+          className="w-0 min-w-0 flex-1 truncate rounded border border-slate-300 bg-transparent px-2 py-1 text-xs focus:border-blue-500 focus:outline-none"
         >
           <option value="">{t('postman_case_off')}</option>
           {props.cases.map((c) => (
@@ -856,17 +859,18 @@ function CaseRow(props: {
         type="button"
         onClick={props.onOpen}
         title={t('postman_case_edit')}
-        className="rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+        className="shrink-0 whitespace-nowrap rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
       >
         ⚙ {props.cases.length ? t('postman_case_edit_short') : t('postman_case_add_first')}
       </button>
+    </div>
       {current && current.values.length > 0 && (
-        <span
-          className="min-w-0 truncate font-mono text-slate-400"
+        <p
+          className="truncate font-mono text-slate-400"
           title={current.values.map(([k, v]) => `{{${k}}} = ${v}`).join('\n')}
         >
           {current.values.map(([k, v]) => `${k}=${v}`).join(' · ')}
-        </span>
+        </p>
       )}
     </div>
   );

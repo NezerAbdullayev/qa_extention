@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.8.1] — 2026-12-08
+### Fixed
+- Postman case-ləri: çox case olanda (məs. 47) daşmalar aradan qaldırıldı — dialoqda case siyahısı sabit hündürlüklü scroll qutusundadır, 6-dan çox case olanda axtarış var; API-dəki case seçimi eni keçmir, dəyərlər ayrıca sətirdə qısaldılır.
+
 ## [2.8.0] — 2026-12-08
 ### Added
 - F-011 Postman 🗂 Case-lər: **📋 Array-dan əlavə et** — JSON array yapışdırılır, hər element bir case olur (ad ← `name`, dəyər ← `id`, sahə adları dəyişdirilə bilər; dəyər seçilən açar adı ilə yazılır). Sadə array (`["A","B"]`) da olar. Eyni adlı case atlanır; əlavə olunacaq say əvvəlcədən görünür

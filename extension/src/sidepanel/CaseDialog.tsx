@@ -22,6 +22,11 @@ export function CaseDialog(props: {
   const [currentId, setCurrentId] = useState<string | undefined>(props.currentId ?? props.cases[0]?.id);
   const nameInput = useRef<HTMLInputElement>(null);
   const current = cases.find((c) => c.id === currentId);
+  /** Filter of the case list (many cases, e.g. 47 from an array). */
+  const [filter, setFilter] = useState('');
+  const shown = filter.trim()
+    ? cases.filter((c) => c.name.toLowerCase().includes(filter.trim().toLowerCase()))
+    : cases;
   /** 📋 "Array-dan əlavə et" panel: pasted JSON + which fields give name / value + the key. */
   const [arrayOpen, setArrayOpen] = useState(false);
   const [arrayText, setArrayText] = useState('');
@@ -107,22 +112,17 @@ export function CaseDialog(props: {
         </div>
         <p className="px-4 pt-1 text-xs text-slate-500">{t('postman_case_intro')}</p>
 
-        {/* case list — like tabs, wraps when there are many */}
-        <div className="mt-2 flex flex-wrap items-center gap-1 border-b border-slate-200 px-4 pb-2">
-          {cases.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setCurrentId(c.id)}
-              className={`max-w-[12rem] truncate rounded px-2 py-1 text-xs ${
-                c.id === currentId
-                  ? 'bg-blue-600 font-medium text-white'
-                  : 'border border-slate-300 text-slate-600 hover:border-blue-600'
-              }`}
-            >
-              {c.name || '—'}
-            </button>
-          ))}
+        {/* toolbar: ＋ new, 📋 from array, search; then the case list in its own scroll box
+            (many cases no longer push the dialog off the screen) */}
+        <div className="mt-2 flex flex-wrap items-center gap-1 px-4">
+          {cases.length > 6 && (
+            <input
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder={`🔍 ${t('postman_case_search')}`}
+              className={`${input} min-w-0 flex-1 basis-32 font-sans`}
+            />
+          )}
           <button
             type="button"
             onClick={() => add()}
@@ -138,6 +138,31 @@ export function CaseDialog(props: {
             📋 {t('postman_case_from_array')}
           </button>
         </div>
+        {cases.length > 0 && (
+          <ul className="mx-4 mt-1.5 max-h-36 shrink-0 overflow-y-auto rounded border border-slate-200 text-xs">
+            {shown.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => setCurrentId(c.id)}
+                  title={c.name}
+                  className={`flex w-full min-w-0 items-center gap-2 px-2 py-1 text-left ${
+                    c.id === currentId ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="min-w-0 flex-1 truncate">{c.name || '—'}</span>
+                  <span
+                    className={`max-w-[45%] shrink-0 truncate font-mono text-[10px] ${c.id === currentId ? 'text-blue-100' : 'text-slate-400'}`}
+                  >
+                    {c.values.map(([, v]) => v).join(' · ')}
+                  </span>
+                </button>
+              </li>
+            ))}
+            {shown.length === 0 && <li className="px-2 py-1.5 text-slate-400">{t('postman_case_search_none')}</li>}
+          </ul>
+        )}
+        <div className="mt-2 border-b border-slate-200" />
 
         {arrayOpen && (
           // 📋 JSON array → one case per element (name ← nameField, value ← valueField)
@@ -192,7 +217,7 @@ export function CaseDialog(props: {
             <p className="py-6 text-center text-slate-400">{t('postman_case_none_yet')}</p>
           ) : (
             <>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <label className="shrink-0 font-medium text-slate-600" htmlFor="case-name">
                   {t('postman_case_name')}
                 </label>
@@ -202,7 +227,7 @@ export function CaseDialog(props: {
                   value={current.name}
                   onChange={(e) => update({ ...current, name: e.target.value })}
                   maxLength={60}
-                  className={`${input} min-w-0 flex-1 font-sans`}
+                  className={`${input} min-w-0 flex-1 basis-40 font-sans`}
                 />
                 <button
                   type="button"

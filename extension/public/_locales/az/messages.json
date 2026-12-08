@@ -948,5 +948,46 @@
   },
   "postman_help_case": {
     "message": "🗂 Case — bir API-nin variantları (məs. Qeydiyyat / Məlumat dəyişikliyi): formada ⚙ Case-lər → case yaradın, ⧉ ilə oxşarını kopyalayın, açar → dəyər yazın. Dropdown-dan seçilən case-in dəyərləri {{açar}} yerinə qoyulur (vars-dan üstün), skriptdə data.açar. Send və ▶ seçilmiş case ilə gedir; sətirdə case-in adı görünür."
+  },
+  "postman_case_from_array": {
+    "message": "Array-dan əlavə et"
+  },
+  "postman_case_array_hint": {
+    "message": "JSON array yapışdırın — hər element bir case olur: ad ← \"Ad sahəsi\", dəyər ← \"Dəyər sahəsi\" (obyekt array-i). Sadə array-də [\"A\",\"B\"] ad da, dəyər də elementin özüdür. Dəyər \"Açar\" adı ilə yazılır → body-də {{açar}}. Eyni adlı case varsa atlanır."
+  },
+  "postman_case_array_name": {
+    "message": "Ad sahəsi"
+  },
+  "postman_case_array_value": {
+    "message": "Dəyər sahəsi"
+  },
+  "postman_case_array_key": {
+    "message": "Açar {{…}}"
+  },
+  "postman_case_array_add": {
+    "message": "Case-ləri əlavə et"
+  },
+  "postman_case_array_count": {
+    "message": "$COUNT$ case əlavə olunacaq · $SKIPPED$ atlanır (dəyəri yox / ad təkrarı)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "skipped": {
+        "content": "$2"
+      }
+    }
+  },
+  "postman_case_array_err_json": {
+    "message": "JSON səhvdir — mötərizələri və vergülləri yoxlayın"
+  },
+  "postman_case_array_err_not_array": {
+    "message": "Array deyil — [ … ] ilə başlamalıdır"
+  },
+  "postman_case_array_err_empty": {
+    "message": "Array boşdur"
+  },
+  "postman_case_array_err_key": {
+    "message": "Açar adı boş ola bilməz"
   }
 }

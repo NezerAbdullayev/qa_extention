@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { t } from '../shared/i18n';
 import type { PostmanCase } from '../shared/types';
+import { casesFromArray } from './caseImport';
 
 /**
  * F-011 R16 — the cases (variants) of one API in a popup: a list of cases on top, the chosen
@@ -21,6 +22,23 @@ export function CaseDialog(props: {
   const [currentId, setCurrentId] = useState<string | undefined>(props.currentId ?? props.cases[0]?.id);
   const nameInput = useRef<HTMLInputElement>(null);
   const current = cases.find((c) => c.id === currentId);
+  /** 📋 "Array-dan əlavə et" panel: pasted JSON + which fields give name / value + the key. */
+  const [arrayOpen, setArrayOpen] = useState(false);
+  const [arrayText, setArrayText] = useState('');
+  const [nameField, setNameField] = useState('name');
+  const [valueField, setValueField] = useState('id');
+  const [arrayKey, setArrayKey] = useState(() => props.cases.find((c) => c.id === props.currentId)?.values[0]?.[0] ?? props.cases[0]?.values[0]?.[0] ?? 'value');
+  const preview =
+    arrayText.trim() === ''
+      ? null
+      : casesFromArray(arrayText, { nameField, valueField, key: arrayKey }, cases.map((c) => c.name));
+  const addFromArray = () => {
+    if (!preview?.ok || preview.cases.length === 0) return;
+    setCases((list) => [...list, ...preview.cases]);
+    setCurrentId(preview.cases[0].id);
+    setArrayText('');
+    setArrayOpen(false);
+  };
 
   useEffect(() => nameInput.current?.focus(), [currentId]);
 
@@ -112,7 +130,62 @@ export function CaseDialog(props: {
           >
             ＋ {t('postman_case_new')}
           </button>
+          <button
+            type="button"
+            onClick={() => setArrayOpen((o) => !o)}
+            className={`rounded px-2 py-1 text-xs hover:bg-slate-100 ${arrayOpen ? 'font-semibold text-blue-700 dark:text-blue-400' : 'text-blue-700 dark:text-blue-400'}`}
+          >
+            📋 {t('postman_case_from_array')}
+          </button>
         </div>
+
+        {arrayOpen && (
+          // 📋 JSON array → one case per element (name ← nameField, value ← valueField)
+          <div className="space-y-1.5 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
+            <p className="text-slate-500">{t('postman_case_array_hint')}</p>
+            <textarea
+              value={arrayText}
+              onChange={(e) => setArrayText(e.target.value)}
+              rows={5}
+              spellCheck={false}
+              placeholder={'[{ "id": "SUSPENSION_FACILITY", "name": "Obyektin Fəaliyyətinin Dayandırılması" }, …]'}
+              className={`${input} block w-full resize-y`}
+            />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <label className="flex items-center gap-1">
+                <span className="text-slate-600">{t('postman_case_array_name')}</span>
+                <input value={nameField} onChange={(e) => setNameField(e.target.value)} className={`${input} w-20`} />
+              </label>
+              <label className="flex items-center gap-1">
+                <span className="text-slate-600">{t('postman_case_array_value')}</span>
+                <input value={valueField} onChange={(e) => setValueField(e.target.value)} className={`${input} w-20`} />
+              </label>
+              <label className="flex items-center gap-1">
+                <span className="text-slate-600">{t('postman_case_array_key')}</span>
+                <input value={arrayKey} onChange={(e) => setArrayKey(e.target.value)} className={`${input} w-32`} />
+              </label>
+            </div>
+            <div className="flex items-center gap-2">
+              <span
+                className={`flex-1 ${preview && !preview.ok ? 'text-red-600 dark:text-red-400' : 'text-slate-500'}`}
+              >
+                {preview === null
+                  ? ''
+                  : preview.ok
+                    ? t('postman_case_array_count', [String(preview.cases.length), String(preview.skipped)])
+                    : t(`postman_case_array_err_${preview.error}`)}
+              </span>
+              <button
+                type="button"
+                disabled={!preview?.ok || preview.cases.length === 0}
+                onClick={addFromArray}
+                className="rounded bg-blue-600 px-3 py-1 font-medium text-white hover:bg-blue-500 disabled:opacity-40"
+              >
+                {t('postman_case_array_add')}
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3 text-xs">
           {!current ? (

@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.8.0] — 2026-12-08
+### Added
+- F-011 Postman 🗂 Case-lər: **📋 Array-dan əlavə et** — JSON array yapışdırılır, hər element bir case olur (ad ← `name`, dəyər ← `id`, sahə adları dəyişdirilə bilər; dəyər seçilən açar adı ilə yazılır). Sadə array (`["A","B"]`) da olar. Eyni adlı case atlanır; əlavə olunacaq say əvvəlcədən görünür
+
 ## [2.7.1] — 2026-12-08
 ### Changed
 - F-011 Postman: qrupun altındakı **vars** bölməsi default olaraq **bağlı** görünür (başlıqda sayı: "vars · 2"); klik açır, ↺ sıfırla başlıqda qalır

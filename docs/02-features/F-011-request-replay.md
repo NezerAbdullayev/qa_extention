@@ -173,6 +173,7 @@ Qrup **həmkara fayl kimi** göndərilir: o, Import edəndə eyni qrupu, içind�
 ### 📦 Modullar (R15, 2.6.0)
 **Modul** — qruplardan bir pillə yuxarı konteyner: içində **📁 qruplar** və **API-lər** olur.
 - Toolbar: **＋ Yeni modul** (＋ Yeni qrup-un yanında). Pəncərə qrupunku kimidir: ad + qrupsuz API-lərdən seçim (boş modul da olar).
+- Modulun adı başlıqda **BÖYÜK HƏRFLƏRLƏ** göstərilir (2.6.6; saxlanılan ad dəyişmir).
 - Modul başlığı: ⠿ ▾ 📦 ad, say, ⬇ Export, 🔑, **＋📁** (modulun içində yeni qrup), ＋ (ad dəyiş / API əlavə et), ✕ (təsdiqlə — **içindəki qruplar və bütün API-lərlə** birlikdə silinir).
 - **Modulda ▶ yoxdur** — ardıcıl işlətmə yalnız qruplarda olur; modulun içindəki qrupların öz ▶-i, `vars`-ı, 🔑-u var. Modulun birbaşa içindəki API-lər tək-tək Send ilə göndərilir.
 - Qrup yaradanda / redaktə edəndə **Modul** seçilir (və ya "— Modulsuz —"). Modul modulun içinə qoyulmur (bir pillə).

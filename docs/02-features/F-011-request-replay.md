@@ -263,7 +263,7 @@ Panel ayrıca pəncərədə və en ≥ 900px olanda (D6, "Qeyd" / "Saxlanılanla
 ## R17 — Case qrupları (2.10.0)
 Bir API-nin bir neçə dəyəri müxtəlif variantlarla dəyişirsə (məs. `applicationType` və region), hər dəyər üçün ayrıca **case qrupu** yaradılır:
 - Formada ilk siyahı əvvəlki kimi "🗂 Case"-dir (`cases` / `caseId`); altında **＋ Case qrupu** yeni adlı siyahı yaradır (`caseSets[]: {id, name, cases, caseId}`) və onun dialoqunu açır.
-- Hər qrupun öz dropdown-u və ⚙ dialoqu var; dialoqda qrupun adı dəyişdirilir, **🗂 Qrupu sil** təsdiqlə silir. Case-lər, ⧉ kopya, 📋 Array-dan əlavə et — ilk siyahıdakı kimi.
+- Hər qrupun öz dropdown-u və ⚙ dialoqu var; dialoqda qrupun adı dəyişdirilir, **🗑 Qrupu sil** təsdiqlə silir. Case-lər, ⧉ kopya, 📋 Array-dan əlavə et — ilk siyahıdakı kimi.
 - Göndərəndə (Send və ▶) bütün qruplardan seçilən case-lərin dəyərləri birləşdirilir (`shared/cases.ts` → `caseData`): ilk siyahı, sonra qruplar sırası ilə; eyni açar olsa sonrakı qrupun dəyəri götürülür. Skriptdə hamısı `data`-dadır.
 - Sətirdəki mavi nişan və ▶ addım adı seçilənlərin adlarını `Qeydiyyat · Bakı` kimi göstərir.
 - Export / import `caseSets`-i daşıyır; səhv qrup atılır, fayl yox. Köhnə məlumat / fayllar (yalnız `cases`) dəyişmədən işləyir.

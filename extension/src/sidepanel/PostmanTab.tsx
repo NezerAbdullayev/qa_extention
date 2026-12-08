@@ -280,12 +280,6 @@ export function PostmanTab({
           ) : (
             <>
               <span className={`min-w-0 flex-1 truncate ${isModule ? 'font-bold' : 'font-semibold'}`}>{g.name}</span>
-              <span
-                className="shrink-0 text-slate-500"
-                title={isModule ? t('postman_module_count', [String(children.length), String(total)]) : undefined}
-              >
-                {isModule ? `${children.length} · ${total}` : items.length}
-              </span>
               {!isModule &&
                 (run?.running ? (
                   <button
@@ -313,68 +307,83 @@ export function PostmanTab({
                     ▶
                   </button>
                 ))}
-              <button
-                title={t('postman_export_title')}
-                aria-label={t('postman_export_title')}
-                disabled={total === 0}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void exportGroup(g);
-                }}
-                className="shrink-0 rounded px-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800 disabled:opacity-30"
+              {/* the other actions hide behind "…": hover (or keyboard focus) opens them, 0.3 s */}
+              <span
+                onClick={(e) => e.stopPropagation()}
+                className="group/actions flex shrink-0 items-center"
               >
-                ⬇
-              </button>
-              <button
-                title={
-                  g.token
-                    ? t('postman_gtoken_has', `${g.token.header}: ${g.token.value.slice(0, 24)}…`)
-                    : t('postman_gtoken_none')
-                }
-                aria-label={t('postman_gtoken_button')}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setTokenGroup(g);
-                }}
-                className={`shrink-0 rounded px-1 hover:bg-slate-200 ${g.token ? '' : 'opacity-40 grayscale hover:opacity-100'}`}
-              >
-                🔑
-              </button>
-              {isModule && (
-                <button
-                  title={t('postman_module_add_group')}
-                  aria-label={t('postman_module_add_group')}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setDialog({ parentId: g.id });
-                  }}
-                  className={iconBtn}
+                <span
+                  aria-hidden="true"
+                  title={t('postman_actions')}
+                  className="max-w-6 overflow-hidden px-1 text-slate-400 transition-all duration-300 group-focus-within/actions:max-w-0 group-focus-within/actions:px-0 group-focus-within/actions:opacity-0 group-hover/actions:max-w-0 group-hover/actions:px-0 group-hover/actions:opacity-0"
                 >
-                  ＋📁
-                </button>
-              )}
-              <button
-                title={isModule ? t('postman_module_edit') : t('postman_group_edit')}
-                aria-label={isModule ? t('postman_module_edit') : t('postman_group_edit')}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDialog(g);
-                }}
-                className={iconBtn}
-              >
-                ＋
-              </button>
-              <button
-                title={isModule ? t('postman_module_delete') : t('postman_group_delete')}
-                aria-label={isModule ? t('postman_module_delete') : t('postman_group_delete')}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setConfirmDelete(g.id);
-                }}
-                className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-              >
-                ✕
-              </button>
+                  …
+                </span>
+                <span className="flex max-w-0 items-center overflow-hidden whitespace-nowrap opacity-0 transition-all duration-300 group-focus-within/actions:max-w-48 group-focus-within/actions:opacity-100 group-hover/actions:max-w-48 group-hover/actions:opacity-100">
+                  <button
+                    title={t('postman_export_title')}
+                    aria-label={t('postman_export_title')}
+                    disabled={total === 0}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void exportGroup(g);
+                    }}
+                    className="shrink-0 rounded px-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800 disabled:opacity-30"
+                  >
+                    ⬇
+                  </button>
+                  <button
+                    title={
+                      g.token
+                        ? t('postman_gtoken_has', `${g.token.header}: ${g.token.value.slice(0, 24)}…`)
+                        : t('postman_gtoken_none')
+                    }
+                    aria-label={t('postman_gtoken_button')}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setTokenGroup(g);
+                    }}
+                    className={`shrink-0 rounded px-1 hover:bg-slate-200 ${g.token ? '' : 'opacity-40 grayscale hover:opacity-100'}`}
+                  >
+                    🔑
+                  </button>
+                  {isModule && (
+                    <button
+                      title={t('postman_module_add_group')}
+                      aria-label={t('postman_module_add_group')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDialog({ parentId: g.id });
+                      }}
+                      className={iconBtn}
+                    >
+                      ＋📁
+                    </button>
+                  )}
+                  <button
+                    title={isModule ? t('postman_module_edit') : t('postman_group_edit')}
+                    aria-label={isModule ? t('postman_module_edit') : t('postman_group_edit')}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDialog(g);
+                    }}
+                    className={iconBtn}
+                  >
+                    ＋
+                  </button>
+                  <button
+                    title={isModule ? t('postman_module_delete') : t('postman_group_delete')}
+                    aria-label={isModule ? t('postman_module_delete') : t('postman_group_delete')}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setConfirmDelete(g.id);
+                    }}
+                    className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                  >
+                    ✕
+                  </button>
+                    </span>
+              </span>
             </>
           )}
         </div>

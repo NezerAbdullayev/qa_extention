@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.6.4] — 2026-12-08
+### Changed
+- F-011 Postman: qrup / modul başlığındakı saylar (3, "2 · 5") götürüldü; ▶ yerində qalır, digər düymələr (⬇ 🔑 ＋📁 ＋ ✕) **…** arxasına yığıldı — üzərinə gələndə 0.3 san animasiya ilə açılır, siçan çəkiləndə yığılır
+
 ## [2.6.3] — 2026-12-08
 ### Changed
 - F-011 Postman: tab-a girəndə bütün modullar və qruplar **bağlı** görünür (əvvəl açıq idi); başlığa klik açır. ▶ basılan qrup özü açılır

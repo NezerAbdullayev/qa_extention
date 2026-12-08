@@ -883,18 +883,10 @@
       }
     }
   },
-  "postman_module_count": {
-    "message": "$GROUPS$ qrup · $COUNT$ API",
-    "placeholders": {
-      "groups": {
-        "content": "$1"
-      },
-      "count": {
-        "content": "$2"
-      }
-    }
-  },
   "postman_help_module": {
     "message": "📦 Modul — qruplardan yuxarı bölmə: ＋ Yeni modul ilə yaradın; içinə ＋📁 ilə qrup, ＋ ilə API əlavə edin (və ya sürükləyin: qrupu modulun ortasına, API-ni modulun üstünə). Modulda ▶ yoxdur — içindəki qruplar ▶ ilə işlədilir. Qrupu Qrupsuz başlığına atanda moduldan çıxır. 🔑: qrupun tokeni → modulun tokeni → ümumi token. ⬇ modulu bütöv (qruplar + API-lər + skriptlər, tokensiz) fayl kimi verir, ⬆ Import onu eyni quruluşla yaradır."
+  },
+  "postman_actions": {
+    "message": "Digər əməliyyatlar — üzərinə gəlin"
   }
 }

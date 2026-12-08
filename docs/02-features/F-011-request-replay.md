@@ -127,6 +127,8 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 
 **Saxlanma (2.5.23–2.5.25):** qruplar (ad + sıra) **və içindəki API-lər** (orijinal, redaktə, son cavab) **IndexedDB-də daimi** saxlanılır (`settings` → `postmanGroups`, `postmanGroupItems`): panel / brauzer bağlananda itmir. Panel bağlananda yalnız **Qrupsuz** API-lər silinir. Qrup ✕ ilə (təsdiqlə) silinəndə içindəki API-lər də bazadan silinir.
 
+**Başlıq düymələri (2.6.4):** qrup / modul başlığında say göstərilmir; yalnız ▶ (qrupda) görünür, qalan düymələr (⬇ 🔑 ＋📁 ＋ ✕) **…** arxasındadır — üzərinə gələndə (və ya klaviatura fokusunda) 0.3 san animasiya ilə açılır, siçan çəkiləndə yığılır.
+
 **Açıq / bağlı (2.6.3):** Postman tab-ına girəndə bütün modullar və qruplar **bağlı** görünür; başlığa klik açır / bağlayır. ▶ basılan qrup nəticəni göstərmək üçün özü açılır; modula qrup atılanda modul açılır.
 
 **Hündürlük (2.5.35):** açıq qrupun gövdəsi (API-lər + ▶ nəticəsi) məzmuna görə uzanır; alt kənarını dartıb **böyütmək / kiçiltmək** olar (sonra içində scroll), iki klik → avtomatik ölçüyə qayıdır. Ölçü hər qrup üçün ayrıca yadda qalır.

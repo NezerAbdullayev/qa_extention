@@ -49,6 +49,11 @@ const SESSION_KEY = 'recorder';
 
 let recording = false;
 let tabId: number | null = null;
+/**
+ * The user pressed ⏹ Stop — the panel must not start recording again by itself until it is
+ * closed (a moved panel — ⧉ / ⇥ — reconnects and asks AUTO_START again).
+ */
+let userStopped = false;
 let lastError: string | undefined;
 let target: RecorderState['target'];
 let seq = 0;
@@ -242,7 +247,7 @@ function persist(record: RequestRecord): void {
 }
 
 function saveSession(): Promise<void> {
-  return chrome.storage.session.set({ [SESSION_KEY]: { recording, tabId, seq, watchTabId } });
+  return chrome.storage.session.set({ [SESSION_KEY]: { recording, tabId, seq, watchTabId, userStopped } });
 }
 
 /** Restore after a service-worker restart: list from IndexedDB, recording flag from session storage. */
@@ -255,8 +260,9 @@ const ready: Promise<void> = (async () => {
     const items = await settingsDb.get<PostmanItem[]>(GROUP_ITEMS_KEY).catch(() => undefined);
     for (const i of items ?? []) if (i.groupId && postmanGroups.has(i.groupId)) postman.set(i.id, i);
     const saved = (await chrome.storage.session.get(SESSION_KEY))[SESSION_KEY] as
-      | { recording: boolean; tabId: number | null; seq: number; watchTabId?: number | null }
+      | { recording: boolean; tabId: number | null; seq: number; watchTabId?: number | null; userStopped?: boolean }
       | undefined;
+    userStopped = saved?.userStopped ?? false;
     seq = Math.max(saved?.seq ?? 0, ...[...records.values()].map((r) => r.seq + 1), 0);
     if (saved?.watchTabId != null) {
       try {
@@ -314,6 +320,7 @@ async function resetList(): Promise<void> {
 async function closeAndClear(): Promise<void> {
   if (recording) await stop();
   await stopWatch(); // nobody can see or turn it off once the panel is gone
+  userStopped = false; // next open records again
   postmanEnabled = false; // F-011 R5: the ungrouped Postman items are gone with the panel
   // R11: groups and the items in them stay (IndexedDB)
   for (const [id, item] of postman) if (!item.groupId || !postmanGroups.has(item.groupId)) postman.delete(id);
@@ -327,6 +334,7 @@ async function start(targetTab: number): Promise<void> {
 
   // New Start clears the previous (unsaved) list — Session #2, Q12.
   await clearRecords();
+  userStopped = false;
 
   try {
     // The watcher may already hold the debugger session of this tab.
@@ -732,7 +740,9 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         await start(msg.tabId);
         return snapshot();
       case 'AUTO_START': {
-        if (recording || records.size > 0) return snapshot();
+        // Not "records.size > 0": a list left over from a panel whose close was never handled
+        // (service worker asleep, extension reloaded) blocked it before — only ⏹ by hand does.
+        if (recording || userStopped) return snapshot();
         const url = (await describeTab(msg.tabId))?.url ?? '';
         if (/^https?:\/\//.test(url)) await start(msg.tabId);
         return snapshot();
@@ -741,6 +751,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         await popOut();
         return null;
       case 'STOP':
+        userStopped = true;
         await stop();
         return snapshot();
       case 'CLEAR_RECORDING':

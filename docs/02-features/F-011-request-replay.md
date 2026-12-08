@@ -142,7 +142,7 @@ Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
 ### 🧩 Skriptlər və ardıcıl işlətmə (R13, 2.5.31)
 Qrup **ssenari** kimi işləyir: API-lər sırayla göndərilir, birinin cavabındakı dəyəri növbəti götürür.
 
-**Hər API-nin formasında "🧩 Skript" bölməsi** (istəyə bağlı, JavaScript):
+**Hər API-nin formasında "🧩 Skript" düyməsi** (istəyə bağlı, JavaScript) — **popup** açır (2.5.37), iki tab: **Sorğudan əvvəl** | **Cavabdan sonra** (skripti olan tab-da yaşıl nöqtə). Böyük redaktor (Tab → 2 boşluq), açılan "Skriptdə nələrdən istifadə etmək olar" siyahısı; **Yadda saxla** (Ctrl+S) saxlayır, Ləğv et / Esc / kənara klik dəyişikliyi atır. Formada düymənin yanında hansı skriptin olduğu görünür (✓ / –).
 - **Sorğudan əvvəl** — göndərmədən əvvəl işləyir; `req`-i (method, url, headers obyekti, body) dəyişə bilər.
 - **Cavabdan sonra** — cavab gələndən sonra işləyir; dəyər götürüb `vars`-a yazır.
 - Skriptdə olanlar: `vars` (dəyişənlər), `req`, `res` (`status`, `statusText`, `headers`, `body`, `json`, `ms`), `log(...)`, `stop(mesaj)`; `await` işlədilə bilər; səhifənin öz obyektləri (`location`, `localStorage` …) əlçatandır.

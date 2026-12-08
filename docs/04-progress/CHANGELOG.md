@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.6.7] — 2026-12-08
+### Changed
+- F-011 Postman: qrup başlığında ▶ / ■ düyməsinin sağındakı boşluq 3 qat artırıldı (8 → 24 px) — … düymələrinə təsadüfən basılmasın
+
 ## [2.6.6] — 2026-12-08
 ### Changed
 - F-011 Postman: modulların adı başlıqda **BÖYÜK HƏRFLƏRLƏ** göstərilir (yalnız görünüş — ad olduğu kimi saxlanılır)

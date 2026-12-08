@@ -289,7 +289,7 @@ export function PostmanTab({
                       e.stopPropagation();
                       void send({ type: 'POSTMAN_GROUP_STOP', id: g.id });
                     }}
-                    className="shrink-0 rounded px-1.5 text-red-600 hover:bg-red-50"
+                    className="mr-4 shrink-0 rounded px-1.5 text-red-600 hover:bg-red-50"
                   >
                     ■
                   </button>
@@ -302,7 +302,7 @@ export function PostmanTab({
                       e.stopPropagation();
                       void runGroup(g);
                     }}
-                    className="shrink-0 rounded px-1.5 text-green-700 hover:bg-green-50 disabled:opacity-30 dark:text-green-400"
+                    className="mr-4 shrink-0 rounded px-1.5 text-green-700 hover:bg-green-50 disabled:opacity-30 dark:text-green-400"
                   >
                     ▶
                   </button>

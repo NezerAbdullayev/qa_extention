@@ -190,6 +190,7 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 - Dəyərlər URL / header / body-də **`{{açar}}`** ilə işlənir — `vars`-dan **üstündür** (eyni ad olsa case-in dəyəri gedir). Skriptlərdə **`data`** obyekti kimi əlçatandır (`data.applicationType`). Case dəyərləri `vars`-a yazılmır, başqa API-lərə keçmir.
 - Dəyərlər mətn kimi qoyulur: body-də `"{{açar}}"` (dırnaqla) mətn, `{{açar}}` (dırnaqsız) rəqəm / true kimi gedir.
 - **Send** və **▶** həmin API-də **seçilmiş** case ilə göndərir (R16: yalnız seçilən case). API sətrində seçilmiş case-in adı nişan kimi görünür.
+- **📋 Array-dan əlavə et (2.8.0):** case pəncərəsində JSON array yapışdırılır → hər element bir case olur. Obyekt array-i: **ad** = `name` sahəsi, **dəyər** = `id` sahəsi (hər ikisinin sahə adı dəyişdirilə bilər), dəyər **açar** adı ilə yazılır (default — hazırkı case-in ilk açarı, yoxdursa `value`). Sadə array (`["A","B"]`) → ad da, dəyər də elementin özü. Eyni adlı case artıq varsa — atlanır. Əlavə olunacaq sayı əvvəlcədən göstərilir; səhv JSON → xəbərdarlıq.
 - Case-lər API ilə birlikdə saxlanılır (qrupdakı API-lər — IndexedDB) və **Export / Import**-a daxildir.
 
 ## Qəbul meyarları

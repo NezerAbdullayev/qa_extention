@@ -251,7 +251,9 @@ export function PostmanTab({
           <span aria-hidden="true" className="cursor-grab text-slate-400 active:cursor-grabbing">
             ⠿
           </span>
-          <span className="text-slate-400">{isOpen ? '▾' : '▸'}</span>
+          <span className={`inline-block text-slate-400 transition-transform duration-300 ${isOpen ? 'rotate-90' : ''}`}>
+            ▸
+          </span>
           <span aria-hidden="true">{isModule ? '📦' : '📁'}</span>
           {confirmDelete === g.id ? (
             // Delete asks first — goes with all its items (2.5.27), a module with its groups (R15)
@@ -387,9 +389,14 @@ export function PostmanTab({
             </>
           )}
         </div>
-        {isOpen && (
-          // the body: height follows the content; drag the bottom edge to make it taller /
-          // shorter (kept per group), double-click → auto again
+        {/* open / close slides in 0.3 s (grid rows 0fr ⇄ 1fr); closed = inert, no focus */}
+        <div
+          inert={!isOpen}
+          className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+        >
+          <div className="min-h-0 overflow-hidden">
+          {/* the body: height follows the content; drag the bottom edge to make it taller /
+              shorter (kept per group), double-click → auto again */}
           <ResizableBox defaultMax={null} storageKey={`apilens.groupHeight.${g.id}`}>
             {(run || g.vars) && <RunPanel group={g} run={run} />}
             {isModule && children.length > 0 && (
@@ -408,7 +415,8 @@ export function PostmanTab({
               </ul>
             )}
           </ResizableBox>
-        )}
+          </div>
+        </div>
       </section>
     );
   };

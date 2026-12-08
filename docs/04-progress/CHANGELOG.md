@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.6.8] — 2026-12-08
+### Changed
+- F-011 Postman: qrup / modul açılıb-bağlananda gövdə **0.3 san** animasiya ilə sürüşür, ▸ oxu fırlanır; bağlı qrupun içi klaviatura fokusu almır
+
 ## [2.6.7] — 2026-12-08
 ### Changed
 - F-011 Postman: qrup başlığında ▶ / ■ düyməsinin sağındakı boşluq 3 qat artırıldı (8 → 24 px) — … düymələrinə təsadüfən basılmasın

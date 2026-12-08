@@ -739,9 +739,6 @@
   "postman_script_has": {
     "message": "Skripti var"
   },
-  "postman_script_hint": {
-    "message": "JavaScript, saytın səhifəsinin içində işləyir. vars — qrupun dəyişənləri, URL / header / body-də {{ad}} ilə işlənir; req — method, url, headers, body; res — status, ok, headers, body, json, ms; log(...), stop(mesaj), await."
-  },
   "postman_script_pre": {
     "message": "Sorğudan əvvəl"
   },
@@ -808,5 +805,38 @@
   },
   "postman_help_share": {
     "message": "⬇ / ⬆ Paylaşmaq — qrup başlığında ⬇ qrupu .apilens.json faylı kimi yükləyir (API-lər sıra ilə, body və skriptlər daxil; tokenlər, vars və cavablar faylda olmur). Faylı həmkara göndərin: o, ⬆ Import ilə faylı seçir və eyni qrup yaranır, onun öz 🔑 tokeni tətbiq olunur."
+  },
+  "postman_script_intro": {
+    "message": "İstəyə bağlıdır. Burada yazılan JavaScript saytın öz səhifəsinin içində işləyir. Onunla bir sorğunun cavabından dəyər götürüb növbəti sorğuda istifadə edə bilərsiniz."
+  },
+  "postman_script_api": {
+    "message": "Skriptdə nələrdən istifadə etmək olar"
+  },
+  "postman_script_api_vars": {
+    "message": "Qrupun dəyişənləri. Yazmaq: vars.token = res.json.accessToken. Qrupdakı bütün API-lər görür və qrupla birlikdə saxlanılır."
+  },
+  "postman_script_api_sub": {
+    "message": "URL, header və body-də dəyişənin dəyəri ilə əvəz olunur. Məsələn: /users/{{userId}} və ya \"Bearer {{token}}\"."
+  },
+  "postman_script_api_req": {
+    "message": "Göndəriləcək sorğu: req.method, req.url, req.headers (obyekt), req.body. \"Sorğudan əvvəl\" skriptində dəyişdirilə bilər."
+  },
+  "postman_script_api_res": {
+    "message": "Gələn cavab (yalnız \"Cavabdan sonra\" skriptində): res.status, res.ok (2xx olanda true), res.headers, res.body (mətn), res.json (JSON obyekt), res.ms."
+  },
+  "postman_script_api_log": {
+    "message": "Mesaj yazdırır. Nəticə cavabın altında \"log\" bölməsində görünür. Məsələn: log('taskNumber =', vars.taskNumber)."
+  },
+  "postman_script_api_stop": {
+    "message": "▶ ardıcıllığını bu addımda dayandırır və mesajı göstərir. Məsələn: if (!res.ok) stop('Login alınmadı')."
+  },
+  "postman_script_api_await": {
+    "message": "Gözləmək olar. Məsələn, 2 saniyə: await new Promise(r => setTimeout(r, 2000))."
+  },
+  "postman_script_pre_hint": {
+    "message": "Sorğu göndərilməzdən əvvəl işləyir. Sorğunu dəyişmək və ya dəyişən hazırlamaq üçündür."
+  },
+  "postman_script_post_hint": {
+    "message": "Cavab gələndən sonra işləyir. Cavabdan dəyər götürüb vars-a yazmaq və ya nəticəni yoxlamaq üçündür."
   }
 }

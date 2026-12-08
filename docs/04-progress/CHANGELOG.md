@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.33] — 2026-12-08
+### Changed
+- F-011 Postman 🧩 Skript: izah oxunaqlı edildi — qısa giriş + açılan "Skriptdə nələrdən istifadə etmək olar" siyahısı (`vars`, `{{ad}}`, `req`, `res`, `log`, `stop`, `await` — hər biri izah və nümunə ilə); "Sorğudan əvvəl" və "Cavabdan sonra" sahələrinin altında nə vaxt işlədiyi yazılır
+
 ## [2.5.32] — 2026-12-08
 ### Added
 - F-011 Postman: **qrupu paylaşmaq** (R14) — qrup başlığında ⬇ Export qrupu `.apilens.json` faylı kimi yükləyir (API-lər sıra ilə, body və 🧩 skriptlər daxil); toolbar-da ⬆ Import faylı seçib eyni qrupu yaradır (ad təkrarlananda "(2)"). Tokenlər (Authorization, token / auth / session / csrf header-ləri, 🔑 header-ləri), qrupun tokeni, `vars` və cavablar faylda olmur; import edənin öz 🔑 tokeni tətbiq olunur

@@ -715,9 +715,10 @@ function ScriptSection({
   inputClass: string;
 }) {
   const has = scripts.pre.trim() !== '' || scripts.post.trim() !== '';
-  const box = (key: 'pre' | 'post', label: string, placeholder: string) => (
+  const box = (key: 'pre' | 'post', label: string, hint: string, placeholder: string) => (
     <label className="block space-y-0.5">
-      <span className="text-slate-500">{label}</span>
+      <span className="font-medium text-slate-600">{label}</span>
+      <span className="block text-slate-400">{hint}</span>
       <textarea
         value={scripts[key]}
         onChange={(e) => onChange({ ...scripts, [key]: e.target.value })}
@@ -735,10 +736,44 @@ function ScriptSection({
         🧩 {t('postman_script')}
         {has && <span className="font-normal text-slate-400">· {t('postman_script_on')}</span>}
       </summary>
-      <p className="text-slate-500">{t('postman_script_hint')}</p>
-      {box('pre', t('postman_script_pre'), "vars.today = new Date().toISOString();\nreq.headers['X-Trace'] = crypto.randomUUID();")}
-      {box('post', t('postman_script_post'), "if (!res.ok) stop('Login alınmadı');\nvars.token = res.json.accessToken;\nlog('token', vars.token);")}
+      <ScriptHelp />
+      {box('pre', t('postman_script_pre'), t('postman_script_pre_hint'), "vars.today = new Date().toISOString();\nreq.headers['X-Trace'] = crypto.randomUUID();")}
+      {box('post', t('postman_script_post'), t('postman_script_post_hint'), "if (!res.ok) stop('Login alınmadı');\nvars.token = res.json.accessToken;\nlog('token', vars.token);")}
     </details>
+  );
+}
+
+/** R13: what a script can use — name + what it is + example. */
+const SCRIPT_API: [string, string][] = [
+  ['vars', 'postman_script_api_vars'],
+  ['{{ad}}', 'postman_script_api_sub'],
+  ['req', 'postman_script_api_req'],
+  ['res', 'postman_script_api_res'],
+  ['log(...)', 'postman_script_api_log'],
+  ["stop('…')", 'postman_script_api_stop'],
+  ['await', 'postman_script_api_await'],
+];
+
+/** Collapsible reference of the script API, above the two script boxes. */
+function ScriptHelp() {
+  return (
+    <div className="space-y-1 text-slate-500">
+      <p>{t('postman_script_intro')}</p>
+      <details className="group/help">
+        <summary className="flex cursor-pointer select-none list-none items-center gap-1 text-blue-700 hover:underline dark:text-blue-400 [&::-webkit-details-marker]:hidden">
+          <span className="inline-block w-3 text-[10px] transition-transform group-open/help:rotate-90">▸</span>
+          {t('postman_script_api')}
+        </summary>
+        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded bg-slate-50 p-2">
+          {SCRIPT_API.map(([name, key]) => (
+            <div key={name} className="contents">
+              <dt className="font-mono font-semibold text-slate-700">{name}</dt>
+              <dd>{t(key)}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+    </div>
   );
 }
 

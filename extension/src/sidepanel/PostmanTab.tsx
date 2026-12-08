@@ -60,6 +60,8 @@ export function PostmanTab({
   onToast: (text: string, kind?: ToastKind) => void;
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
+  /** Run panels closed with ✕: group id → the run (its `at`) that was closed. A new ▶ run shows it again. */
+  const [closedRuns, setClosedRuns] = useState<Record<string, number>>({});
   // Wide separate window → DevTools-like split view, same as the "Qeyd" tab (D6):
   // a clicked API opens on the right instead of under its row.
   const { split, leftWidth, startResize } = useSplitLayout();
@@ -408,7 +410,13 @@ export function PostmanTab({
           {/* the body: height follows the content; drag the bottom edge to make it taller /
               shorter (kept per group), double-click → auto again */}
           <ResizableBox defaultMax={null} storageKey={`apilens.groupHeight.${g.id}`}>
-            {(run || g.vars) && <RunPanel group={g} run={run} />}
+            {(run || g.vars) && closedRuns[g.id] !== (run?.at ?? 0) && (
+              <RunPanel
+                group={g}
+                run={run}
+                onClose={() => setClosedRuns((prev) => ({ ...prev, [g.id]: run?.at ?? 0 }))}
+              />
+            )}
             {isModule && children.length > 0 && (
               <div className="border-l-2 border-slate-200 pl-3">{children.map(renderGroup)}</div>
             )}
@@ -955,11 +963,22 @@ const STEP_ICON: Record<PostmanRunStep['state'], string> = {
 };
 
 /** R13: steps of the group's last ▶ run + the group's variables. */
-function RunPanel({ group, run }: { group: PostmanGroup; run?: PostmanRun }) {
+function RunPanel({ group, run, onClose }: { group: PostmanGroup; run?: PostmanRun; onClose: () => void }) {
   const vars: PostmanVars = group.vars ?? {};
   const done = run && !run.running;
   return (
     <div className="mx-3 my-1.5 space-y-1.5 rounded border border-slate-200 p-2 text-xs">
+      {/* ✕ hides the whole panel (result + vars) once the run is over; the vars are kept */}
+      {!run?.running && (
+        <button
+          title={t('detail_close')}
+          aria-label={t('detail_close')}
+          onClick={onClose}
+          className="float-right -mr-1 -mt-1 flex h-5 w-5 items-center justify-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+        >
+          ✕
+        </button>
+      )}
       {run && (
         <>
           <p className="font-semibold text-slate-600">

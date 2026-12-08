@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.9.1] — 2026-12-08
+### Added
+- F-011 Postman ▶: qrupun işləmə nəticəsi paneli (addımlar + vars) iş bitəndən sonra ✕ ilə bağlanır; vars silinmir, yeni ▶ işə salınanda panel yenidən görünür.
+
 ## [2.9.0] — 2026-12-08
 ### Added
 - F-011 Postman: geniş ayrıca pəncərədə (tam ekran, ≥900px) "Qeyd" tabındakı kimi split görünüş — siyahı solda, klik olunan API-nin redaktə forması sağ paneldə açılır (modul / qrup içindəki API-lər daxil). Ara xətt sürüşdürülə bilər, ✕ bağlayır. Yan paneldə əvvəlki kimi sətrin altında açılır.

@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.9.0] — 2026-12-08
+### Added
+- F-011 Postman: geniş ayrıca pəncərədə (tam ekran, ≥900px) "Qeyd" tabındakı kimi split görünüş — siyahı solda, klik olunan API-nin redaktə forması sağ paneldə açılır (modul / qrup içindəki API-lər daxil). Ara xətt sürüşdürülə bilər, ✕ bağlayır. Yan paneldə əvvəlki kimi sətrin altında açılır.
+
 ## [2.8.1] — 2026-12-08
 ### Fixed
 - Postman case-ləri: çox case olanda (məs. 47) daşmalar aradan qaldırıldı — dialoqda case siyahısı sabit hündürlüklü scroll qutusundadır, 6-dan çox case olanda axtarış var; API-dəki case seçimi eni keçmir, dəyərlər ayrıca sətirdə qısaldılır.

@@ -256,3 +256,6 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 
 ## Açıq suallar
 - ❓ Yoxdur (Enable / Disable adları istəsəniz dəyişə bilər)
+
+### Geniş pəncərə — split görünüş (2.9.0)
+Panel ayrıca pəncərədə və en ≥ 900px olanda (D6, "Qeyd" / "Saxlanılanlar" tabları ilə eyni `useSplitLayout`): siyahı (modullar, qruplar, qrupsuz API-lər) solda qalır, API-yə klik onun formasını **sağ paneldə** açır; sətir mavi ilə seçili görünür. Ara xətt sürüşdürülür (en yadda qalır), ✕ və ya eyni sətrə ikinci klik bağlayır. Dar pəncərədə / yan paneldə forma əvvəlki kimi sətrin altında açılır.

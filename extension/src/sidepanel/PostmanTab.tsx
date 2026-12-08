@@ -20,6 +20,7 @@ import type {
 import { activeTabId } from './activeTab';
 import { JsonTree } from './JsonTree';
 import { ResizableBox } from './ResizableBox';
+import { useSplitLayout } from './useSplitLayout';
 import { PostmanGroupDialog } from './PostmanGroupDialog';
 import { GroupTokenDialog } from './GroupTokenDialog';
 import { ScriptDialog, type Scripts } from './ScriptDialog';
@@ -59,6 +60,11 @@ export function PostmanTab({
   onToast: (text: string, kind?: ToastKind) => void;
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
+  // Wide separate window → DevTools-like split view, same as the "Qeyd" tab (D6):
+  // a clicked API opens on the right instead of under its row.
+  const { split, leftWidth, startResize } = useSplitLayout();
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const activeRow = split ? rows.find((r) => r.id === activeId) : undefined;
   /** Opened groups / modules — all start closed (2.6.3). */
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const openGroup = (id: string) => setOpenGroups((prev) => new Set(prev).add(id));
@@ -83,6 +89,8 @@ export function PostmanTab({
     const g = groups.find((x) => x.id === groupId);
     return g?.token?.value ?? groups.find((x) => x.id === g?.parentId)?.token?.value;
   };
+  // remount the form when the token it shows changes (global 🔑, group token, group move)
+  const tokenKeyOf = (row: PostmanRow) => `${token?.at ?? 0}|${row.groupId ?? ''}|${groupTokenOf(row.groupId) ?? ''}`;
   const ungrouped = rows.filter((r) => r.groupId === undefined || !groups.some((g) => g.id === r.groupId));
   const itemRow = (row: PostmanRow, index?: number) => (
     <PostmanItemRow
@@ -109,11 +117,11 @@ export function PostmanTab({
         const beforeId = half(e) === 'before' ? row.id : (list[i + 1]?.id ?? null);
         if (itemId !== row.id) void send({ type: 'POSTMAN_ITEM_GROUP', id: itemId, groupId: row.groupId, beforeId });
       }}
-      open={open.has(row.id)}
-      onToggle={() => toggle(setOpen, row.id)}
+      open={split ? row.id === activeId : open.has(row.id)}
+      inline={!split}
+      onToggle={() => (split ? setActiveId(row.id === activeId ? null : row.id) : toggle(setOpen, row.id))}
       enabled={enabled}
-      // remount the form when the token it shows changes (global 🔑, group token, group move)
-      tokenKey={`${token?.at ?? 0}|${row.groupId ?? ''}|${groupTokenOf(row.groupId) ?? ''}`}
+      tokenKey={tokenKeyOf(row)}
       onDragEnd={() => setDrop(null)}
     />
   );
@@ -481,7 +489,11 @@ export function PostmanTab({
       {token && <TokenInfo token={token} />}
       <PostmanHelp />
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="flex min-h-0 flex-1">
+      <div
+        className="min-w-0 overflow-y-auto"
+        style={activeRow ? { width: leftWidth, flexShrink: 0 } : { flex: 1 }}
+      >
         {rows.length === 0 && groups.length === 0 ? (
           <p className="px-3 py-6 text-center text-xs text-slate-400">{t('postman_empty')}</p>
         ) : (
@@ -520,6 +532,39 @@ export function PostmanTab({
           </>
         )}
       </div>
+      {activeRow && (
+        <>
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            onPointerDown={startResize}
+            className="w-1 shrink-0 cursor-col-resize bg-slate-200 hover:bg-blue-400"
+          />
+          <section className="flex min-w-0 flex-1 flex-col">
+            <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-3 py-1.5">
+              <span className="min-w-0 flex-1 truncate text-xs">
+                <span className="font-semibold">{activeRow.method}</span>
+                <span className="ml-2 font-mono text-slate-600">{activeRow.name}</span>
+                {groups.find((g) => g.id === activeRow.groupId) && (
+                  <span className="ml-2 text-slate-400">· {groups.find((g) => g.id === activeRow.groupId)?.name}</span>
+                )}
+              </span>
+              <button
+                title={t('detail_close')}
+                aria-label={t('detail_close')}
+                onClick={() => setActiveId(null)}
+                className="flex h-6 w-6 items-center justify-center rounded text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto pt-3">
+              <PostmanEditor key={`${activeRow.id}|${tokenKeyOf(activeRow)}`} id={activeRow.id} enabled={enabled} />
+            </div>
+          </section>
+        </>
+      )}
+      </div>
 
       {dialog && (
         <PostmanGroupDialog
@@ -542,6 +587,8 @@ export function PostmanTab({
 function PostmanItemRow(props: {
   row: PostmanRow;
   open: boolean;
+  /** false in the split view: the form is shown in the right pane, not under the row. */
+  inline: boolean;
   onToggle: () => void;
   enabled: boolean;
   /** Changes when the token of this item changes — remounts the form to show it. */
@@ -561,7 +608,7 @@ function PostmanItemRow(props: {
       onDrop={props.onItemDrop}
       className={`${
         props.drop === 'before' ? '!border-t-2 !border-t-blue-500' : props.drop === 'after' ? '!border-b-2 !border-b-blue-500' : ''
-      } ${open ? 'bg-slate-50/60' : ''}`}
+      } ${open ? (props.inline ? 'bg-slate-50/60' : 'bg-blue-50 dark:bg-blue-500/15') : ''}`}
     >
       <div
         draggable
@@ -581,7 +628,7 @@ function PostmanItemRow(props: {
         >
           ⠿
         </span>
-        <span className="text-slate-400">{open ? '▾' : '▸'}</span>
+        <span className="text-slate-400">{props.inline ? (open ? '▾' : '▸') : '›'}</span>
         {props.index !== undefined && (
           <span className="w-5 shrink-0 text-right text-xs text-slate-400">{props.index + 1}.</span>
         )}
@@ -613,7 +660,7 @@ function PostmanItemRow(props: {
           🗑
         </button>
       </div>
-      {open && <PostmanEditor key={props.tokenKey} id={row.id} enabled={props.enabled} />}
+      {open && props.inline && <PostmanEditor key={props.tokenKey} id={row.id} enabled={props.enabled} />}
     </li>
   );
 }

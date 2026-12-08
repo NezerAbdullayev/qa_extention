@@ -721,6 +721,13 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
   /** Open case popup: 'main' = the first list, otherwise an extra group's id. */
   const [caseOpen, setCaseOpen] = useState<string | null>(null);
   const [name, setName] = useState('');
+  /** Request tab: Body | Headers | Case-lər | Skript — the last one used opens next time too. */
+  const [tab, setTab] = useState<EditorTab>(() => readEditorTab());
+  const chooseTab = (next: EditorTab) => {
+    setTab(next);
+    localStorage.setItem(EDITOR_TAB_KEY, next);
+  };
+  const scriptTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     send<PostmanItem | null>({ type: 'POSTMAN_GET', id }).then((item) => {
@@ -735,6 +742,7 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
     });
     return () => {
       clearTimeout(saveTimer.current);
+      clearTimeout(scriptTimer.current);
     };
   }, [id]);
 
@@ -768,14 +776,22 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
   };
   const openSet = sets.find((s) => s.id === caseOpen);
   const saveScripts = (next: Scripts) => {
+    clearTimeout(scriptTimer.current);
     setScripts(next);
     void send({ type: 'POSTMAN_SCRIPTS', id, ...next });
+  };
+  /** Typing in the Skript tab: saved 300 ms after the last key, like the form. */
+  const typeScripts = (next: Scripts) => {
+    setScripts(next);
+    clearTimeout(scriptTimer.current);
+    scriptTimer.current = setTimeout(() => void send({ type: 'POSTMAN_SCRIPTS', id, ...next }), 300);
   };
   const setHeader = (i: number, pair: [string, string]) =>
     update({ ...req, headers: req.headers.map((h, j) => (j === i ? pair : h)) });
 
   const onSend = async () => {
     clearTimeout(saveTimer.current);
+    clearTimeout(scriptTimer.current);
     setSending(true);
     try {
       await send({ type: 'POSTMAN_UPDATE', id, request: req });
@@ -804,8 +820,25 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
   const input =
     'rounded border border-slate-300 bg-transparent px-2 py-1 font-mono text-xs focus:border-blue-500 focus:outline-none';
 
+  /** Case lists that have cases — their pickers sit under the URL (always visible). */
+  const pickers = [
+    ...(cases.length ? [{ key: 'main', label: t('postman_case'), cases, caseId, pick: (c: string | null) => saveCases(cases, c) }] : []),
+    ...sets
+      .filter((x) => x.cases.length > 0)
+      .map((x) => ({
+        key: x.id,
+        label: x.name,
+        cases: x.cases,
+        caseId: x.caseId ?? null,
+        pick: (c: string | null) => patchSet(x.id, { caseId: c ?? undefined }),
+      })),
+  ];
+  const caseLists = (cases.length ? 1 : 0) + sets.length;
+  const hasScript = scripts.pre.trim() !== '' || scripts.post.trim() !== '';
+
   return (
     <div className="mx-3 mb-3 space-y-2 rounded border border-slate-200 p-2.5 text-xs">
+      {/* 1. request line — method · URL · Send · ↺ (always on top) */}
       <div className="flex gap-1.5">
         <select
           value={req.method}
@@ -824,89 +857,139 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
           className={`${input} min-w-0 flex-1`}
           spellCheck={false}
         />
+        <button
+          onClick={onSend}
+          disabled={sending || !enabled}
+          title={enabled ? undefined : t('postman_send_disabled')}
+          className="shrink-0 rounded border border-[oklch(0.18_0.08_263.35)] bg-[oklch(0.27_0.11_263.35)] px-3 py-1 font-medium text-white hover:bg-[oklch(0.4_0.17_263.22)] disabled:opacity-40"
+        >
+          {sending ? t('postman_sending') : t('postman_send')}
+        </button>
+        <button
+          onClick={onReset}
+          title={t('postman_reset')}
+          aria-label={t('postman_reset')}
+          className="shrink-0 rounded px-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+        >
+          ↺
+        </button>
+      </div>
+      {!enabled && <p className="text-slate-400">{t('postman_send_disabled')}</p>}
+
+      {/* 2. picked cases — small dropdowns, always visible (they change what is sent) */}
+      {pickers.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {pickers.map((p) => {
+            const cur = p.cases.find((c) => c.id === p.caseId);
+            return (
+              <label key={p.key} className="flex min-w-0 max-w-full items-center gap-1">
+                <span className="max-w-[10rem] shrink-0 truncate text-slate-500" title={p.label}>
+                  🗂 {p.label}
+                </span>
+                <select
+                  value={p.caseId ?? ''}
+                  onChange={(e) => p.pick(e.target.value || null)}
+                  title={cur ? cur.values.map(([k, v]) => `{{${k}}} = ${v}`).join('\n') : undefined}
+                  className={`w-48 min-w-0 max-w-[400px] truncate rounded border px-1.5 py-0.5 text-xs focus:border-blue-500 focus:outline-none ${
+                    cur ? 'border-blue-300 bg-blue-50 text-blue-800 dark:bg-blue-500/10 dark:text-blue-300' : 'border-slate-300 bg-transparent'
+                  }`}
+                >
+                  <option value="">{t('postman_case_off')}</option>
+                  {p.cases.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 3. tabs — only the chosen part is shown */}
+      <div role="tablist" className="flex gap-0.5 border-b border-slate-200">
+        <EditorTabButton id="body" tab={tab} onChoose={chooseTab} label={t('postman_body')} warn={invalidJson} />
+        <EditorTabButton id="headers" tab={tab} onChoose={chooseTab} label={t('postman_headers')} count={req.headers.length} />
+        <EditorTabButton id="cases" tab={tab} onChoose={chooseTab} label={t('postman_tab_cases')} count={caseLists} />
+        <EditorTabButton id="script" tab={tab} onChoose={chooseTab} label={`🧩 ${t('postman_script')}`} dot={hasScript} />
       </div>
 
-      {/* Headers start closed (click to open); Body below is always open */}
-      <details className="group/headers">
-        <summary className="flex cursor-pointer select-none list-none items-center gap-1 [&::-webkit-details-marker]:hidden">
-          <span className="inline-block w-3 text-[10px] text-slate-400 transition-transform duration-300 group-open/headers:rotate-90">
-            ▸
-          </span>
-          <span className="font-semibold text-slate-600">{t('postman_headers')}</span>
-          <span className="text-slate-400">· {req.headers.length}</span>
-        </summary>
-        <div className="mt-1 space-y-1">
-        {req.headers.map(([name, value], i) => (
-          <div key={i} className="flex gap-1">
-            <input
-              value={name}
-              onChange={(e) => setHeader(i, [e.target.value, value])}
-              className={`${input} w-2/5 min-w-0`}
-              spellCheck={false}
-            />
-            <input
-              value={value}
-              onChange={(e) => setHeader(i, [name, e.target.value])}
-              className={`${input} min-w-0 flex-1`}
-              spellCheck={false}
-            />
-            <button
-              title={t('postman_remove_header')}
-              aria-label={t('postman_remove_header')}
-              onClick={() => update({ ...req, headers: req.headers.filter((_, j) => j !== i) })}
-              className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-800"
-            >
-              ✕
-            </button>
-          </div>
-        ))}
-        <button
-          onClick={() => update({ ...req, headers: [...req.headers, ['', '']] })}
-          className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-100"
-        >
-          + {t('postman_add_header')}
-        </button>
-        </div>
-      </details>
-
-      <section className="space-y-1">
-        <h3 className="font-semibold text-slate-600">{t('postman_body')}</h3>
-        <textarea
-          value={req.body}
-          onChange={(e) => update({ ...req, body: e.target.value })}
-          rows={6}
-          spellCheck={false}
-          className={`${input} block w-full resize-y`}
-        />
-        {invalidJson && (
-          <p className="text-amber-700 dark:text-amber-400">{t('postman_invalid_json')}</p>
-        )}
-      </section>
-
-      <div className="space-y-1.5">
-        {/* the first list only when it has cases (old data / 47 cases); new lists = ＋ Case qrupu */}
-        {cases.length > 0 && (
-        <CaseRow
-          label={t('postman_case')}
-          cases={cases}
-          caseId={caseId}
-          onSelect={(c) => saveCases(cases, c)}
-          onOpen={() => setCaseOpen('main')}
-          onDelete={(cid) => saveCases(cases.filter((c) => c.id !== cid), null)}
-        />
-        )}
-        {/* R17: extra case groups — one dropdown each; their values are added together */}
-        {sets.map((s) => (
-          <CaseRow
-            key={s.id}
-            label={s.name}
-            cases={s.cases}
-            caseId={s.caseId ?? null}
-            onSelect={(c) => patchSet(s.id, { caseId: c ?? undefined })}
-            onOpen={() => setCaseOpen(s.id)}
-            onDelete={(cid) => patchSet(s.id, { cases: s.cases.filter((c) => c.id !== cid), caseId: undefined })}
+      {tab === 'body' && (
+        <section className="space-y-1">
+          <textarea
+            value={req.body}
+            onChange={(e) => update({ ...req, body: e.target.value })}
+            rows={8}
+            spellCheck={false}
+            placeholder={t('postman_body_empty')}
+            className={`${input} block w-full resize-y`}
           />
-        ))}
+          {invalidJson && <p className="text-amber-700 dark:text-amber-400">{t('postman_invalid_json')}</p>}
+        </section>
+      )}
+
+      {tab === 'headers' && (
+        <section className="space-y-1">
+          {req.headers.map(([hName, value], i) => (
+            <div key={i} className="flex gap-1">
+              <input
+                value={hName}
+                onChange={(e) => setHeader(i, [e.target.value, value])}
+                className={`${input} w-2/5 min-w-0`}
+                spellCheck={false}
+              />
+              <input
+                value={value}
+                onChange={(e) => setHeader(i, [hName, e.target.value])}
+                className={`${input} min-w-0 flex-1`}
+                spellCheck={false}
+              />
+              <button
+                title={t('postman_remove_header')}
+                aria-label={t('postman_remove_header')}
+                onClick={() => update({ ...req, headers: req.headers.filter((_, j) => j !== i) })}
+                className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-800"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+          <button
+            onClick={() => update({ ...req, headers: [...req.headers, ['', '']] })}
+            className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-100"
+          >
+            + {t('postman_add_header')}
+          </button>
+        </section>
+      )}
+
+      {tab === 'cases' && (
+        <section className="space-y-1.5">
+          {caseLists === 0 && <p className="text-slate-400">{t('postman_cases_empty')}</p>}
+          {/* the first list only when it has cases (old data); new lists = ＋ Case qrupu */}
+          {cases.length > 0 && (
+            <CaseRow
+              label={t('postman_case')}
+              cases={cases}
+              caseId={caseId}
+              onSelect={(c) => saveCases(cases, c)}
+              onOpen={() => setCaseOpen('main')}
+              onDelete={(cid) => saveCases(cases.filter((c) => c.id !== cid), null)}
+            />
+          )}
+          {/* R17: extra case groups — one dropdown each; their values are added together */}
+          {sets.map((x) => (
+            <CaseRow
+              key={x.id}
+              label={x.name}
+              cases={x.cases}
+              caseId={x.caseId ?? null}
+              onSelect={(c) => patchSet(x.id, { caseId: c ?? undefined })}
+              onOpen={() => setCaseOpen(x.id)}
+              onDelete={(cid) => patchSet(x.id, { cases: x.cases.filter((c) => c.id !== cid), caseId: undefined })}
+            />
+          ))}
           <button
             type="button"
             onClick={addSet}
@@ -915,7 +998,13 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
           >
             ＋ {t('postman_case_set_new')}
           </button>
-      </div>
+        </section>
+      )}
+
+      {tab === 'script' && (
+        <ScriptTab scripts={scripts} onChange={typeScripts} onExpand={() => setScriptOpen(true)} />
+      )}
+
       {caseOpen === 'main' && (
         <CaseDialog
           name={name}
@@ -939,32 +1028,112 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
               name: setName ?? openSet.name,
             })
           }
-          onDeleteSet={() => saveSets(sets.filter((s) => s.id !== openSet.id))}
+          onDeleteSet={() => saveSets(sets.filter((x) => x.id !== openSet.id))}
           onClose={() => setCaseOpen(null)}
         />
       )}
-      <ScriptButton scripts={scripts} onOpen={() => setScriptOpen(true)} />
       {scriptOpen && (
         <ScriptDialog name={name} scripts={scripts} onSave={saveScripts} onClose={() => setScriptOpen(false)} />
       )}
 
-      <div className="flex items-center gap-2">
-        <button
-          onClick={onSend}
-          disabled={sending || !enabled}
-          title={enabled ? undefined : t('postman_send_disabled')}
-          className="rounded border border-[oklch(0.18_0.08_263.35)] bg-[oklch(0.27_0.11_263.35)] px-3 py-1 font-medium text-white hover:bg-[oklch(0.4_0.17_263.22)] disabled:opacity-40"
-        >
-          {sending ? t('postman_sending') : t('postman_send')}
-        </button>
-        <button onClick={onReset} className="rounded px-2 py-1 text-slate-600 hover:bg-slate-100">
-          ↺ {t('postman_reset')}
-        </button>
-        {!enabled && <span className="text-slate-400">{t('postman_send_disabled')}</span>}
-      </div>
-
+      {/* 4. response */}
       {last && <PostmanResult res={last} />}
     </div>
+  );
+}
+
+type EditorTab = 'body' | 'headers' | 'cases' | 'script';
+const EDITOR_TAB_KEY = 'apilens.postmanTab';
+function readEditorTab(): EditorTab {
+  const v = localStorage.getItem(EDITOR_TAB_KEY);
+  return v === 'headers' || v === 'cases' || v === 'script' ? v : 'body';
+}
+
+/** One tab of the request / response: label + count, a green dot (has a script) or ⚠. */
+function EditorTabButton<T extends string>(props: {
+  id: T;
+  tab: T;
+  onChoose: (id: T) => void;
+  label: string;
+  count?: number;
+  dot?: boolean;
+  warn?: boolean;
+  danger?: boolean;
+}) {
+  const active = props.id === props.tab;
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={() => props.onChoose(props.id)}
+      className={`-mb-px flex items-center gap-1 border-b-2 px-2.5 py-1 ${
+        active
+          ? 'border-blue-600 font-semibold text-blue-700 dark:text-blue-400'
+          : 'border-transparent text-slate-500 hover:text-slate-800'
+      } ${props.danger ? '!text-red-600 dark:!text-red-400' : ''}`}
+    >
+      {props.label}
+      {props.count !== undefined && props.count > 0 && (
+        <span className="rounded-full bg-slate-200 px-1.5 text-[10px] text-slate-600">{props.count}</span>
+      )}
+      {props.dot && <span className="h-1.5 w-1.5 rounded-full bg-green-500" />}
+      {props.warn && <span className="text-amber-600">⚠</span>}
+    </button>
+  );
+}
+
+/** Skript tab: "Sorğudan əvvəl | Cavabdan sonra" editor in place; ⤢ opens the big popup. */
+function ScriptTab(props: { scripts: Scripts; onChange: (next: Scripts) => void; onExpand: () => void }) {
+  const [part, setPart] = useState<'pre' | 'post'>(() =>
+    props.scripts.post.trim() && !props.scripts.pre.trim() ? 'post' : 'pre',
+  );
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== 'Tab' || e.shiftKey) return; // Tab → two spaces
+    e.preventDefault();
+    const el = e.currentTarget;
+    const { selectionStart: a, selectionEnd: b, value } = el;
+    props.onChange({ ...props.scripts, [part]: `${value.slice(0, a)}  ${value.slice(b)}` });
+    requestAnimationFrame(() => el.setSelectionRange(a + 2, a + 2));
+  };
+  const partButton = (key: 'pre' | 'post', label: string) => (
+    <button
+      type="button"
+      onClick={() => setPart(key)}
+      className={`flex items-center gap-1 rounded px-2 py-0.5 ${
+        part === key ? 'bg-slate-200 font-medium text-slate-800' : 'text-slate-500 hover:bg-slate-100'
+      }`}
+    >
+      {label}
+      {props.scripts[key].trim() !== '' && <span className="h-1.5 w-1.5 rounded-full bg-green-500" />}
+    </button>
+  );
+  return (
+    <section className="space-y-1">
+      <div className="flex items-center gap-1">
+        {partButton('pre', t('postman_script_pre'))}
+        {partButton('post', t('postman_script_post'))}
+        <span className="flex-1" />
+        <button
+          type="button"
+          onClick={props.onExpand}
+          title={t('postman_script_open')}
+          className="rounded px-2 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+        >
+          ⤢ {t('postman_script_expand')}
+        </button>
+      </div>
+      <textarea
+        value={props.scripts[part]}
+        onChange={(e) => props.onChange({ ...props.scripts, [part]: e.target.value })}
+        onKeyDown={onKeyDown}
+        rows={8}
+        spellCheck={false}
+        placeholder={part === 'pre' ? 'req.url += "?x=1";' : 'vars.id = res.json.id;'}
+        className="block w-full resize-y rounded border border-slate-300 bg-transparent px-2 py-1 font-mono text-xs focus:border-blue-500 focus:outline-none"
+      />
+      <p className="text-slate-400">{part === 'pre' ? t('postman_script_pre_hint') : t('postman_script_post_hint')}</p>
+    </section>
   );
 }
 
@@ -1054,29 +1223,6 @@ function CaseRow(props: {
           {current.values.map(([k, v]) => `${k}=${v}`).join(' · ')}
         </p>
       )}
-    </div>
-  );
-}
-
-/** R13: "🧩 Skript" row in the form — opens the popup; shows which of the two scripts exist. */
-function ScriptButton({ scripts, onOpen }: { scripts: Scripts; onOpen: () => void }) {
-  const mark = (has: boolean, label: string) => (
-    <span className={has ? 'text-green-700 dark:text-green-400' : 'text-slate-400'}>
-      {has ? '✓' : '–'} {label}
-    </span>
-  );
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <button
-        type="button"
-        onClick={onOpen}
-        title={t('postman_script_open')}
-        className="rounded border border-slate-300 px-2 py-1 font-semibold text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
-      >
-        🧩 {t('postman_script')}
-      </button>
-      {mark(scripts.pre.trim() !== '', t('postman_script_pre'))}
-      {mark(scripts.post.trim() !== '', t('postman_script_post'))}
     </div>
   );
 }
@@ -1174,35 +1320,6 @@ function RunPanel({ group, run, onClose }: { group: PostmanGroup; run?: PostmanR
   );
 }
 
-/** R13: what the scripts printed / where they failed, under the response. */
-function ScriptOutput({ res }: { res: PostmanResponse }) {
-  const err = res.scriptError;
-  return (
-    <>
-      {err && (
-        <div className="rounded border border-red-200 bg-red-50 p-2 text-red-700">
-          <p className="font-semibold">
-            {err.stop
-              ? t('postman_script_stopped')
-              : err.phase === 'pre'
-                ? t('postman_script_err_pre')
-                : t('postman_script_err_post')}
-          </p>
-          <pre className="whitespace-pre-wrap break-all font-mono">{err.message}</pre>
-        </div>
-      )}
-      {res.logs && res.logs.length > 0 && (
-        <div className="rounded border border-slate-200 p-1.5">
-          <p className="font-semibold text-slate-600">{t('postman_script_logs')}</p>
-          <pre className="max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono text-slate-700">
-            {res.logs.join('\n')}
-          </pre>
-        </div>
-      )}
-    </>
-  );
-}
-
 function isJson(text: string): boolean {
   try {
     JSON.parse(text);
@@ -1213,45 +1330,95 @@ function isJson(text: string): boolean {
 }
 
 function PostmanResult({ res }: { res: PostmanResponse }) {
+  const [tab, setTab] = useState<'body' | 'headers' | 'log'>('body');
+  const err = res.scriptError;
+  const logs = res.logs ?? [];
+  const errorBox = err && (
+    <div className="rounded border border-red-200 bg-red-50 p-2 text-red-700">
+      <p className="font-semibold">
+        {err.stop ? t('postman_script_stopped') : err.phase === 'pre' ? t('postman_script_err_pre') : t('postman_script_err_post')}
+      </p>
+      <pre className="whitespace-pre-wrap break-all font-mono">{err.message}</pre>
+    </div>
+  );
+  const logBox =
+    logs.length > 0 ? (
+      <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-all rounded border border-slate-200 p-1.5 font-mono text-slate-700">
+        {logs.join('\n')}
+      </pre>
+    ) : (
+      <p className="text-slate-400">{t('postman_res_log_empty')}</p>
+    );
   if (res.error !== undefined) {
     return (
-      <div className="space-y-1">
+      <div className="space-y-1 border-t border-slate-200 pt-2">
         <div className="rounded border border-red-200 bg-red-50 p-2 text-red-700">
           <p className="font-semibold">{t('postman_error')}</p>
           <p className="break-all font-mono">{res.error}</p>
           <p className="mt-1 text-red-600/80">{t('postman_error_hint')}</p>
         </div>
-        <ScriptOutput res={res} />
+        {errorBox}
+        {logs.length > 0 && logBox}
       </div>
     );
   }
   // R13: the pre script failed / stopped — nothing was sent
-  if (res.status === undefined) return <div className="space-y-1"><ScriptOutput res={res} /></div>;
+  if (res.status === undefined)
+    return (
+      <div className="space-y-1 border-t border-slate-200 pt-2">
+        {errorBox}
+        {logs.length > 0 && logBox}
+      </div>
+    );
   const body = res.body ?? '';
   const isError = (res.status ?? 0) >= 400;
+  const headers = Object.entries(res.headers ?? {});
   return (
-    <div className="space-y-1">
-      <p>
-        <span className={`font-semibold ${isError ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'}`}>
-          {res.status} {res.statusText}
+    <div className="space-y-1.5 border-t border-slate-200 pt-2">
+      <p className="flex min-w-0 items-baseline gap-2">
+        <span className={`shrink-0 font-semibold ${isError ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'}`}>
+          {isError ? '✗' : '✓'} {res.status} {res.statusText}
         </span>
-        <span className="text-slate-500"> · {res.ms} ms</span>
-      </p>
-      {res.sentUrl && (
-        <p className="truncate font-mono text-slate-400" title={res.sentUrl}>
-          → {res.sentUrl}
-        </p>
-      )}
-      <ScriptOutput res={res} />
-      <ResizableBox className="rounded border border-slate-200 bg-slate-50 p-2.5 font-mono text-xs">
-        {body === '' ? (
-          <span className="text-slate-400">—</span>
-        ) : isJson(body) ? (
-          <JsonTree value={JSON.parse(body)} />
-        ) : (
-          <pre className="whitespace-pre-wrap break-all">{body}</pre>
+        <span className="shrink-0 text-slate-500">{res.ms} ms</span>
+        {res.sentUrl && (
+          <span className="min-w-0 truncate font-mono text-slate-400" title={res.sentUrl}>
+            → {res.sentUrl}
+          </span>
         )}
-      </ResizableBox>
+      </p>
+      {errorBox}
+      <div role="tablist" className="flex gap-0.5 border-b border-slate-200">
+        <EditorTabButton id="body" tab={tab} onChoose={setTab} label={t('postman_body')} />
+        <EditorTabButton id="headers" tab={tab} onChoose={setTab} label={t('postman_headers')} count={headers.length} />
+        <EditorTabButton id="log" tab={tab} onChoose={setTab} label={t('postman_res_log')} count={logs.length} danger={!!err} />
+      </div>
+      {tab === 'body' && (
+        <ResizableBox className="rounded border border-slate-200 bg-slate-50 p-2.5 font-mono text-xs">
+          {body === '' ? (
+            <span className="text-slate-400">—</span>
+          ) : isJson(body) ? (
+            <JsonTree value={JSON.parse(body)} />
+          ) : (
+            <pre className="whitespace-pre-wrap break-all">{body}</pre>
+          )}
+        </ResizableBox>
+      )}
+      {tab === 'headers' &&
+        (headers.length === 0 ? (
+          <p className="text-slate-400">—</p>
+        ) : (
+          <table className="w-full table-fixed font-mono">
+            <tbody>
+              {headers.map(([k, v]) => (
+                <tr key={k} className="border-b border-slate-100 align-top">
+                  <td className="w-2/5 truncate py-0.5 pr-2 text-slate-500" title={k}>{k}</td>
+                  <td className="break-all py-0.5">{v}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ))}
+      {tab === 'log' && logBox}
     </div>
   );
 }

@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.11.0] — 2026-12-09
+### Changed
+- F-011 Postman: API forması **tab-lar** şəklində — yuxarıda həmişə method · URL · **Send** · ↺; altında seçilmiş case-lərin kiçik dropdown-ları (seçilən mavi); sonra tab-lar **Body | Headers N | Case-lər N | 🧩 Skript ●** (yalnız seçilən tab-ın içi görünür, son seçilən tab yadda qalır; JSON səhvdirsə Body-də ⚠). Skript tab-da yerində redaktə olunur (Sorğudan əvvəl / Cavabdan sonra, ⤢ Böyüt — böyük popup). Cavab: `✓ 200 · ms → URL` sətri və tab-lar **Body | Headers N | Log N** (skript xətası olanda Log qırmızı, xəta qutusu yuxarıda).
+
 ## [2.10.4] — 2026-12-08
 ### Changed
 - F-011 Postman ▶: bütün addımları ✓ olan iş bitəndən 2 saniyə sonra nəticə paneli (addımlar + vars) özü bağlanır; səhvlə və ya ■ ilə dayanan iş açıq qalır (✕ ilə bağlanır).

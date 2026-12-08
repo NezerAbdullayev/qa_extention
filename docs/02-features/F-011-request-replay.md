@@ -267,3 +267,10 @@ Bir API-nin bir neçə dəyəri müxtəlif variantlarla dəyişirsə (məs. `app
 - Göndərəndə (Send və ▶) bütün qruplardan seçilən case-lərin dəyərləri birləşdirilir (`shared/cases.ts` → `caseData`): ilk siyahı, sonra qruplar sırası ilə; eyni açar olsa sonrakı qrupun dəyəri götürülür. Skriptdə hamısı `data`-dadır.
 - Sətirdəki mavi nişan və ▶ addım adı seçilənlərin adlarını `Qeydiyyat · Bakı` kimi göstərir.
 - Export / import `caseSets`-i daşıyır; səhv qrup atılır, fayl yox. Köhnə məlumat / fayllar (yalnız `cases`) dəyişmədən işləyir.
+
+### Forma tab-lar şəklində (2.11.0)
+API forması çox hissəli olduğu üçün (URL, header, body, case, skript) Postman kimi bölünür:
+1. **Sorğu sətri** (həmişə yuxarıda): method · URL · Send · ↺ (orijinala qaytar).
+2. **Seçilmiş case-lər:** case-i olan hər siyahının kiçik dropdown-u — göndərilən dəyəri dəyişdiyi üçün tab-da gizlədilmir; seçilən mavi görünür, üzərinə gələndə `{{açar}} = dəyər`.
+3. **Tab-lar:** Body (default; JSON səhvdirsə ⚠) · Headers N · Case-lər N (case siyahılarının redaktəsi, 🗑, ⚙, ＋ Case qrupu) · 🧩 Skript ● (skript varsa yaşıl nöqtə; yerində redaktor: Sorğudan əvvəl / Cavabdan sonra, Tab → 2 boşluq, 300 ms sonra saxlanılır; ⤢ Böyüt — iki tab-lı popup). Son seçilən tab `localStorage`-da (`apilens.postmanTab`) qalır və növbəti API-də də açılır.
+4. **Cavab:** `✓ 200 OK · ms → göndərilən URL`, skript xətası qutusu, sonra tab-lar Body · Headers N · Log N (xəta olanda Log qırmızı).

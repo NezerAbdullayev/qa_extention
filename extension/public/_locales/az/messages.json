@@ -1016,5 +1016,23 @@
   },
   "postman_case_delete_confirm": {
     "message": "Case silinsin?"
+  },
+  "postman_tab_cases": {
+    "message": "Case-lər"
+  },
+  "postman_cases_empty": {
+    "message": "Bu API-nin case-i yoxdur. ＋ Case qrupu ilə yaradın — seçilən case-in dəyərləri {{açar}} yerinə qoyulur."
+  },
+  "postman_script_expand": {
+    "message": "Böyüt"
+  },
+  "postman_res_log": {
+    "message": "Log"
+  },
+  "postman_res_log_empty": {
+    "message": "Skript log(...) yazmayıb."
+  },
+  "postman_body_empty": {
+    "message": "Body boşdur"
   }
 }

@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.6.6] — 2026-12-08
+### Changed
+- F-011 Postman: modulların adı başlıqda **BÖYÜK HƏRFLƏRLƏ** göstərilir (yalnız görünüş — ad olduğu kimi saxlanılır)
+
 ## [2.6.5] — 2026-12-08
 ### Added
 - Extension ikonu: göy fonda ağ böyüdücü şüşə və içində `</>` (16 / 32 / 48 / 128 px) — toolbar-da, `chrome://extensions`-da. `extension/scripts/make-icons.mjs` ilə yaradılır (kitabxanasız)

@@ -279,7 +279,7 @@ export function PostmanTab({
             </span>
           ) : (
             <>
-              <span className={`min-w-0 flex-1 truncate ${isModule ? 'font-bold' : 'font-semibold'}`}>{g.name}</span>
+              <span className={`min-w-0 flex-1 truncate ${isModule ? 'font-bold uppercase tracking-wide' : 'font-semibold'}`}>{g.name}</span>
               {!isModule &&
                 (run?.running ? (
                   <button

@@ -21,6 +21,7 @@ import { JsonTree } from './JsonTree';
 import { ResizableBox } from './ResizableBox';
 import { PostmanGroupDialog } from './PostmanGroupDialog';
 import { GroupTokenDialog } from './GroupTokenDialog';
+import { ScriptDialog, type Scripts } from './ScriptDialog';
 import { download, fileStamp, safeFileName } from './download';
 
 const send = <T,>(msg: PanelMessage) => chrome.runtime.sendMessage(msg) as Promise<T>;
@@ -527,7 +528,9 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** R13: pre / post scripts — saved as you type, like the form. */
   const [scripts, setScripts] = useState({ pre: '', post: '' });
-  const scriptTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** R13: the 🧩 popup (two tabs) is open. */
+  const [scriptOpen, setScriptOpen] = useState(false);
+  const [name, setName] = useState('');
 
   useEffect(() => {
     send<PostmanItem | null>({ type: 'POSTMAN_GET', id }).then((item) => {
@@ -535,10 +538,10 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
       setReq(item.edited);
       setLast(item.last);
       setScripts({ pre: item.preScript ?? '', post: item.postScript ?? '' });
+      setName(item.name);
     });
     return () => {
       clearTimeout(saveTimer.current);
-      clearTimeout(scriptTimer.current);
     };
   }, [id]);
 
@@ -552,17 +555,15 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
       300,
     );
   };
-  const updateScripts = (next: { pre: string; post: string }) => {
+  const saveScripts = (next: Scripts) => {
     setScripts(next);
-    clearTimeout(scriptTimer.current);
-    scriptTimer.current = setTimeout(() => void send({ type: 'POSTMAN_SCRIPTS', id, ...next }), 300);
+    void send({ type: 'POSTMAN_SCRIPTS', id, ...next });
   };
   const setHeader = (i: number, pair: [string, string]) =>
     update({ ...req, headers: req.headers.map((h, j) => (j === i ? pair : h)) });
 
   const onSend = async () => {
     clearTimeout(saveTimer.current);
-    clearTimeout(scriptTimer.current);
     setSending(true);
     try {
       await send({ type: 'POSTMAN_UPDATE', id, request: req });
@@ -661,7 +662,10 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
         )}
       </section>
 
-      <ScriptSection scripts={scripts} onChange={updateScripts} inputClass={input} />
+      <ScriptButton scripts={scripts} onOpen={() => setScriptOpen(true)} />
+      {scriptOpen && (
+        <ScriptDialog name={name} scripts={scripts} onSave={saveScripts} onClose={() => setScriptOpen(false)} />
+      )}
 
       <div className="flex items-center gap-2">
         <button
@@ -683,75 +687,25 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
   );
 }
 
-/** R13: "🧩 Skript" — JavaScript run in the page before the request / after the response. */
-function ScriptSection({
-  scripts,
-  onChange,
-  inputClass,
-}: {
-  scripts: { pre: string; post: string };
-  onChange: (next: { pre: string; post: string }) => void;
-  inputClass: string;
-}) {
-  const has = scripts.pre.trim() !== '' || scripts.post.trim() !== '';
-  const box = (key: 'pre' | 'post', label: string, hint: string, placeholder: string) => (
-    <label className="block space-y-0.5">
-      <span className="font-medium text-slate-600">{label}</span>
-      <span className="block text-slate-400">{hint}</span>
-      <textarea
-        value={scripts[key]}
-        onChange={(e) => onChange({ ...scripts, [key]: e.target.value })}
-        rows={4}
-        spellCheck={false}
-        placeholder={placeholder}
-        className={`${inputClass} block w-full resize-y`}
-      />
-    </label>
+/** R13: "🧩 Skript" row in the form — opens the popup; shows which of the two scripts exist. */
+function ScriptButton({ scripts, onOpen }: { scripts: Scripts; onOpen: () => void }) {
+  const mark = (has: boolean, label: string) => (
+    <span className={has ? 'text-green-700 dark:text-green-400' : 'text-slate-400'}>
+      {has ? '✓' : '–'} {label}
+    </span>
   );
   return (
-    <details open={has} className="group space-y-1">
-      <summary className="flex cursor-pointer select-none list-none items-center gap-1 font-semibold text-slate-600 [&::-webkit-details-marker]:hidden">
-        <span className="inline-block w-3 text-[10px] transition-transform group-open:rotate-90">▸</span>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <button
+        type="button"
+        onClick={onOpen}
+        title={t('postman_script_open')}
+        className="rounded border border-slate-300 px-2 py-1 font-semibold text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+      >
         🧩 {t('postman_script')}
-        {has && <span className="font-normal text-slate-400">· {t('postman_script_on')}</span>}
-      </summary>
-      <ScriptHelp />
-      {box('pre', t('postman_script_pre'), t('postman_script_pre_hint'), "vars.today = new Date().toISOString();\nreq.headers['X-Trace'] = crypto.randomUUID();")}
-      {box('post', t('postman_script_post'), t('postman_script_post_hint'), "if (!res.ok) stop('Login alınmadı');\nvars.token = res.json.accessToken;\nlog('token', vars.token);")}
-    </details>
-  );
-}
-
-/** R13: what a script can use — name + what it is + example. */
-const SCRIPT_API: [string, string][] = [
-  ['vars', 'postman_script_api_vars'],
-  ['{{ad}}', 'postman_script_api_sub'],
-  ['req', 'postman_script_api_req'],
-  ['res', 'postman_script_api_res'],
-  ['log(...)', 'postman_script_api_log'],
-  ["stop('…')", 'postman_script_api_stop'],
-  ['await', 'postman_script_api_await'],
-];
-
-/** Collapsible reference of the script API, above the two script boxes. */
-function ScriptHelp() {
-  return (
-    <div className="space-y-1 text-slate-500">
-      <p>{t('postman_script_intro')}</p>
-      <details className="group/help">
-        <summary className="flex cursor-pointer select-none list-none items-center gap-1 text-blue-700 hover:underline dark:text-blue-400 [&::-webkit-details-marker]:hidden">
-          <span className="inline-block w-3 text-[10px] transition-transform group-open/help:rotate-90">▸</span>
-          {t('postman_script_api')}
-        </summary>
-        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded bg-slate-50 p-2">
-          {SCRIPT_API.map(([name, key]) => (
-            <div key={name} className="contents">
-              <dt className="font-mono font-semibold text-slate-700">{name}</dt>
-              <dd>{t(key)}</dd>
-            </div>
-          ))}
-        </dl>
-      </details>
+      </button>
+      {mark(scripts.pre.trim() !== '', t('postman_script_pre'))}
+      {mark(scripts.post.trim() !== '', t('postman_script_post'))}
     </div>
   );
 }

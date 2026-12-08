@@ -835,5 +835,11 @@
   },
   "postman_script_post_hint": {
     "message": "Cavab gələndən sonra işləyir. Cavabdan dəyər götürüb vars-a yazmaq və ya nəticəni yoxlamaq üçündür."
+  },
+  "postman_script_open": {
+    "message": "Skriptləri aç — Sorğudan əvvəl / Cavabdan sonra"
+  },
+  "postman_script_save_hint": {
+    "message": "Ctrl+S — yadda saxla · Esc — bağla"
   }
 }

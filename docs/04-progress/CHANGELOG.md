@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.37] — 2026-12-08
+### Changed
+- F-011 Postman 🧩 Skript: formadakı iki sahə əvəzinə **popup** — iki tab (Sorğudan əvvəl | Cavabdan sonra, skripti olanda yaşıl nöqtə), böyük redaktor (Tab → 2 boşluq), istifadə siyahısı; Yadda saxla / Ctrl+S, Ləğv et / Esc. Formada 🧩 düyməsi və ✓ / – göstəriciləri
+
 ## [2.5.36] — 2026-12-08
 ### Fixed
 - F-001: panel açılanda qeyd yenə **avtomatik başlayır**. Səbəb: avto-start yalnız "Qeyd" siyahısı boş olanda işləyirdi; panel bağlananda siyahının silinməsi (3 san gözləmədən sonra) service worker yatanda və ya extension reload olanda baş vermirdi → köhnə siyahı IndexedDB-dən qayıdırdı və avto-start-ı bloklayırdı. İndi yalnız istifadəçinin ⏹ Stop basması (panel bağlanana qədər) avto-start-ı saxlayır

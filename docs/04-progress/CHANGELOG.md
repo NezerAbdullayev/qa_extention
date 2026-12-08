@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.6.5] — 2026-12-08
+### Added
+- Extension ikonu: göy fonda ağ böyüdücü şüşə və içində `</>` (16 / 32 / 48 / 128 px) — toolbar-da, `chrome://extensions`-da. `extension/scripts/make-icons.mjs` ilə yaradılır (kitabxanasız)
+
 ## [2.6.4] — 2026-12-08
 ### Changed
 - F-011 Postman: qrup / modul başlığındakı saylar (3, "2 · 5") götürüldü; ▶ yerində qalır, digər düymələr (⬇ 🔑 ＋📁 ＋ ✕) **…** arxasına yığıldı — üzərinə gələndə 0.3 san animasiya ilə açılır, siçan çəkiləndə yığılır

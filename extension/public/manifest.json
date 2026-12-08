@@ -2,10 +2,16 @@
   "manifest_version": 3,
   "name": "__MSG_ext_name__",
   "description": "__MSG_ext_description__",
-  "version": "2.6.4",
+  "version": "2.6.5",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6J3nD56f1ud/bVDTq8nBFVwDQjnTIufALfEA9iDbjr454POJjKZEgcF4fT0L+WK3i+N6DvmLvfHdh2z5NgzsoMjVsK+RGYp1aDRajjFhhupmRAixyVieOI3oARc/lY9YNSVkO0kmWi08lSAGfQJHGEFS3ut3IBpKjpQ8z6QbMVuWwKo09GrXkA6PLKOnMBIcXz2QUo7D15mvG85fss9weiM0lh7OYwU9dxNO/Uh0W02RL+8wKgq/AYlcoUrE5vSzzjxe4+5pi0wcX0NWTG5mCcHuHDqSnuAMlrBPv5Yjk/3JhNh7X11ULN81kFK1/I27OSN15l/X/uZeU+Yee2JAMQIDAQAB",
   "default_locale": "az",
   "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "permissions": [
     "debugger",
     "sidePanel",
@@ -18,7 +24,11 @@
     "type": "module"
   },
   "action": {
-    "default_title": "__MSG_ext_action_title__"
+    "default_title": "__MSG_ext_action_title__",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
   },
   "side_panel": {
     "default_path": "sidepanel.html"

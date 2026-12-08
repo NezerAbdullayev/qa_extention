@@ -52,10 +52,19 @@ fix: fixed the bug that was causing the har export to fail  ← 7 sözdən çox,
 2. Lazım olsa `docs/04-progress/PROGRESS.md` və `CHANGELOG.md`-ni yenilə.
 3. Bir commit = bir məntiqi dəyişiklik. Fərqli işləri ayrı commit-lərə böl.
 
-## Versiya — hər dəyişiklikdə +1
-- Versiya `extension/public/manifest.json` və `extension/package.json`-da **eyni** saxlanılır (`chrome://extensions`-da görünən budur).
-- Başlanğıc: **2.4.0** (2026-11-04). **2.5.0** (2026-11-05) — F-010 State Watcher; artım buradan davam edir: 2.5.0 → 2.5.1 …
-- Extension-a toxunan hər dəyişiklik commit-i (`feat`, `fix`, `perf`, `refactor`, `style`, `build`) **son rəqəmi +1** artırır: 2.4.0 → 2.4.1 → 2.4.2 …
+## Versiya — dəyişikliyin ölçüsünə görə (+0.0.1 / +0.1 / +1)
+- Versiya `extension/public/manifest.json`, `extension/package.json` və `extension/package-lock.json`-da **eyni** saxlanılır (`chrome://extensions`-da görünən budur).
+- Başlanğıc: **2.4.0** (2026-11-04). **2.5.0** (2026-11-05) — F-010 State Watcher. 2.5.33-ə qədər hər dəyişiklik son rəqəmi +1 artırırdı.
+- Extension-a toxunan hər dəyişiklik commit-i (`feat`, `fix`, `perf`, `refactor`, `style`, `build`) versiyanı artırır. Versiya `MAJOR.MINOR.PATCH` (məs. `2.5.33`) — artım **dəyişikliyin ölçüsünə görə** seçilir (2026-12-08-dən):
+
+| Dəyişiklik | Artım | Nümunə | Nə vaxt |
+|---|---|---|---|
+| **Çox kiçik** | son rəqəm **+1** ("+0.0.1") | `2.5.33 → 2.5.34` | bug fix, mətn / izah dəyişikliyi, rəng / yer / ölçü, kiçik UX düzəlişi, refactor |
+| **Orta** | orta rəqəm **+1** ("+0.1"), son rəqəm **0** | `2.5.33 → 2.6.0` | yeni funksiya / düymə / bölmə, mövcud axının nəzərəçarpan dəyişməsi (məs. skriptlər, export / import, qruplar) |
+| **Köklü** | birinci rəqəm **+1** ("+1"), qalanlar **0** | `2.5.33 → 3.0.0` | arxitektura / məlumat formatı dəyişir, köhnə saxlanmış məlumat və ya fayllar uyğun gəlmir, UI tam yenidən qurulur |
+
+- Şübhə olanda kiçik pillə seçilir; orta / köklü artım commit-dən əvvəl cavabda qeyd olunur.
+- Bir commit-də bir neçə dəyişiklik varsa — **ən böyüyünə** görə artırılır (bir dəfə).
 - Versiya artımı həmin dəyişikliyin öz commit-inə daxil edilir (ayrıca commit yox).
 - Yalnız sənəd (`docs`) və ya test commit-ləri versiyanı dəyişmir.
 - `CHANGELOG.md`-də bölmə başlığı versiya ilə yazılır: `## [2.4.1] — YYYY-MM-DD`.

@@ -31,7 +31,7 @@ Yalnız **birinci sətir** (başlıq) mütləqdir.
 
 ## 2. Type — nə dəyişib
 
-| Type | Nə vaxt | Versiya +1? |
+| Type | Nə vaxt | Versiya artır? (ölçü — §6) |
 |---|---|---|
 | `feat` | Yeni funksionallıq | ✅ |
 | `fix` | Bug düzəlişi | ✅ |
@@ -94,7 +94,17 @@ feat(postman): always allow adding, gate only send
 ## 6. Versiya
 
 - Versiya `extension/public/manifest.json`, `extension/package.json` və `extension/package-lock.json`-da **eyni** olur.
-- Extension-a toxunan hər `feat` / `fix` / `perf` / `refactor` / `style` / `build` commit-i **son rəqəmi +1** artırır: `2.5.16 → 2.5.17`.
+- Extension-a toxunan hər `feat` / `fix` / `perf` / `refactor` / `style` / `build` commit-i versiyanı artırır.
+- Versiya `MAJOR.MINOR.PATCH` (məs. `2.5.33`) — artım **dəyişikliyin ölçüsünə görə** seçilir (2026-12-08-dən):
+
+| Dəyişiklik | Artım | Nümunə | Nə vaxt |
+|---|---|---|---|
+| **Çox kiçik** | son rəqəm **+1** ("+0.0.1") | `2.5.33 → 2.5.34` | bug fix, mətn / izah dəyişikliyi, rəng / yer / ölçü, kiçik UX düzəlişi, refactor |
+| **Orta** | orta rəqəm **+1** ("+0.1"), son rəqəm **0** | `2.5.33 → 2.6.0` | yeni funksiya / düymə / bölmə, mövcud axının nəzərəçarpan dəyişməsi (məs. skriptlər, export / import, qruplar) |
+| **Köklü** | birinci rəqəm **+1** ("+1"), qalanlar **0** | `2.5.33 → 3.0.0` | arxitektura / məlumat formatı dəyişir, köhnə saxlanmış məlumat və ya fayllar uyğun gəlmir, UI tam yenidən qurulur |
+
+- Şübhə olanda kiçik pillə seçilir; orta / köklü artım commit-dən əvvəl cavabda qeyd olunur.
+- Bir commit-də bir neçə dəyişiklik varsa — **ən böyüyünə** görə artırılır (bir dəfə).
 - `docs`, `test`, `chore`, `ci` versiyanı dəyişmir.
 - `CHANGELOG.md`-də başlıq: `## [2.5.17] — YYYY-MM-DD`.
 
@@ -104,7 +114,7 @@ feat(postman): always allow adding, gate only send
 
 1. `git status` və `git diff`: yalnız lazımi fayllar dəyişib?
 2. Extension kodu dəyişibsə: `npx tsc --noEmit` və `npm run build` keçir?
-3. Versiya artırılıb (lazımdırsa)?
+3. Versiya artırılıb — düzgün pillə ilə (çox kiçik +0.0.1 / orta +0.1 / köklü +1)?
 4. `CHANGELOG.md` / `PROGRESS.md` yenilənib?
 5. Başlıq: ingiliscə, 4–7 söz, əmr forması, nöqtəsiz?
 6. Commit-dən sonra: `git push origin main`.

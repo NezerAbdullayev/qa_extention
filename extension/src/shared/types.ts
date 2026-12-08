@@ -64,6 +64,30 @@ export interface RecorderState {
   postmanToken: PostmanToken | null;
   /** F-011 R11: groups of the "Postman" tab, in creation order (kept in IndexedDB). */
   postmanGroups: PostmanGroup[];
+  /** R13: ▶ runs of groups (memory only), by group id. */
+  postmanRuns: Record<string, PostmanRun>;
+}
+
+/** R13: script variables — set by scripts, used as {{name}}. JSON values. */
+export type PostmanVars = Record<string, unknown>;
+
+/** R13: one step of a ▶ group run. */
+export interface PostmanRunStep {
+  id: string;
+  name: string;
+  state: 'pending' | 'running' | 'ok' | 'fail' | 'skipped';
+  status?: number;
+  ms?: number;
+  error?: string;
+}
+
+/** R13: a ▶ group run (sequential) — progress and result. */
+export interface PostmanRun {
+  running: boolean;
+  steps: PostmanRunStep[];
+  /** Why it stopped early (error / stop() / ■). */
+  stopped?: string;
+  at: number;
 }
 
 /** F-011 R11: a group in the "Postman" tab. Items point to it with `groupId`. */
@@ -72,6 +96,8 @@ export interface PostmanGroup {
   name: string;
   /** R12: own token — its items use it instead of the global 🔑 token. */
   token?: HeaderToken;
+  /** R13: variables of the group's scripts (kept with the group). */
+  vars?: PostmanVars;
 }
 
 /** F-011 R11: create (no id) or edit a group — rename + move ungrouped items into it. */
@@ -120,6 +146,12 @@ export interface PostmanResponse {
   body?: string;
   /** Network / CORS / script error — no HTTP response. */
   error?: string;
+  /** R13: log(...) lines of the scripts. */
+  logs?: string[];
+  /** R13: the pre / post script failed or called stop(). */
+  scriptError?: { phase: 'pre' | 'post'; message: string; stop?: boolean };
+  /** R13: the URL actually sent ({{name}} replaced). */
+  sentUrl?: string;
   ms: number;
   /** Epoch ms. */
   at: number;
@@ -135,6 +167,9 @@ export interface PostmanItem {
   last?: PostmanResponse;
   /** R11: group it belongs to; none = "Qrupsuz". */
   groupId?: string;
+  /** R13: scripts run before the request / after the response. */
+  preScript?: string;
+  postScript?: string;
 }
 
 /** F-011: light list row of the "Postman" tab. */
@@ -146,6 +181,8 @@ export interface PostmanRow {
   status?: number;
   failed?: boolean;
   groupId?: string;
+  /** R13: has a pre or post script. */
+  scripted?: boolean;
 }
 
 /** F-010 State Watcher: one `data-watch` item of the page. */
@@ -241,9 +278,17 @@ export type PanelMessage =
   /** R11 drag: move a group in front of `beforeId` (null = to the end). */
   | { type: 'POSTMAN_GROUP_MOVE'; id: string; beforeId: string | null }
   /** R11 drag: put an item into a group (null = "Qrupsuz"). */
-  | { type: 'POSTMAN_ITEM_GROUP'; id: string; groupId: string | null }
+  | { type: 'POSTMAN_ITEM_GROUP'; id: string; groupId: string | null; beforeId?: string | null }
   /** R12: set (or with null remove) a group's own token. */
   | { type: 'POSTMAN_GROUP_TOKEN'; id: string; token: HeaderToken | null }
+  /** R13: save an item's scripts. */
+  | { type: 'POSTMAN_SCRIPTS'; id: string; pre: string; post: string }
+  /** R13 ▶: send the group's items in order, in this tab. */
+  | { type: 'POSTMAN_GROUP_RUN'; id: string; tabId: number }
+  /** R13 ■: stop the group's run after the current step. */
+  | { type: 'POSTMAN_GROUP_STOP'; id: string }
+  /** R13: forget the group's variables (and its last run). */
+  | { type: 'POSTMAN_VARS_CLEAR'; id: string }
   /** F-002: HAR of the last recording. */
   | { type: 'EXPORT_HAR' }
   // ---- F-003 saved APIs

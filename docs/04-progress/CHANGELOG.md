@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.31] — 2026-12-08
+### Added
+- F-011 Postman: **🧩 skriptlər və ▶ ardıcıl işlətmə** (R13) — API formasında "Sorğudan əvvəl" / "Cavabdan sonra" JavaScript (`vars`, `req`, `res`, `log`, `stop`, `await`); URL / header / body-də `{{ad}}` → `vars.ad`. Qrup başlığında ▶ API-ləri sırayla göndərir, xətada / `stop()`-da dayanır, ■ ilə dayandırılır; addımlar və `vars` qrupun altında görünür. Qrup içində API sırası sürükləmə ilə dəyişir (nömrələnir). Dəyişənlər qrupla IndexedDB-də saxlanılır; lokal olmayan saytda ▶ təsdiq soruşur
+
 ## [2.5.30] — 2026-12-07
 ### Added
 - F-011 Postman: **qrupun öz tokeni** — qrup başlığında 🔑 → pəncərə (header + token) və iki düymə: **Yadda saxla** / **Tokeni sil**. Token varsa qrupdakı sorğular onu, yoxdursa ümumi 🔑 tokeni işlədir; ümumi 🔑 tokeni olan qruplara toxunmur. API qrupa keçəndə (pəncərə / sürükləmə) qrupun tokenini alır; IndexedDB-də qrupla birlikdə saxlanılır

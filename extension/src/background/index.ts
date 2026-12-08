@@ -27,11 +27,13 @@ import type {
   PostmanGroup,
   PostmanGroupResult,
   PostmanItem,
+  PostmanResponse,
+  PostmanRun,
   PostmanToken,
   PostmanTokenResult,
   WatchItem,
 } from '../shared/types';
-import { postmanName, sendInTab, toPostmanRequest } from './postman';
+import { postmanName, runStep, sendInTab, stepFailed, toPostmanRequest, withDebugger } from './postman';
 import { applyToken, findToken } from './token';
 import { PANEL_PORT, toRow } from '../shared/types';
 import { isLocalUrl } from '../shared/isLocalUrl';
@@ -107,6 +109,78 @@ function schedulePersistGrouped(): void {
   }, 300);
 }
 /** R10 🔑 token — kept in IndexedDB (`settings`), like saved APIs: never cleared automatically. */
+// R13 ▶ group runs (memory only) and the groups asked to stop (■).
+const postmanRuns = new Map<string, PostmanRun>();
+const runStops = new Set<string>();
+
+/** R13: why a step failed — for the run summary. */
+function stepError(res: PostmanResponse): string {
+  if (res.scriptError) return res.scriptError.message.split('\n')[0];
+  if (res.error !== undefined) return res.error;
+  return `HTTP ${res.status ?? ''} ${res.statusText ?? ''}`.trim();
+}
+
+/** R13: put an item in front of `beforeId` (null = at the end) — the order a ▶ run follows. */
+function moveItem(item: PostmanItem, beforeId: string | null): void {
+  if (item.id === beforeId) return;
+  const order = [...postman.values()].filter((i) => i !== item);
+  const at = beforeId === null ? -1 : order.findIndex((i) => i.id === beforeId);
+  order.splice(at === -1 ? order.length : at, 0, item);
+  postman.clear();
+  for (const i of order) postman.set(i.id, i);
+}
+
+/** R13 ▶: send the group's items in order on one debugger session; stop at the first failure. */
+async function runGroup(groupId: string, tab: number): Promise<void> {
+  const group = postmanGroups.get(groupId);
+  if (!group) return;
+  const items = [...postman.values()].filter((i) => i.groupId === groupId);
+  const run: PostmanRun = {
+    running: true,
+    at: Date.now(),
+    steps: items.map((i) => ({ id: i.id, name: i.name, state: 'pending' })),
+  };
+  postmanRuns.set(groupId, run);
+  runStops.delete(groupId);
+  scheduleBroadcast();
+  const shared = (recording && tabId === tab) || watchTabId === tab;
+  const res = await withDebugger(tab, shared, async (debuggee) => {
+    for (const [i, item] of items.entries()) {
+      const step = run.steps[i];
+      if (runStops.has(groupId)) {
+        run.stopped = chrome.i18n.getMessage('postman_run_user_stop');
+        break;
+      }
+      if (postman.get(item.id) !== item) {
+        step.state = 'skipped'; // deleted meanwhile
+        continue;
+      }
+      step.state = 'running';
+      scheduleBroadcast();
+      const r = await runStep(debuggee, item, group.vars ?? {});
+      group.vars = r.vars;
+      item.last = r.response;
+      step.status = r.response.status;
+      step.ms = r.response.ms;
+      if (stepFailed(item, r.response)) {
+        step.state = 'fail';
+        step.error = stepError(r.response);
+        run.stopped = `${i + 1}. ${item.name}: ${step.error}`;
+        break;
+      }
+      step.state = 'ok';
+      scheduleBroadcast();
+    }
+  });
+  if (!res.ok) run.stopped = res.error;
+  for (const st of run.steps) if (st.state === 'pending' || st.state === 'running') st.state = 'skipped';
+  run.running = false;
+  runStops.delete(groupId);
+  if (postmanGroups.has(groupId)) await saveGroups(); // keep the variables
+  schedulePersistGrouped();
+  scheduleBroadcast();
+}
+
 const TOKEN_KEY = 'postmanToken';
 let postmanToken: PostmanToken | null = null;
 
@@ -132,10 +206,12 @@ function snapshot(): RecorderState {
       method: i.edited.method,
       url: i.edited.url,
       status: i.last?.status,
-      failed: i.last?.error !== undefined,
+      failed: i.last?.error !== undefined || (i.last?.scriptError !== undefined && i.last.status === undefined),
       groupId: i.groupId,
+      scripted: !!(i.preScript?.trim() || i.postScript?.trim()),
     })),
     postmanGroups: [...postmanGroups.values()],
+    postmanRuns: Object.fromEntries(postmanRuns),
     watched: [...watched.values()].sort((x, y) => x.name.localeCompare(y.name)),
   };
 }
@@ -774,6 +850,8 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       }
       case 'POSTMAN_GROUP_DELETE':
         postmanGroups.delete(msg.id);
+        postmanRuns.delete(msg.id);
+        runStops.add(msg.id); // a run of it stops after its current step
         // its items are deleted with it (2.5.27, confirmed in the panel)
         for (const [id, item] of postman) if (item.groupId === msg.id) postman.delete(id);
         await saveGroups();
@@ -796,6 +874,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         if (!item) return null;
         if (msg.groupId !== null && postmanGroups.has(msg.groupId)) item.groupId = msg.groupId;
         else delete item.groupId;
+        if (msg.beforeId !== undefined) moveItem(item, msg.beforeId); // R13: order inside a group
         retoken(item);
         scheduleBroadcast();
         return null;
@@ -811,6 +890,37 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         scheduleBroadcast();
         return null;
       }
+      case 'POSTMAN_SCRIPTS': {
+        const item = postman.get(msg.id);
+        if (!item) return null;
+        if (msg.pre.trim()) item.preScript = msg.pre;
+        else delete item.preScript;
+        if (msg.post.trim()) item.postScript = msg.post;
+        else delete item.postScript;
+        scheduleBroadcast();
+        return null;
+      }
+      case 'POSTMAN_GROUP_RUN': {
+        const group = postmanGroups.get(msg.id);
+        if (!group) return { ok: false, error: 'not_found' };
+        if (!postmanEnabled) return { ok: false, error: 'disabled' }; // like Send (R6)
+        if (postmanRuns.get(msg.id)?.running) return { ok: false, error: 'running' };
+        if (![...postman.values()].some((i) => i.groupId === msg.id)) return { ok: false, error: 'empty' };
+        void runGroup(msg.id, msg.tabId);
+        return { ok: true };
+      }
+      case 'POSTMAN_GROUP_STOP':
+        if (postmanRuns.get(msg.id)?.running) runStops.add(msg.id);
+        return null;
+      case 'POSTMAN_VARS_CLEAR': {
+        const group = postmanGroups.get(msg.id);
+        if (!group) return null;
+        delete group.vars;
+        if (!postmanRuns.get(msg.id)?.running) postmanRuns.delete(msg.id);
+        await saveGroups();
+        scheduleBroadcast();
+        return null;
+      }
       case 'POSTMAN_TOKEN_CLEAR':
         postmanToken = null;
         await settingsDb.delete(TOKEN_KEY);
@@ -822,10 +932,16 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         if (!postmanEnabled) return null; // sending is enabled only by the tab's own button
         // Reuse the recorder's / watcher's debugger session of this tab, if any.
         const shared = (recording && tabId === msg.tabId) || watchTabId === msg.tabId;
-        const last = await sendInTab(msg.tabId, item.edited, shared);
-        if (postman.get(msg.id) === item) item.last = last; // not deleted meanwhile
+        // R13: a grouped item uses (and updates) its group's variables
+        const group = item.groupId ? postmanGroups.get(item.groupId) : undefined;
+        const { response, vars } = await sendInTab(msg.tabId, item, group?.vars ?? {}, shared);
+        if (postman.get(msg.id) === item) item.last = response; // not deleted meanwhile
+        if (group && postmanGroups.get(group.id) === group) {
+          group.vars = vars;
+          await saveGroups();
+        }
         scheduleBroadcast();
-        return last;
+        return response;
       }
 
       // ---- F-002 HAR export (masked, F-005)

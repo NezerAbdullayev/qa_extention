@@ -275,6 +275,8 @@ export function App() {
               rows={state.postman}
               token={state.postmanToken}
               groups={state.postmanGroups}
+              runs={state.postmanRuns}
+              onToast={showToast}
             />
           </main>
         ) : tab === 'state' && showState ? (

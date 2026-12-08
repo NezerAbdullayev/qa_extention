@@ -7,8 +7,11 @@ import type {
   PostmanResponse,
   PostmanGroup,
   PostmanRow,
+  PostmanRun,
+  PostmanRunStep,
   PostmanToken,
   PostmanTokenResult,
+  PostmanVars,
   ToastKind,
 } from '../shared/types';
 import { activeTabId } from './activeTab';
@@ -37,11 +40,15 @@ export function PostmanTab({
   rows,
   token,
   groups,
+  runs,
+  onToast,
 }: {
   enabled: boolean;
   rows: PostmanRow[];
   token: PostmanToken | null;
   groups: PostmanGroup[];
+  runs: Record<string, PostmanRun>;
+  onToast: (text: string, kind?: ToastKind) => void;
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [closedGroups, setClosedGroups] = useState<Set<string>>(new Set());
@@ -53,6 +60,8 @@ export function PostmanTab({
   const [drop, setDrop] = useState<DropTarget>(null);
   /** Group whose ✕ was pressed — its header asks "silinsin? Bəli / Xeyr". */
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  /** R13: group whose ▶ waits for "not a local site — continue?". */
+  const [confirmRun, setConfirmRun] = useState<string | null>(null);
   const toggle = (set: typeof setOpen, id: string) =>
     set((prev) => {
       const next = new Set(prev);
@@ -62,10 +71,31 @@ export function PostmanTab({
     });
 
   const ungrouped = rows.filter((r) => r.groupId === undefined || !groups.some((g) => g.id === r.groupId));
-  const itemRow = (row: PostmanRow) => (
+  const itemRow = (row: PostmanRow, index?: number) => (
     <PostmanItemRow
       key={row.id}
       row={row}
+      index={index}
+      drop={drop && 'id' in drop && drop.id === row.id ? drop.kind : null}
+      onItemDragOver={(e) => {
+        // R13: order inside a group — upper half = in front of this item, lower = after it
+        if (row.groupId === undefined || !e.dataTransfer.types.includes(ITEM_MIME)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = 'move';
+        setDrop({ kind: half(e), id: row.id });
+      }}
+      onItemDrop={(e) => {
+        const itemId = e.dataTransfer.getData(ITEM_MIME);
+        if (row.groupId === undefined || !itemId) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setDrop(null);
+        const list = rows.filter((r) => r.groupId === row.groupId);
+        const i = list.findIndex((r) => r.id === row.id);
+        const beforeId = half(e) === 'before' ? row.id : (list[i + 1]?.id ?? null);
+        if (itemId !== row.id) void send({ type: 'POSTMAN_ITEM_GROUP', id: itemId, groupId: row.groupId, beforeId });
+      }}
       open={open.has(row.id)}
       onToggle={() => toggle(setOpen, row.id)}
       enabled={enabled}
@@ -74,6 +104,17 @@ export function PostmanTab({
       onDragEnd={() => setDrop(null)}
     />
   );
+
+  /** R13 ▶: run the group in the active tab — a non-local site asks first (`sure`). */
+  const runGroup = async (g: PostmanGroup, sure = false) => {
+    setConfirmRun(null);
+    const tabId = await activeTabId();
+    if (tabId === undefined) return onToast(t('postman_no_tab'), 'error');
+    if (!sure && !(await send<boolean>({ type: 'IS_LOCAL_TAB', tabId }))) return setConfirmRun(g.id);
+    const res = await send<{ ok: boolean; error?: string } | null>({ type: 'POSTMAN_GROUP_RUN', id: g.id, tabId });
+    if (res && !res.ok) onToast(t(`postman_run_err_${res.error ?? 'not_found'}`), 'error');
+    else setClosedGroups((prev) => new Set([...prev].filter((id) => id !== g.id))); // show the steps
+  };
 
   /** Upper half of a group → in front of it, lower half → after it. */
   const half = (e: DragEvent<HTMLElement>) => {
@@ -150,6 +191,7 @@ export function PostmanTab({
               const items = rows.filter((r) => r.groupId === g.id);
               const isOpen = !closedGroups.has(g.id);
               const here = drop && 'id' in drop && drop.id === g.id ? drop.kind : null;
+              const run = runs[g.id];
               return (
                 <section
                   key={g.id}
@@ -207,10 +249,58 @@ export function PostmanTab({
                           {t('common_no')}
                         </button>
                       </span>
+                    ) : confirmRun === g.id ? (
+                      // R13: ▶ on a non-local (deployed / prod) site asks first
+                      <span
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex min-w-0 flex-1 items-center justify-end gap-1"
+                      >
+                        <span className="min-w-0 truncate text-amber-700 dark:text-amber-400">
+                          ⚠ {t('postman_run_prod_confirm')}
+                        </span>
+                        <button
+                          onClick={() => void runGroup(g, true)}
+                          className="shrink-0 rounded bg-amber-600 px-1.5 py-0.5 text-white hover:bg-amber-500"
+                        >
+                          {t('common_yes')}
+                        </button>
+                        <button
+                          onClick={() => setConfirmRun(null)}
+                          className="shrink-0 rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-200"
+                        >
+                          {t('common_no')}
+                        </button>
+                      </span>
                     ) : (
                       <>
                         <span className="min-w-0 flex-1 truncate font-semibold">{g.name}</span>
                         <span className="shrink-0 text-slate-500">{items.length}</span>
+                        {run?.running ? (
+                          <button
+                            title={t('postman_run_stop')}
+                            aria-label={t('postman_run_stop')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void send({ type: 'POSTMAN_GROUP_STOP', id: g.id });
+                            }}
+                            className="shrink-0 rounded px-1.5 text-red-600 hover:bg-red-50"
+                          >
+                            ■
+                          </button>
+                        ) : (
+                          <button
+                            title={enabled ? t('postman_run') : t('postman_send_disabled')}
+                            aria-label={t('postman_run')}
+                            disabled={!enabled || items.length === 0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void runGroup(g);
+                            }}
+                            className="shrink-0 rounded px-1.5 text-green-700 hover:bg-green-50 disabled:opacity-30 dark:text-green-400"
+                          >
+                            ▶
+                          </button>
+                        )}
                         <button
                           title={
                             g.token
@@ -251,11 +341,12 @@ export function PostmanTab({
                       </>
                     )}
                   </div>
+                  {isOpen && (run || g.vars) && <RunPanel group={g} run={run} />}
                   {isOpen &&
                     (items.length === 0 ? (
                       <p className="px-3 py-2 pl-9 text-xs text-slate-400">{t('postman_group_empty')}</p>
                     ) : (
-                      <ul className="divide-y divide-slate-100 pl-4">{items.map(itemRow)}</ul>
+                      <ul className="divide-y divide-slate-100 pl-4">{items.map((r, i) => itemRow(r, i))}</ul>
                     ))}
                 </section>
               );
@@ -285,7 +376,7 @@ export function PostmanTab({
                   {t('postman_group_none')} · {ungrouped.length}
                 </h3>
               )}
-              <ul className="divide-y divide-slate-100">{ungrouped.map(itemRow)}</ul>
+              <ul className="divide-y divide-slate-100">{ungrouped.map((r) => itemRow(r))}</ul>
             </div>
           </>
         )}
@@ -314,10 +405,22 @@ function PostmanItemRow(props: {
   /** Changes when the token of this item changes — remounts the form to show it. */
   tokenKey: string;
   onDragEnd: () => void;
+  /** R13: place in its group (▶ order) — shown as "1.", none for ungrouped. */
+  index?: number;
+  /** R13: an item dragged over this row lands before / after it. */
+  drop: 'before' | 'after' | 'into' | null;
+  onItemDragOver: (e: DragEvent<HTMLElement>) => void;
+  onItemDrop: (e: DragEvent<HTMLElement>) => void;
 }) {
   const { row, open } = props;
   return (
-    <li className={open ? 'bg-slate-50/60' : ''}>
+    <li
+      onDragOver={props.onItemDragOver}
+      onDrop={props.onItemDrop}
+      className={`${
+        props.drop === 'before' ? '!border-t-2 !border-t-blue-500' : props.drop === 'after' ? '!border-b-2 !border-b-blue-500' : ''
+      } ${open ? 'bg-slate-50/60' : ''}`}
+    >
       <div
         draggable
         onDragStart={(e) => {
@@ -337,7 +440,15 @@ function PostmanItemRow(props: {
           ⠿
         </span>
         <span className="text-slate-400">{open ? '▾' : '▸'}</span>
+        {props.index !== undefined && (
+          <span className="w-5 shrink-0 text-right text-xs text-slate-400">{props.index + 1}.</span>
+        )}
         <span className="min-w-0 flex-1 truncate font-mono text-xs">{row.name}</span>
+        {row.scripted && (
+          <span title={t('postman_script_has')} aria-label={t('postman_script_has')} className="shrink-0 text-xs">
+            🧩
+          </span>
+        )}
         <span className="w-14 shrink-0 text-xs text-slate-500">{row.method}</span>
         <StatusText status={row.status} failed={row.failed} />
         <button
@@ -378,14 +489,21 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
   const [last, setLast] = useState<PostmanResponse | undefined>();
   const [sending, setSending] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** R13: pre / post scripts — saved as you type, like the form. */
+  const [scripts, setScripts] = useState({ pre: '', post: '' });
+  const scriptTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     send<PostmanItem | null>({ type: 'POSTMAN_GET', id }).then((item) => {
       if (!item) return;
       setReq(item.edited);
       setLast(item.last);
+      setScripts({ pre: item.preScript ?? '', post: item.postScript ?? '' });
     });
-    return () => clearTimeout(saveTimer.current);
+    return () => {
+      clearTimeout(saveTimer.current);
+      clearTimeout(scriptTimer.current);
+    };
   }, [id]);
 
   if (!req) return null;
@@ -398,14 +516,21 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
       300,
     );
   };
+  const updateScripts = (next: { pre: string; post: string }) => {
+    setScripts(next);
+    clearTimeout(scriptTimer.current);
+    scriptTimer.current = setTimeout(() => void send({ type: 'POSTMAN_SCRIPTS', id, ...next }), 300);
+  };
   const setHeader = (i: number, pair: [string, string]) =>
     update({ ...req, headers: req.headers.map((h, j) => (j === i ? pair : h)) });
 
   const onSend = async () => {
     clearTimeout(saveTimer.current);
+    clearTimeout(scriptTimer.current);
     setSending(true);
     try {
       await send({ type: 'POSTMAN_UPDATE', id, request: req });
+      await send({ type: 'POSTMAN_SCRIPTS', id, ...scripts });
       const tabId = await activeTabId();
       if (tabId === undefined) {
         setLast({ error: t('postman_no_tab'), ms: 0, at: Date.now() });
@@ -500,6 +625,8 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
         )}
       </section>
 
+      <ScriptSection scripts={scripts} onChange={updateScripts} inputClass={input} />
+
       <div className="flex items-center gap-2">
         <button
           onClick={onSend}
@@ -520,6 +647,144 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
   );
 }
 
+/** R13: "🧩 Skript" — JavaScript run in the page before the request / after the response. */
+function ScriptSection({
+  scripts,
+  onChange,
+  inputClass,
+}: {
+  scripts: { pre: string; post: string };
+  onChange: (next: { pre: string; post: string }) => void;
+  inputClass: string;
+}) {
+  const has = scripts.pre.trim() !== '' || scripts.post.trim() !== '';
+  const box = (key: 'pre' | 'post', label: string, placeholder: string) => (
+    <label className="block space-y-0.5">
+      <span className="text-slate-500">{label}</span>
+      <textarea
+        value={scripts[key]}
+        onChange={(e) => onChange({ ...scripts, [key]: e.target.value })}
+        rows={4}
+        spellCheck={false}
+        placeholder={placeholder}
+        className={`${inputClass} block w-full resize-y`}
+      />
+    </label>
+  );
+  return (
+    <details open={has} className="group space-y-1">
+      <summary className="flex cursor-pointer select-none list-none items-center gap-1 font-semibold text-slate-600 [&::-webkit-details-marker]:hidden">
+        <span className="inline-block w-3 text-[10px] transition-transform group-open:rotate-90">▸</span>
+        🧩 {t('postman_script')}
+        {has && <span className="font-normal text-slate-400">· {t('postman_script_on')}</span>}
+      </summary>
+      <p className="text-slate-500">{t('postman_script_hint')}</p>
+      {box('pre', t('postman_script_pre'), "vars.today = new Date().toISOString();\nreq.headers['X-Trace'] = crypto.randomUUID();")}
+      {box('post', t('postman_script_post'), "if (!res.ok) stop('Login alınmadı');\nvars.token = res.json.accessToken;\nlog('token', vars.token);")}
+    </details>
+  );
+}
+
+const STEP_ICON: Record<PostmanRunStep['state'], string> = {
+  pending: '·',
+  running: '⏳',
+  ok: '✓',
+  fail: '✗',
+  skipped: '–',
+};
+
+/** R13: steps of the group's last ▶ run + the group's variables. */
+function RunPanel({ group, run }: { group: PostmanGroup; run?: PostmanRun }) {
+  const vars: PostmanVars = group.vars ?? {};
+  const done = run && !run.running;
+  return (
+    <div className="mx-3 my-1.5 space-y-1.5 rounded border border-slate-200 p-2 text-xs">
+      {run && (
+        <>
+          <p className="font-semibold text-slate-600">
+            {run.running
+              ? t('postman_run_running')
+              : run.stopped
+                ? t('postman_run_stopped')
+                : t('postman_run_done')}
+          </p>
+          <ol className="space-y-0.5">
+            {run.steps.map((s, i) => (
+              <li key={s.id} className="flex items-center gap-2">
+                <span
+                  className={`w-4 shrink-0 text-center ${
+                    s.state === 'ok'
+                      ? 'text-green-700 dark:text-green-400'
+                      : s.state === 'fail'
+                        ? 'text-red-600 dark:text-red-400'
+                        : 'text-slate-400'
+                  }`}
+                >
+                  {STEP_ICON[s.state]}
+                </span>
+                <span className="w-5 shrink-0 text-right text-slate-400">{i + 1}.</span>
+                <span className="min-w-0 flex-1 truncate font-mono">{s.name}</span>
+                {s.status !== undefined && <span className="shrink-0 text-slate-600">{s.status}</span>}
+                {s.ms !== undefined && <span className="w-14 shrink-0 text-right text-slate-400">{s.ms} ms</span>}
+              </li>
+            ))}
+          </ol>
+          {done && run.stopped && (
+            <p className="break-all text-red-600 dark:text-red-400">{run.stopped}</p>
+          )}
+        </>
+      )}
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold text-slate-600">vars</span>
+        {Object.keys(vars).length > 0 && !run?.running && (
+          <button
+            onClick={() => void send({ type: 'POSTMAN_VARS_CLEAR', id: group.id })}
+            className="rounded px-1.5 py-0.5 text-slate-500 hover:bg-slate-100"
+          >
+            ↺ {t('postman_vars_clear')}
+          </button>
+        )}
+      </div>
+      {Object.keys(vars).length === 0 ? (
+        <p className="text-slate-400">{t('postman_vars_empty')}</p>
+      ) : (
+        <div className="max-h-40 overflow-auto rounded bg-slate-50 p-1.5 font-mono">
+          <JsonTree value={vars} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** R13: what the scripts printed / where they failed, under the response. */
+function ScriptOutput({ res }: { res: PostmanResponse }) {
+  const err = res.scriptError;
+  return (
+    <>
+      {err && (
+        <div className="rounded border border-red-200 bg-red-50 p-2 text-red-700">
+          <p className="font-semibold">
+            {err.stop
+              ? t('postman_script_stopped')
+              : err.phase === 'pre'
+                ? t('postman_script_err_pre')
+                : t('postman_script_err_post')}
+          </p>
+          <pre className="whitespace-pre-wrap break-all font-mono">{err.message}</pre>
+        </div>
+      )}
+      {res.logs && res.logs.length > 0 && (
+        <div className="rounded border border-slate-200 p-1.5">
+          <p className="font-semibold text-slate-600">{t('postman_script_logs')}</p>
+          <pre className="max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono text-slate-700">
+            {res.logs.join('\n')}
+          </pre>
+        </div>
+      )}
+    </>
+  );
+}
+
 function isJson(text: string): boolean {
   try {
     JSON.parse(text);
@@ -532,13 +797,18 @@ function isJson(text: string): boolean {
 function PostmanResult({ res }: { res: PostmanResponse }) {
   if (res.error !== undefined) {
     return (
-      <div className="rounded border border-red-200 bg-red-50 p-2 text-red-700">
-        <p className="font-semibold">{t('postman_error')}</p>
-        <p className="break-all font-mono">{res.error}</p>
-        <p className="mt-1 text-red-600/80">{t('postman_error_hint')}</p>
+      <div className="space-y-1">
+        <div className="rounded border border-red-200 bg-red-50 p-2 text-red-700">
+          <p className="font-semibold">{t('postman_error')}</p>
+          <p className="break-all font-mono">{res.error}</p>
+          <p className="mt-1 text-red-600/80">{t('postman_error_hint')}</p>
+        </div>
+        <ScriptOutput res={res} />
       </div>
     );
   }
+  // R13: the pre script failed / stopped — nothing was sent
+  if (res.status === undefined) return <div className="space-y-1"><ScriptOutput res={res} /></div>;
   const body = res.body ?? '';
   const isError = (res.status ?? 0) >= 400;
   return (
@@ -549,6 +819,12 @@ function PostmanResult({ res }: { res: PostmanResponse }) {
         </span>
         <span className="text-slate-500"> · {res.ms} ms</span>
       </p>
+      {res.sentUrl && (
+        <p className="truncate font-mono text-slate-400" title={res.sentUrl}>
+          → {res.sentUrl}
+        </p>
+      )}
+      <ScriptOutput res={res} />
       <ResizableBox className="rounded border border-slate-200 bg-slate-50 p-2.5 font-mono text-xs">
         {body === '' ? (
           <span className="text-slate-400">—</span>
@@ -569,6 +845,7 @@ const HELP_NOTES = [
   'postman_help_group',
   'postman_help_4',
   'postman_help_token',
+  'postman_help_script',
   'postman_help_5',
 ];
 

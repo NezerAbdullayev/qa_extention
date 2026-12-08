@@ -644,7 +644,7 @@
     "message": "Sürükləyin — qrupun yerini dəyişmək üçün"
   },
   "postman_item_drag": {
-    "message": "Sürükləyib qrupa (və ya Qrupsuz-a) atın"
+    "message": "Sürükləyin: qrup içində sıranı dəyişmək, başqa qrupa (və ya Qrupsuz-a) atmaq"
   },
   "postman_help_group": {
     "message": "＋ Yeni qrup — ad yazın, qrupu olmayan API-lərdən seçin və Tətbiq et basın (seçimsiz də olar). Qrup başlığında ＋ ad dəyişir / API əlavə edir, ✕ qrupu içindəki API-lərlə birlikdə silir (əvvəl təsdiq soruşur). ⠿ ilə sürükləyin: qrupu — sırasını dəyişmək, API-ni — qrupa atmaq (Qrupsuz başlığına atanda qrupdan çıxır). Qruplar və içindəki API-lər (redaktə və son cavab ilə) daimi saxlanılır; panel bağlananda yalnız Qrupsuz API-lər silinir. Qrup başlığında 🔑 — qrupun öz tokeni: varsa qrupdakı sorğular onu, yoxdursa ümumi tokeni işlədir."
@@ -696,5 +696,77 @@
   },
   "postman_gtoken_remove": {
     "message": "Tokeni sil"
+  },
+  "postman_run": {
+    "message": "Ardıcıl işlət — qrupdakı API-lər yuxarıdan aşağı sırayla göndərilir (skriptlərlə)"
+  },
+  "postman_run_stop": {
+    "message": "Dayandır (cari addımdan sonra)"
+  },
+  "postman_run_user_stop": {
+    "message": "■ ilə dayandırıldı"
+  },
+  "postman_run_running": {
+    "message": "▶ İşləyir…"
+  },
+  "postman_run_done": {
+    "message": "✓ Bütün addımlar uğurlu"
+  },
+  "postman_run_stopped": {
+    "message": "✗ Dayandı"
+  },
+  "postman_run_prod_confirm": {
+    "message": "Lokal sayt deyil — real məlumat dəyişə bilər. İşlədilsin?"
+  },
+  "postman_run_err_disabled": {
+    "message": "Ardıcıl işlətmək üçün əvvəl Enable basın."
+  },
+  "postman_run_err_running": {
+    "message": "Bu qrup artıq işləyir."
+  },
+  "postman_run_err_empty": {
+    "message": "Qrup boşdur — işlədiləcək API yoxdur."
+  },
+  "postman_run_err_not_found": {
+    "message": "Qrup tapılmadı."
+  },
+  "postman_script": {
+    "message": "Skript"
+  },
+  "postman_script_on": {
+    "message": "var"
+  },
+  "postman_script_has": {
+    "message": "Skripti var"
+  },
+  "postman_script_hint": {
+    "message": "JavaScript, saytın səhifəsinin içində işləyir. vars — qrupun dəyişənləri, URL / header / body-də {{ad}} ilə işlənir; req — method, url, headers, body; res — status, ok, headers, body, json, ms; log(...), stop(mesaj), await."
+  },
+  "postman_script_pre": {
+    "message": "Sorğudan əvvəl"
+  },
+  "postman_script_post": {
+    "message": "Cavabdan sonra"
+  },
+  "postman_script_logs": {
+    "message": "log"
+  },
+  "postman_script_stopped": {
+    "message": "stop() — dayandırıldı"
+  },
+  "postman_script_err_pre": {
+    "message": "Sorğudan əvvəlki skriptdə xəta — sorğu göndərilmədi"
+  },
+  "postman_script_err_post": {
+    "message": "Cavabdan sonrakı skriptdə xəta"
+  },
+  "postman_vars_clear": {
+    "message": "vars-ı sıfırla"
+  },
+  "postman_vars_empty": {
+    "message": "Dəyişən yoxdur — skriptdə vars.ad = … yazın."
+  },
+  "postman_help_script": {
+    "message": "🧩 Skript və ▶ — API formasında \"Sorğudan əvvəl\" / \"Cavabdan sonra\" JavaScript yazın (məs. vars.token = res.json.accessToken), növbəti API-də {{token}} işlədin. Qrup başlığında ▶ API-ləri sırayla göndərir (sıranı ⠿ ilə sürükləyib dəyişin), xətada dayanır; ■ dayandırır. Dəyişənlər qrupla saxlanılır. Lokal olmayan saytda əvvəl təsdiq soruşur."
   }
 }

@@ -7,7 +7,7 @@
  * extra permission is needed and the request also shows up in "Qeyd" while recording.
  */
 import { requestName } from '../shared/requestName';
-import type { PostmanRequest, PostmanResponse, RequestRecord } from '../shared/types';
+import type { PostmanItem, PostmanRequest, PostmanResponse, PostmanVars, RequestRecord } from '../shared/types';
 
 /** Same limit as recorded response bodies (NFR-03). */
 const BODY_LIMIT = 5 * 1024 * 1024;
@@ -59,43 +59,116 @@ export function postmanName(r: PostmanRequest): string {
   return requestName(r.url);
 }
 
-/** The code that runs in the page. Arguments travel as JSON, never spliced into code. */
-function fetchExpression(req: PostmanRequest): string {
-  const method = req.method.toUpperCase();
-  const args = {
-    url: req.url,
-    method,
-    headers: req.headers.filter(([name]) => name.trim() !== ''),
-    body: method === 'GET' || method === 'HEAD' || req.body === '' ? undefined : req.body,
-    limit: BODY_LIMIT,
-  };
+/**
+ * The code that runs in the page (R1, R13): pre script → `{{name}}` → fetch → post script.
+ * Request data and variables travel as JSON, never spliced into code. The scripts ARE code —
+ * the user's own, run like DevTools console input (page CSP does not apply), so they are
+ * spliced in, each inside its own async function (`await` works, `return` ends it).
+ */
+function stepExpression(item: PostmanItem, vars: PostmanVars): string {
+  const pre = item.preScript?.trim() ?? '';
+  const post = item.postScript?.trim() ?? '';
+  const args = { req: item.edited, vars, limit: BODY_LIMIT, hasPost: post !== '' };
   return `(async (a) => {
-  const t0 = performance.now();
+  const logs = [];
+  const fmt = (v) => { if (typeof v === 'string') return v; try { return JSON.stringify(v); } catch { return String(v); } };
+  const log = (...x) => { logs.push(x.map(fmt).join(' ')); };
+  const STOP = {};
+  let stopMsg = 'stop()';
+  const stop = (m) => { if (m !== undefined) stopMsg = String(m); throw STOP; };
+  const vars = a.vars;
+  const req = { method: a.req.method, url: a.req.url, headers: Object.fromEntries(a.req.headers), body: a.req.body };
+  const out = (o) => { let v = {}; try { v = JSON.parse(JSON.stringify(vars)); } catch {} return { ...o, vars: v, logs }; };
+  const scriptError = (phase, e) => ({ phase, stop: e === STOP, message: e === STOP ? stopMsg : String((e && e.stack) || e) });
   try {
-    const res = await fetch(a.url, { method: a.method, headers: a.headers, body: a.body, credentials: 'include' });
-    let body = await res.text();
-    if (body.length > a.limit) body = body.slice(0, a.limit);
-    const headers = {};
-    res.headers.forEach((v, k) => { headers[k] = v; });
-    return { status: res.status, statusText: res.statusText, headers, body, ms: Math.round(performance.now() - t0) };
+    await (async (vars, req, log, stop) => {
+${pre}
+    })(vars, req, log, stop);
   } catch (e) {
-    return { error: String((e && e.message) || e), ms: Math.round(performance.now() - t0) };
+    return out({ scriptError: scriptError('pre', e), ms: 0 });
   }
+  const pick = (k) => k.split('.').reduce((o, p) => (o == null ? undefined : o[p]), vars);
+  const sub = (s) => String(s).replace(/\\{\\{\\s*([\\w$.-]+)\\s*\\}\\}/g, (m, k) => {
+    const v = pick(k);
+    return v === undefined ? m : typeof v === 'string' ? v : JSON.stringify(v);
+  });
+  const method = String(req.method || 'GET').toUpperCase();
+  const url = sub(req.url);
+  const headers = Object.entries(req.headers || {})
+    .filter(([k]) => String(k).trim() !== '')
+    .map(([k, v]) => [sub(k), sub(v)]);
+  const raw = req.body == null ? '' : typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+  const body = method === 'GET' || method === 'HEAD' || raw === '' ? undefined : sub(raw);
+  const t0 = performance.now();
+  let r;
+  try {
+    const res = await fetch(url, { method, headers, body, credentials: 'include' });
+    let text = await res.text();
+    if (text.length > a.limit) text = text.slice(0, a.limit);
+    const h = {};
+    res.headers.forEach((v, k) => { h[k] = v; });
+    r = { status: res.status, statusText: res.statusText, headers: h, body: text, ms: Math.round(performance.now() - t0), sentUrl: url };
+  } catch (e) {
+    return out({ error: String((e && e.message) || e), ms: Math.round(performance.now() - t0), sentUrl: url });
+  }
+  if (a.hasPost) {
+    let json;
+    try { json = JSON.parse(r.body); } catch {}
+    const res = { status: r.status, statusText: r.statusText, headers: r.headers, body: r.body, json, ms: r.ms, ok: r.status >= 200 && r.status < 300 };
+    try {
+      await (async (vars, req, res, log, stop) => {
+${post}
+      })(vars, req, res, log, stop);
+    } catch (e) {
+      return out({ ...r, scriptError: scriptError('post', e) });
+    }
+  }
+  return out(r);
 })(${JSON.stringify(args)})`;
 }
 
-/** Runs the request in the tab (`shared`: see withDebugger). */
+/** R13: one step's result — the response and the variables after its scripts. */
+export interface StepResult {
+  response: PostmanResponse;
+  vars: PostmanVars;
+}
+
+/** R13: did this step fail (→ a ▶ run stops)? 4xx / 5xx counts only without a post script. */
+export function stepFailed(item: PostmanItem, res: PostmanResponse): boolean {
+  if (res.error !== undefined || res.scriptError) return true;
+  return !item.postScript?.trim() && (res.status ?? 0) >= 400;
+}
+
+/** Runs one item (scripts + fetch) on an attached debuggee. */
+export async function runStep(
+  debuggee: chrome.debugger.Debuggee,
+  item: PostmanItem,
+  vars: PostmanVars,
+): Promise<StepResult> {
+  const at = Date.now();
+  try {
+    const value = await evaluate<(Partial<Omit<PostmanResponse, 'at'>> & { vars?: PostmanVars }) | undefined>(
+      debuggee,
+      stepExpression(item, vars),
+    );
+    const { vars: next, ...rest } = value ?? {};
+    return { response: { ms: 0, ...rest, at }, vars: next ?? vars };
+  } catch (err) {
+    // e.g. a SyntaxError in a script — the whole expression did not run
+    return { response: { error: errText(err), ms: 0, at }, vars };
+  }
+}
+
+/** Runs one item in the tab (`shared`: see withDebugger). */
 export async function sendInTab(
   tabId: number,
-  req: PostmanRequest,
+  item: PostmanItem,
+  vars: PostmanVars,
   shared: boolean,
-): Promise<PostmanResponse> {
-  const at = Date.now();
-  const run = await withDebugger(tabId, shared, (debuggee) =>
-    evaluate<Partial<Omit<PostmanResponse, 'at'>> | undefined>(debuggee, fetchExpression(req)),
-  );
-  if (!run.ok) return { error: run.error, ms: 0, at };
-  return { ms: 0, ...run.value, at };
+): Promise<StepResult> {
+  const run = await withDebugger(tabId, shared, (debuggee) => runStep(debuggee, item, vars));
+  if (!run.ok) return { response: { error: run.error, ms: 0, at: Date.now() }, vars };
+  return run.value;
 }
 
 const errText = (err: unknown) => (err instanceof Error ? err.message : String(err));

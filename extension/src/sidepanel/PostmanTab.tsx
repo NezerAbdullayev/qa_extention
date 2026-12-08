@@ -457,25 +457,25 @@ export function PostmanTab({
   return (
     <div className="flex h-full flex-col">
       {/* Toolbar: ＋ Yeni qrup on the left · status + Enable / Disable on the right */}
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-1.5 text-xs">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-1.5 text-xs max-[500px]:text-[10px]">
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setDialog({ module: true })}
             title={t('postman_module_new_title')}
-            className="rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+            className="rounded border border-slate-300 px-2 py-1 text-slate-600 max-[500px]:px-1.5 max-[500px]:py-0.5 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
           >
             ＋ {t('postman_module_new')}
           </button>
           <button
             onClick={() => setDialog({})}
-            className="rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+            className="rounded border border-slate-300 px-2 py-1 text-slate-600 max-[500px]:px-1.5 max-[500px]:py-0.5 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
           >
             ＋ {t('postman_group_new')}
           </button>
           <button
             onClick={() => importInput.current?.click()}
             title={t('postman_import_title')}
-            className="rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+            className="rounded border border-slate-300 px-2 py-1 text-slate-600 max-[500px]:px-1.5 max-[500px]:py-0.5 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
           >
             ⬆ {t('postman_import')}
           </button>
@@ -499,7 +499,7 @@ export function PostmanTab({
           )}
           <button
             onClick={() => send({ type: enabled ? 'POSTMAN_DISABLE' : 'POSTMAN_ENABLE' })}
-            className={`rounded border px-3 py-1 font-medium text-white ${
+            className={`rounded border px-3 py-1 font-medium text-white max-[500px]:px-2 max-[500px]:py-0.5 ${
               enabled
                 ? 'border-gray-900 bg-gray-800 hover:bg-gray-700 dark:border-gray-700 dark:bg-gray-600 dark:hover:bg-gray-500'
                 : 'border-[oklch(0.18_0.08_263.35)] bg-[oklch(0.27_0.11_263.35)] hover:bg-[oklch(0.4_0.17_263.22)]'

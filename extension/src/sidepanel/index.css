@@ -68,3 +68,11 @@ body {
   @apply bg-surface text-slate-800 antialiased;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
+
+/* Scrollbars hidden everywhere in the panel — scrolling (wheel, touchpad, keys) still works. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}

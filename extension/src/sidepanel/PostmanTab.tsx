@@ -372,13 +372,18 @@ export function PostmanTab({
                       </>
                     )}
                   </div>
-                  {isOpen && (run || g.vars) && <RunPanel group={g} run={run} />}
-                  {isOpen &&
-                    (items.length === 0 ? (
-                      <p className="px-3 py-2 pl-9 text-xs text-slate-400">{t('postman_group_empty')}</p>
-                    ) : (
-                      <ul className="divide-y divide-slate-100 pl-4">{items.map((r, i) => itemRow(r, i))}</ul>
-                    ))}
+                  {isOpen && (
+                    // the group's body: height follows the content; drag the bottom edge to
+                    // make it taller / shorter (kept per group), double-click → auto again
+                    <ResizableBox defaultMax={null} storageKey={`apilens.groupHeight.${g.id}`}>
+                      {(run || g.vars) && <RunPanel group={g} run={run} />}
+                      {items.length === 0 ? (
+                        <p className="px-3 py-2 pl-9 text-xs text-slate-400">{t('postman_group_empty')}</p>
+                      ) : (
+                        <ul className="divide-y divide-slate-100 pl-4">{items.map((r, i) => itemRow(r, i))}</ul>
+                      )}
+                    </ResizableBox>
+                  )}
                 </section>
               );
             })}

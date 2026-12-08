@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.5.35] — 2026-12-08
+### Added
+- F-011 Postman: qrupun hündürlüyü dəyişir — açıq qrupun alt kənarını dartıb böyütmək / kiçiltmək olar (içində scroll), iki klik → avtomatik ölçü; ölçü hər qrup üçün yadda qalır
+
 ## [2.5.34] — 2026-12-08
 ### Removed
 - F-011 Postman ▶: "Lokal sayt deyil — real məlumat dəyişə bilər. İşlədilsin?" təsdiqi götürüldü — ▶ istənilən saytda dərhal işləyir

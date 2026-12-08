@@ -15,9 +15,24 @@ export function ResizableBox(props: {
   /** The scrolling box itself (border, background, padding). */
   className?: string;
   children: ReactNode;
+  /** Height limit while not resized by hand; null = no limit (follows the content). Default 300. */
+  defaultMax?: number | null;
+  /** localStorage key — the hand-set height is kept across panel reloads. */
+  storageKey?: string;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState<number | null>(null);
+  const { storageKey } = props;
+  const [height, setHeightState] = useState<number | null>(() => {
+    const saved = storageKey ? Number(localStorage.getItem(storageKey)) : 0;
+    return saved >= MIN_HEIGHT ? saved : null;
+  });
+  const setHeight = (h: number | null) => {
+    setHeightState(h);
+    if (!storageKey) return;
+    if (h === null) localStorage.removeItem(storageKey);
+    else localStorage.setItem(storageKey, String(h));
+  };
+  const defaultMax = props.defaultMax === undefined ? DEFAULT_MAX : props.defaultMax;
 
   const startResize = (e: PointerEvent<HTMLDivElement>) => {
     const box = boxRef.current;
@@ -45,7 +60,7 @@ export function ResizableBox(props: {
       <div
         ref={boxRef}
         className={`overflow-auto ${props.className ?? ''}`}
-        style={height === null ? { maxHeight: DEFAULT_MAX } : { height, maxHeight: 'none' }}
+        style={height === null ? { maxHeight: defaultMax ?? 'none' } : { height, maxHeight: 'none' }}
       >
         {props.children}
       </div>

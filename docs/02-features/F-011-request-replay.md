@@ -149,7 +149,7 @@ Qrup **ssenari** kimi işləyir: API-lər sırayla göndərilir, birinin cavabı
 **Qrup başlığında ▶ (Ardıcıl işlət):**
 - Qrupdakı API-lər **yuxarıdan aşağı** sırayla göndərilir; sıra API-ləri qrup içində ⠿ ilə sürükləməklə dəyişir (sətirlər nömrələnir).
 - Dayanır: şəbəkə xətası, skript xətası, `stop()`; **post-skripti olmayan** API-də 4xx/5xx (post-skript varsa, qərarı o verir). ■ ilə əl ilə dayandırılır.
-- Enable aktiv olmalıdır (Send kimi). Tab **lokal deyilsə** (prod) əvvəl təsdiq soruşur: real məlumat dəyişə bilər.
+- Enable aktiv olmalıdır (Send kimi). Təsdiq soruşulmur — lokal və deploy olunmuş saytda dərhal işləyir (prod təsdiqi 2.5.34-də istifadəçinin istəyi ilə götürüldü).
 - Nəticə qrup başlığının altında: hər addımın statusu, müddəti, xətası; sonda `vars`. Hər API-nin son cavabı (log-larla) öz formasında görünür.
 - **Dəyişənlər qrupa aiddir** və IndexedDB-də qrupla saxlanılır; tək Send də həmin dəyişənləri işlədir və yeniləyir. Qrupsuz API-nin Send-i boş `vars` ilə işləyir. "vars-ı sıfırla" ilə təmizlənir.
 - Skriptlər saytın səhifəsinin içində, DevTools konsolu kimi işləyir (`Runtime.evaluate`) — saytın CSP-si mane olmur; localhost və deploy olunmuş saytda eyni işləyir.
@@ -184,7 +184,7 @@ Qrup **həmkara fayl kimi** göndərilir: o, Import edəndə eyni qrupu, içind�
 - [ ] API-ni sürükləyib qrupa atmaq (qrupsuzdan və ya başqa qrupdan) və Qrupsuz-a qaytarmaq olur
 - [ ] Qrupun 🔑 tokeni: varsa içindəki sorğular onu, yoxdursa ümumi tokeni işlədir; ümumi 🔑 tokeni olan qrupa toxunmur; Tokeni sil → ümumi tokenə qayıdır
 - [ ] 🧩 Skript: pre / post skript yazmaq olur, yadda qalır; `{{ad}}` vars-dan əvəz olunur; log və skript xətası cavabda görünür
-- [ ] ▶ qrupu sırayla işlədir; 1-ci API-nin cavabından götürülən dəyər 2-ci API-də işlənir; xəta / stop() / ■ → dayanır; prod tab-da təsdiq soruşur
+- [ ] ▶ qrupu sırayla işlədir; 1-ci API-nin cavabından götürülən dəyər 2-ci API-də işlənir; xəta / stop() / ■ → dayanır; təsdiq soruşmur
 - [ ] Qrup içində API-lərin sırası sürükləmə ilə dəyişir və qalır
 - [ ] ⬇ Export → .apilens.json; ⬆ Import → eyni qrup, API-lər (sıra ilə) və skriptlər yaranır; ad təkrarlananda "(2)"; tokenlər və vars faylda yoxdur; səhv fayl → qırmızı toast
 
@@ -211,7 +211,7 @@ Qrup **həmkara fayl kimi** göndərilir: o, Import edəndə eyni qrupu, içind�
 | R10 | Token avtomatik götürülsün | **Bəli** — 🔑 Token düyməsi; bütün mənbələr yoxlanılır, bütün sorğulara tətbiq olunur, IndexedDB-də daimi saxlanılır (2026-12-07, 2.5.18) |
 | R11 | Postman-da qruplaşdırma | **Bəli** — ＋ Yeni qrup, ad + qrupsuz API-lərdən seçim (boş qrup da olar); qruplar IndexedDB-də daimi, API-lər yaddaşda ; sürükləmə ilə sıra və qrupa köçürmə (2026-12-07, 2.5.22–2.5.24) |
 | R12 | Qrupun öz tokeni | **Bəli** — qrup başlığında 🔑 (Yadda saxla / Tokeni sil); varsa qrupun tokeni, yoxdursa ümumi 🔑 token; qrupun tokeni üstündür (2026-12-07, 2.5.30) |
-| R13 | Ardıcıl ssenari | **Bəli — tam JS skript (B variantı)**: pre / post skript, `vars`, `{{ad}}`, qrupda ▶ ardıcıl işlətmə; dəyişənlər qrupa aid, prod-da təsdiq (2026-12-08, 2.5.31) |
+| R13 | Ardıcıl ssenari | **Bəli — tam JS skript (B variantı)**: pre / post skript, `vars`, `{{ad}}`, qrupda ▶ ardıcıl işlətmə; dəyişənlər qrupa aid (2026-12-08, 2.5.31); prod təsdiqi yoxdur (2.5.34) |
 | R14 | Qrupu başqa user-ə göndərmək | **Bəli — JSON fayl** (⬇ Export / ⬆ Import); tokenlər, vars və cavablar faylda olmur (2026-12-08, 2.5.32) |
 
 ## Kod

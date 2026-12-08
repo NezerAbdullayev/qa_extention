@@ -12,6 +12,7 @@
  *
  * TODO (F-001): console errors / exceptions, redirect chain, masking (F-005).
  */
+import { caseLabel } from '../shared/cases';
 import { db, settingsDb } from './db';
 import { buildHar } from '../shared/har';
 import { deleteAllSaved, deleteSaved, getSaved, listSaved, renameSaved, saveApi } from './saved';
@@ -161,7 +162,7 @@ async function runGroup(groupId: string, tab: number): Promise<void> {
     running: true,
     at: Date.now(),
     steps: items.map((i) => {
-      const kase = i.cases?.find((c) => c.id === i.caseId)?.name; // R16: which variant ran
+      const kase = caseLabel(i); // R16 / R17: which variant(s) ran
       return { id: i.id, name: kase ? `${i.name} · ${kase}` : i.name, state: 'pending' as const };
     }),
   };
@@ -234,7 +235,7 @@ function snapshot(): RecorderState {
       failed: i.last?.error !== undefined || (i.last?.scriptError !== undefined && i.last.status === undefined),
       groupId: i.groupId,
       scripted: !!(i.preScript?.trim() || i.postScript?.trim()),
-      caseName: i.cases?.find((c) => c.id === i.caseId)?.name,
+      caseName: caseLabel(i),
     })),
     postmanGroups: [...postmanGroups.values()],
     postmanRuns: Object.fromEntries(postmanRuns),
@@ -960,6 +961,19 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         scheduleBroadcast();
         return null;
       }
+      case 'POSTMAN_CASE_SETS': {
+        const item = postman.get(msg.id);
+        if (!item) return null;
+        const sets = msg.sets.map((s) => {
+          const set = { ...s };
+          if (!set.caseId || !set.cases.some((c) => c.id === set.caseId)) delete set.caseId;
+          return set;
+        });
+        if (sets.length) item.caseSets = sets;
+        else delete item.caseSets;
+        scheduleBroadcast();
+        return null;
+      }
       case 'POSTMAN_SCRIPTS': {
         const item = postman.get(msg.id);
         if (!item) return null;
@@ -1018,6 +1032,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
             if (f.postScript) item.postScript = f.postScript;
             if (f.cases) item.cases = f.cases;
             if (f.caseId) item.caseId = f.caseId;
+            if (f.caseSets) item.caseSets = f.caseSets;
             retoken(item); // the importer's own 🔑 token
             postman.set(item.id, item);
           }

@@ -259,3 +259,11 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 
 ### Geniş pəncərə — split görünüş (2.9.0)
 Panel ayrıca pəncərədə və en ≥ 900px olanda (D6, "Qeyd" / "Saxlanılanlar" tabları ilə eyni `useSplitLayout`): siyahı (modullar, qruplar, qrupsuz API-lər) solda qalır, API-yə klik onun formasını **sağ paneldə** açır; sətir mavi ilə seçili görünür. Ara xətt sürüşdürülür (en yadda qalır), ✕ və ya eyni sətrə ikinci klik bağlayır. Dar pəncərədə / yan paneldə forma əvvəlki kimi sətrin altında açılır.
+
+## R17 — Case qrupları (2.10.0)
+Bir API-nin bir neçə dəyəri müxtəlif variantlarla dəyişirsə (məs. `applicationType` və region), hər dəyər üçün ayrıca **case qrupu** yaradılır:
+- Formada ilk siyahı əvvəlki kimi "🗂 Case"-dir (`cases` / `caseId`); altında **＋ Case qrupu** yeni adlı siyahı yaradır (`caseSets[]: {id, name, cases, caseId}`) və onun dialoqunu açır.
+- Hər qrupun öz dropdown-u və ⚙ dialoqu var; dialoqda qrupun adı dəyişdirilir, **🗂 Qrupu sil** təsdiqlə silir. Case-lər, ⧉ kopya, 📋 Array-dan əlavə et — ilk siyahıdakı kimi.
+- Göndərəndə (Send və ▶) bütün qruplardan seçilən case-lərin dəyərləri birləşdirilir (`shared/cases.ts` → `caseData`): ilk siyahı, sonra qruplar sırası ilə; eyni açar olsa sonrakı qrupun dəyəri götürülür. Skriptdə hamısı `data`-dadır.
+- Sətirdəki mavi nişan və ▶ addım adı seçilənlərin adlarını `Qeydiyyat · Bakı` kimi göstərir.
+- Export / import `caseSets`-i daşıyır; səhv qrup atılır, fayl yox. Köhnə məlumat / fayllar (yalnız `cases`) dəyişmədən işləyir.

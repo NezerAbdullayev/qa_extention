@@ -3,6 +3,7 @@ import { t } from '../shared/i18n';
 import type {
   PanelMessage,
   PostmanCase,
+  PostmanCaseSet,
   PostmanItem,
   PostmanRequest,
   PostmanResponse,
@@ -701,7 +702,10 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
   /** R16: this API's cases + the selected one; the ⚙ popup. */
   const [cases, setCases] = useState<PostmanCase[]>([]);
   const [caseId, setCaseId] = useState<string | null>(null);
-  const [caseOpen, setCaseOpen] = useState(false);
+  /** R17: extra case groups (each its own dropdown). */
+  const [sets, setSets] = useState<PostmanCaseSet[]>([]);
+  /** Open case popup: 'main' = the first list, otherwise an extra group's id. */
+  const [caseOpen, setCaseOpen] = useState<string | null>(null);
   const [name, setName] = useState('');
 
   useEffect(() => {
@@ -713,6 +717,7 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
       setName(item.name);
       setCases(item.cases ?? []);
       setCaseId(item.caseId ?? null);
+      setSets(item.caseSets ?? []);
     });
     return () => {
       clearTimeout(saveTimer.current);
@@ -735,6 +740,19 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
     setCaseId(id2);
     void send({ type: 'POSTMAN_CASES', id, cases: next, caseId: id2 });
   };
+  const saveSets = (next: PostmanCaseSet[]) => {
+    setSets(next);
+    void send({ type: 'POSTMAN_CASE_SETS', id, sets: next });
+  };
+  const patchSet = (setId: string, patch: Partial<PostmanCaseSet>) =>
+    saveSets(sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)));
+  /** ＋ Case qrupu: a new empty group, its popup opens at once. */
+  const addSet = () => {
+    const set: PostmanCaseSet = { id: crypto.randomUUID(), name: `${t('postman_case')} ${sets.length + 2}`, cases: [] };
+    saveSets([...sets, set]);
+    setCaseOpen(set.id);
+  };
+  const openSet = sets.find((s) => s.id === caseOpen);
   const saveScripts = (next: Scripts) => {
     setScripts(next);
     void send({ type: 'POSTMAN_SCRIPTS', id, ...next });
@@ -842,19 +860,61 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
         )}
       </section>
 
-      <CaseRow
-        cases={cases}
-        caseId={caseId}
-        onSelect={(c) => saveCases(cases, c)}
-        onOpen={() => setCaseOpen(true)}
-      />
-      {caseOpen && (
+      <div className="space-y-1.5">
+        <CaseRow
+          label={t('postman_case')}
+          cases={cases}
+          caseId={caseId}
+          onSelect={(c) => saveCases(cases, c)}
+          onOpen={() => setCaseOpen('main')}
+        />
+        {/* R17: extra case groups — one dropdown each; their values are added together */}
+        {sets.map((s) => (
+          <CaseRow
+            key={s.id}
+            label={s.name}
+            cases={s.cases}
+            caseId={s.caseId ?? null}
+            onSelect={(c) => patchSet(s.id, { caseId: c ?? undefined })}
+            onOpen={() => setCaseOpen(s.id)}
+          />
+        ))}
+        {(cases.length > 0 || sets.length > 0) && (
+          <button
+            type="button"
+            onClick={addSet}
+            title={t('postman_case_set_new_title')}
+            className="rounded px-1.5 py-0.5 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/10"
+          >
+            ＋ {t('postman_case_set_new')}
+          </button>
+        )}
+      </div>
+      {caseOpen === 'main' && (
         <CaseDialog
           name={name}
           cases={cases}
           currentId={caseId ?? undefined}
           onSave={saveCases}
-          onClose={() => setCaseOpen(false)}
+          onClose={() => setCaseOpen(null)}
+        />
+      )}
+      {openSet && (
+        <CaseDialog
+          key={openSet.id}
+          name={name}
+          setName={openSet.name}
+          cases={openSet.cases}
+          currentId={openSet.caseId}
+          onSave={(next, selected, setName) =>
+            patchSet(openSet.id, {
+              cases: next,
+              caseId: selected && next.some((c) => c.id === selected) ? selected : undefined,
+              name: setName ?? openSet.name,
+            })
+          }
+          onDeleteSet={() => saveSets(sets.filter((s) => s.id !== openSet.id))}
+          onClose={() => setCaseOpen(null)}
         />
       )}
       <ScriptButton scripts={scripts} onOpen={() => setScriptOpen(true)} />
@@ -884,6 +944,8 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
 
 /** R16: "🗂 Case: [▾] ⚙" — pick the variant this API is sent with; ⚙ edits the cases. */
 function CaseRow(props: {
+  /** "Case" for the first list, the group's name for an extra one (R17). */
+  label: string;
   cases: PostmanCase[];
   caseId: string | null;
   onSelect: (id: string | null) => void;
@@ -893,7 +955,7 @@ function CaseRow(props: {
   return (
     <div className="space-y-1">
     <div className="flex min-w-0 items-center gap-1.5">
-      <span className="shrink-0 font-semibold text-slate-600">🗂 {t('postman_case')}</span>
+      <span className="max-w-[40%] shrink-0 truncate font-semibold text-slate-600" title={props.label}>🗂 {props.label}</span>
       {props.cases.length > 0 && (
         // long case names: the select takes the free width and cuts its text, never wider
         <select

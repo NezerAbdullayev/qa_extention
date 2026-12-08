@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.10.0] — 2026-12-08
+### Added
+- F-011 Postman R17 — **＋ Case qrupu**: bir API-də bir neçə case siyahısı, hər birinin öz adı və dropdown-u (məs. biri `applicationType`, biri başqa body dəyəri üçün). Seçilən bütün case-lərin dəyərləri birlikdə qoyulur (eyni açarda sonrakı qrup üstündür); sətirdə və ▶ addımlarında adlar `A · B` kimi görünür. Qrupun adı dialoqda dəyişdirilir, 🗑 ilə silinir (təsdiqlə). Export / import case qruplarını da daşıyır; köhnə məlumat və fayllar olduğu kimi işləyir.
+
 ## [2.9.1] — 2026-12-08
 ### Added
 - F-011 Postman ▶: qrupun işləmə nəticəsi paneli (addımlar + vars) iş bitəndən sonra ✕ ilə bağlanır; vars silinmir, yeni ▶ işə salınanda panel yenidən görünür.

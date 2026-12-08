@@ -77,6 +77,7 @@ export interface PostmanFileItem {
   postScript?: string;
   cases?: PostmanCase[];
   caseId?: string;
+  caseSets?: PostmanCaseSet[];
 }
 
 /** R14 ⬇: a group as a file, to send to a colleague (⬆ Import). */
@@ -207,6 +208,16 @@ export interface PostmanItem {
   /** R16: variants of this API — the selected one fills {{key}}. */
   cases?: PostmanCase[];
   /** R16: selected case (none = no case). */
+  caseId?: string;
+  /** R17: more case groups, each with its own dropdown (e.g. one per body value). */
+  caseSets?: PostmanCaseSet[];
+}
+
+/** R17: a named list of cases with its own selection; the first list stays in `cases`. */
+export interface PostmanCaseSet {
+  id: string;
+  name: string;
+  cases: PostmanCase[];
   caseId?: string;
 }
 
@@ -339,6 +350,8 @@ export type PanelMessage =
   | { type: 'POSTMAN_GROUP_TOKEN'; id: string; token: HeaderToken | null }
   /** R16: save an item's cases and the selected one. */
   | { type: 'POSTMAN_CASES'; id: string; cases: PostmanCase[]; caseId: string | null }
+  /** R17: save an item's extra case groups (the whole list). */
+  | { type: 'POSTMAN_CASE_SETS'; id: string; sets: PostmanCaseSet[] }
   /** R13: save an item's scripts. */
   | { type: 'POSTMAN_SCRIPTS'; id: string; pre: string; post: string }
   /** R13 ▶: send the group's items in order, in this tab. */

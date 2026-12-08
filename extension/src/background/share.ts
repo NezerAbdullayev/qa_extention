@@ -7,6 +7,7 @@
  */
 import type {
   PostmanCase,
+  PostmanCaseSet,
   PostmanFileItem,
   PostmanGroupFile,
   PostmanItem,
@@ -53,6 +54,7 @@ export function exportGroup(
         out.cases = i.cases;
         if (i.caseId) out.caseId = i.caseId;
       }
+      if (i.caseSets?.length) out.caseSets = i.caseSets;
       return out;
     });
   const group: PostmanGroupFile['group'] = { name, items: toFile(items) };
@@ -116,6 +118,18 @@ function parseOne(g: unknown): { name: string; items: PostmanFileItem[] } | null
     if (cases?.length) {
       item.cases = cases;
       if (str(i.caseId) && cases.some((c) => c.id === i.caseId)) item.caseId = i.caseId;
+    }
+    // R17: extra case groups — a broken one is dropped, not the file
+    if (Array.isArray(i.caseSets)) {
+      const sets: PostmanCaseSet[] = [];
+      for (const s of i.caseSets) {
+        if (!isObj(s) || !str(s.id) || !str(s.name)) continue;
+        const list = toCases(s.cases) ?? [];
+        const set: PostmanCaseSet = { id: s.id, name: s.name, cases: list };
+        if (str(s.caseId) && list.some((c) => c.id === s.caseId)) set.caseId = s.caseId;
+        sets.push(set);
+      }
+      if (sets.length) item.caseSets = sets;
     }
     out.push(item);
   }

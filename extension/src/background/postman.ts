@@ -6,6 +6,7 @@
  * session go along, the Origin is the app's own (CORS behaves as for the app itself), no
  * extra permission is needed and the request also shows up in "Qeyd" while recording.
  */
+import { caseData } from '../shared/cases';
 import { requestName } from '../shared/requestName';
 import type { PostmanItem, PostmanRequest, PostmanResponse, PostmanVars, RequestRecord } from '../shared/types';
 
@@ -69,8 +70,8 @@ function stepExpression(item: PostmanItem, vars: PostmanVars): string {
   const pre = item.preScript?.trim() ?? '';
   const post = item.postScript?.trim() ?? '';
   // R16: the selected case's values — {{key}} (before vars) and `data` in the scripts
-  const kase = item.cases?.find((c) => c.id === item.caseId);
-  const data = Object.fromEntries((kase?.values ?? []).filter(([k]) => k.trim() !== '').map(([k, v]) => [k.trim(), v]));
+  // R17: + the picked case of every extra case group
+  const data = caseData(item);
   const args = { req: item.edited, vars, data, limit: BODY_LIMIT, hasPost: post !== '' };
   return `(async (a) => {
   const logs = [];

@@ -14,10 +14,16 @@ export function CaseDialog(props: {
   cases: PostmanCase[];
   /** Case to show first (the selected one). */
   currentId?: string;
+  /** R17: name of an extra case group — editable in the title; undefined = the first list. */
+  setName?: string;
+  /** R17: delete this extra case group (asks once more). */
+  onDeleteSet?: () => void;
   /** `selectId`: the case shown when saved — becomes the selected one. */
-  onSave: (cases: PostmanCase[], selectId: string | null) => void;
+  onSave: (cases: PostmanCase[], selectId: string | null, setName?: string) => void;
   onClose: () => void;
 }) {
+  const [setName, setSetName] = useState(props.setName ?? '');
+  const [confirmDeleteSet, setConfirmDeleteSet] = useState(false);
   const [cases, setCases] = useState<PostmanCase[]>(() => structuredClone(props.cases));
   const [currentId, setCurrentId] = useState<string | undefined>(props.currentId ?? props.cases[0]?.id);
   const nameInput = useRef<HTMLInputElement>(null);
@@ -71,7 +77,7 @@ export function CaseDialog(props: {
       name: c.name.trim() || `${t('postman_case_default')} ${i + 1}`,
       values: c.values.filter(([k]) => k.trim() !== ''),
     }));
-    props.onSave(clean, currentId ?? null);
+    props.onSave(clean, currentId ?? null, props.setName === undefined ? undefined : setName.trim() || props.setName);
     props.onClose();
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -101,6 +107,37 @@ export function CaseDialog(props: {
           <h2 id="case-dialog-title" className="min-w-0 flex-1 truncate font-semibold">
             🗂 {t('postman_case_title')} · <span className="font-mono text-sm">{props.name}</span>
           </h2>
+          {props.onDeleteSet &&
+            (confirmDeleteSet ? (
+              <span className="flex shrink-0 items-center gap-1 text-xs">
+                <span className="text-red-600 dark:text-red-400">{t('postman_case_set_delete_confirm')}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    props.onDeleteSet?.();
+                    props.onClose();
+                  }}
+                  className="rounded bg-red-600 px-1.5 py-0.5 text-white hover:bg-red-500"
+                >
+                  {t('common_yes')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteSet(false)}
+                  className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-200"
+                >
+                  {t('common_no')}
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteSet(true)}
+                className="shrink-0 rounded px-2 py-0.5 text-xs text-red-600 hover:bg-red-50 dark:text-red-400"
+              >
+                🗑 {t('postman_case_set_delete')}
+              </button>
+            ))}
           <button
             type="button"
             onClick={props.onClose}
@@ -110,6 +147,17 @@ export function CaseDialog(props: {
             ✕
           </button>
         </div>
+        {props.setName !== undefined && (
+          <label className="flex items-center gap-1.5 px-4 pt-2 text-xs">
+            <span className="shrink-0 font-medium text-slate-600">{t('postman_case_set_name')}</span>
+            <input
+              value={setName}
+              onChange={(e) => setSetName(e.target.value)}
+              maxLength={40}
+              className={`${input} min-w-0 flex-1 font-sans`}
+            />
+          </label>
+        )}
         <p className="px-4 pt-1 text-xs text-slate-500">{t('postman_case_intro')}</p>
 
         {/* toolbar: ＋ new, 📋 from array, search; then the case list in its own scroll box

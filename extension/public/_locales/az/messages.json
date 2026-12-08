@@ -947,7 +947,7 @@
     "message": "Body-də istifadə: \"type\":\"{{applicationType}}\" (mətn) və ya \"code\":{{formCode}} (rəqəm, dırnaqsız). Skriptlərdə: data.applicationType. Eyni ad həm case-də, həm vars-da olsa — case-in dəyəri gedir."
   },
   "postman_help_case": {
-    "message": "🗂 Case — bir API-nin variantları (məs. Qeydiyyat / Məlumat dəyişikliyi): formada ⚙ Case-lər → case yaradın, ⧉ ilə oxşarını kopyalayın, açar → dəyər yazın. Dropdown-dan seçilən case-in dəyərləri {{açar}} yerinə qoyulur (vars-dan üstün), skriptdə data.açar. Send və ▶ seçilmiş case ilə gedir; sətirdə case-in adı görünür."
+    "message": "🗂 Case — bir API-nin variantları (məs. Qeydiyyat / Məlumat dəyişikliyi): formada ⚙ Case-lər → case yaradın, ⧉ ilə oxşarını kopyalayın, açar → dəyər yazın. Dropdown-dan seçilən case-in dəyərləri {{açar}} yerinə qoyulur (vars-dan üstün), skriptdə data.açar. Send və ▶ seçilmiş case ilə gedir; sətirdə case-in adı görünür. ＋ Case qrupu — başqa dəyər üçün ayrıca dropdown (məs. biri applicationType, biri region üçün); seçilən hamısı birlikdə qoyulur, eyni açar olsa sonrakı qrup üstündür."
   },
   "postman_case_from_array": {
     "message": "Array-dan əlavə et"
@@ -995,5 +995,20 @@
   },
   "postman_case_search_none": {
     "message": "Tapılmadı"
+  },
+  "postman_case_set_new": {
+    "message": "Case qrupu"
+  },
+  "postman_case_set_new_title": {
+    "message": "Başqa bir dəyər üçün ayrıca case siyahısı (öz dropdown-u ilə). Seçilən case-lərin hamısının dəyərləri birlikdə qoyulur."
+  },
+  "postman_case_set_name": {
+    "message": "Qrupun adı"
+  },
+  "postman_case_set_delete": {
+    "message": "Qrupu sil"
+  },
+  "postman_case_set_delete_confirm": {
+    "message": "Bu case qrupu silinsin?"
   }
 }

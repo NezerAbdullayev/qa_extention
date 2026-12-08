@@ -49,6 +49,15 @@
   --json-number: #9980ff;
 }
 
+/*
+ * Dropdown lists (<option>) are drawn by the OS on a white background — in the dark theme the
+ * swapped slate scale made their text light too (unreadable). Keep it black, everywhere.
+ */
+.dark option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
 html,
 body,
 #root {

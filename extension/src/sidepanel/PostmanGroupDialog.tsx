@@ -114,11 +114,11 @@ export function PostmanGroupDialog(props: {
               onChange={(e) => setParentId(e.target.value)}
               className="mt-1 w-full rounded border border-slate-300 bg-transparent px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-200"
             >
-              <option value="" className="bg-white text-slate-900">
+              <option value="">
                 {t('postman_module_none')}
               </option>
               {props.modules.map((m) => (
-                <option key={m.id} value={m.id} className="bg-white text-slate-900">
+                <option key={m.id} value={m.id}>
                   {m.name}
                 </option>
               ))}

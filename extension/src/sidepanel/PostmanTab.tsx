@@ -685,7 +685,7 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
           className={`${input} w-24 shrink-0`}
         >
           {(METHODS.includes(req.method) ? METHODS : [req.method, ...METHODS]).map((m) => (
-            <option key={m} value={m} className="bg-white text-slate-900">
+            <option key={m} value={m}>
               {m}
             </option>
           ))}

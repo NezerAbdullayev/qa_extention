@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.6.2] — 2026-12-08
+### Fixed
+- Dark mode: açılan siyahıların (select) seçimləri ağ fonda ağ yazı ilə görünmürdü (qrup pəncərəsində Modul, Postman-da method) — indi bütün siyahılarda yazı qaradır
+
 ## [2.6.1] — 2026-12-08
 ### Fixed
 - F-001: panel açılanda qeyd yenə başlamırdı, əgər aktiv tab qeyd oluna bilməyən səhifə idisə (adətən ↻ Reload-dan sonra `chrome://extensions`). İndi panel açıq ikən tab dəyişəndə / səhifə yüklənəndə qeyd özü başlayır (ilk uğurlu başlanğıca qədər). Əvvəlki paneldə basılmış ⏹ (bağlanması işlənməmiş olsa belə) yeni açılışı bloklamır

@@ -876,6 +876,7 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
           caseId={caseId}
           onSelect={(c) => saveCases(cases, c)}
           onOpen={() => setCaseOpen('main')}
+          onDelete={(cid) => saveCases(cases.filter((c) => c.id !== cid), null)}
         />
         {/* R17: extra case groups — one dropdown each; their values are added together */}
         {sets.map((s) => (
@@ -886,6 +887,7 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
             caseId={s.caseId ?? null}
             onSelect={(c) => patchSet(s.id, { caseId: c ?? undefined })}
             onOpen={() => setCaseOpen(s.id)}
+            onDelete={(cid) => patchSet(s.id, { cases: s.cases.filter((c) => c.id !== cid), caseId: undefined })}
           />
         ))}
         {(cases.length > 0 || sets.length > 0) && (
@@ -959,8 +961,11 @@ function CaseRow(props: {
   caseId: string | null;
   onSelect: (id: string | null) => void;
   onOpen: () => void;
+  /** 🗑 next to the dropdown: delete the selected case (asks once more). */
+  onDelete: (id: string) => void;
 }) {
   const current = props.cases.find((c) => c.id === props.caseId);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   return (
     <div className="space-y-1">
     <div className="flex min-w-0 items-center gap-1.5">
@@ -969,9 +974,12 @@ function CaseRow(props: {
         // long case names: the select takes the free width and cuts its text, never wider
         <select
           value={props.caseId ?? ''}
-          onChange={(e) => props.onSelect(e.target.value || null)}
+          onChange={(e) => {
+            setConfirmDelete(false); // the question was about the previous case
+            props.onSelect(e.target.value || null);
+          }}
           title={current?.name}
-          className="w-0 min-w-0 flex-1 truncate rounded border border-slate-300 bg-transparent px-2 py-1 text-xs focus:border-blue-500 focus:outline-none"
+          className="w-0 min-w-0 max-w-[400px] flex-1 truncate rounded border border-slate-300 bg-transparent px-2 py-1 text-xs focus:border-blue-500 focus:outline-none"
         >
           <option value="">{t('postman_case_off')}</option>
           {props.cases.map((c) => (
@@ -981,6 +989,39 @@ function CaseRow(props: {
           ))}
         </select>
       )}
+      {current &&
+        (confirmDelete ? (
+          <span className="flex shrink-0 items-center gap-1">
+            <span className="text-red-600 dark:text-red-400">{t('postman_case_delete_confirm')}</span>
+            <button
+              type="button"
+              onClick={() => {
+                props.onDelete(current.id);
+                setConfirmDelete(false);
+              }}
+              className="rounded bg-red-600 px-1.5 py-0.5 text-white hover:bg-red-500"
+            >
+              {t('common_yes')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-200"
+            >
+              {t('common_no')}
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmDelete(true)}
+            title={t('postman_case_delete_title')}
+            aria-label={t('postman_case_delete_title')}
+            className="shrink-0 rounded px-1.5 py-1 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+          >
+            🗑
+          </button>
+        ))}
       <button
         type="button"
         onClick={props.onOpen}

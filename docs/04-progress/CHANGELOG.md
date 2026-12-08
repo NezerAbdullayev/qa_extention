@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.10.2] — 2026-12-08
+### Added
+- F-011 Postman 🗂 Case: dropdown-un yanında **🗑** — seçilmiş case-i birbaşa silir (təsdiqlə: "Case silinsin? Bəli / Xeyr"); hər case qrupunda işləyir. Case dropdown-unun eni ən çox 400px.
+
 ## [2.10.1] — 2026-12-08
 ### Changed
 - F-011 Postman: API formasında **Headers** bağlı açılır (`▸ Headers · N`, klik ilə açılır); Body həmişə açıq qalır.

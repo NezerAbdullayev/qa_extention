@@ -1010,5 +1010,11 @@
   },
   "postman_case_set_delete_confirm": {
     "message": "Bu case qrupu silinsin?"
+  },
+  "postman_case_delete_title": {
+    "message": "Seçilmiş case-i sil"
+  },
+  "postman_case_delete_confirm": {
+    "message": "Case silinsin?"
   }
 }

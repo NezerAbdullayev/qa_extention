@@ -166,6 +166,17 @@ Qrup **həmkara fayl kimi** göndərilir: o, Import edəndə eyni qrupu, içind�
 - ⚠ Skriptlərin və body-nin içinə əl ilə yazılmış parol / token faylda qalır — göndərməzdən əvvəl yoxlayın.
 - Import olunan fayl format (`api-lens-postman-group`) və versiya ilə yoxlanılır; başqa fayl qəbul edilmir. Import olunmuş qrup adi qrup kimi IndexedDB-də daimi saxlanılır.
 
+### 📦 Modullar (R15, 2.6.0)
+**Modul** — qruplardan bir pillə yuxarı konteyner: içində **📁 qruplar** və **API-lər** olur.
+- Toolbar: **＋ Yeni modul** (＋ Yeni qrup-un yanında). Pəncərə qrupunku kimidir: ad + qrupsuz API-lərdən seçim (boş modul da olar).
+- Modul başlığı: ⠿ ▾ 📦 ad, say, ⬇ Export, 🔑, **＋📁** (modulun içində yeni qrup), ＋ (ad dəyiş / API əlavə et), ✕ (təsdiqlə — **içindəki qruplar və bütün API-lərlə** birlikdə silinir).
+- **Modulda ▶ yoxdur** — ardıcıl işlətmə yalnız qruplarda olur; modulun içindəki qrupların öz ▶-i, `vars`-ı, 🔑-u var. Modulun birbaşa içindəki API-lər tək-tək Send ilə göndərilir.
+- Qrup yaradanda / redaktə edəndə **Modul** seçilir (və ya "— Modulsuz —"). Modul modulun içinə qoyulmur (bir pillə).
+- Sürükləmə: qrupu modulun başlığının **ortasına** atmaq → modulun içinə; modulun içindəki qrupu üst səviyyədəki qrupun / modulun yuxarı / aşağı yarısına atmaq → çıxır. API-ni modula atmaq → modulun birbaşa API-si. Modulun öz sırası da sürükləmə ilə dəyişir.
+- 🔑 Token qaydası: API-nin qrupunun tokeni → (qrup modulun içindədirsə) **modulun tokeni** → ümumi 🔑 token.
+- ⬇ Export modulu bütöv fayl kimi verir (qruplar + API-lər + skriptlər, tokensiz); ⬆ Import modulu eyni quruluşla yaradır.
+- Modullar və içindəkilər IndexedDB-də qruplar kimi daimi saxlanılır.
+
 ## Qəbul meyarları
 - [ ] ✈ düymələri Enable-dan asılı olmayaraq həmişə görünür; Disable ikən Send bloklanır, Enable → işləyir
 - [ ] Qeyd və Saxlanmışlar-da ✈ basanda request Postman tab-ına düşür (sayğac artır)
@@ -188,6 +199,7 @@ Qrup **həmkara fayl kimi** göndərilir: o, Import edəndə eyni qrupu, içind�
 - [ ] 🧩 Skript: pre / post skript yazmaq olur, yadda qalır; `{{ad}}` vars-dan əvəz olunur; log və skript xətası cavabda görünür
 - [ ] ▶ qrupu sırayla işlədir; 1-ci API-nin cavabından götürülən dəyər 2-ci API-də işlənir; xəta / stop() / ■ → dayanır; təsdiq soruşmur
 - [ ] Qrup içində API-lərin sırası sürükləmə ilə dəyişir və qalır
+- [ ] 📦 Modul: yaratmaq, içinə qrup və API əlavə etmək (pəncərə + sürükləmə); modulda ▶ yoxdur, içindəki qruplarda var; silmə içindəkilərlə birlikdə; export / import modulu bütöv daşıyır
 - [ ] ⬇ Export → .apilens.json; ⬆ Import → eyni qrup, API-lər (sıra ilə) və skriptlər yaranır; ad təkrarlananda "(2)"; tokenlər və vars faylda yoxdur; səhv fayl → qırmızı toast
 
 ## Daxil deyil (ilk versiya)
@@ -215,6 +227,7 @@ Qrup **həmkara fayl kimi** göndərilir: o, Import edəndə eyni qrupu, içind�
 | R12 | Qrupun öz tokeni | **Bəli** — qrup başlığında 🔑 (Yadda saxla / Tokeni sil); varsa qrupun tokeni, yoxdursa ümumi 🔑 token; qrupun tokeni üstündür (2026-12-07, 2.5.30) |
 | R13 | Ardıcıl ssenari | **Bəli — tam JS skript (B variantı)**: pre / post skript, `vars`, `{{ad}}`, qrupda ▶ ardıcıl işlətmə; dəyişənlər qrupa aid (2026-12-08, 2.5.31); prod təsdiqi yoxdur (2.5.34) |
 | R14 | Qrupu başqa user-ə göndərmək | **Bəli — JSON fayl** (⬇ Export / ⬆ Import); tokenlər, vars və cavablar faylda olmur (2026-12-08, 2.5.32) |
+| R15 | Modullar | **Bəli** — qruplardan yuxarı konteyner (qruplar + API-lər), modulda ▶ yoxdur, içindəki qruplarda var; bir pillə (modul modula girmir) (2026-12-08, 2.6.0) |
 
 ## Kod
 - `extension/src/background/postman.ts` — header süzgəci (`Cookie`, `Origin`, `Sec-*`, `:authority`…), səhifədə işləyən `fetch` (arqumentlər JSON kimi ötürülür, koda yapışdırılmır), debugger sessiyası paylaşılır / müvəqqəti qoşulur.

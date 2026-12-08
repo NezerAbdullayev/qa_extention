@@ -68,7 +68,10 @@ export function postmanName(r: PostmanRequest): string {
 function stepExpression(item: PostmanItem, vars: PostmanVars): string {
   const pre = item.preScript?.trim() ?? '';
   const post = item.postScript?.trim() ?? '';
-  const args = { req: item.edited, vars, limit: BODY_LIMIT, hasPost: post !== '' };
+  // R16: the selected case's values — {{key}} (before vars) and `data` in the scripts
+  const kase = item.cases?.find((c) => c.id === item.caseId);
+  const data = Object.fromEntries((kase?.values ?? []).filter(([k]) => k.trim() !== '').map(([k, v]) => [k.trim(), v]));
+  const args = { req: item.edited, vars, data, limit: BODY_LIMIT, hasPost: post !== '' };
   return `(async (a) => {
   const logs = [];
   const fmt = (v) => { if (typeof v === 'string') return v; try { return JSON.stringify(v); } catch { return String(v); } };
@@ -77,17 +80,18 @@ function stepExpression(item: PostmanItem, vars: PostmanVars): string {
   let stopMsg = 'stop()';
   const stop = (m) => { if (m !== undefined) stopMsg = String(m); throw STOP; };
   const vars = a.vars;
+  const data = a.data;
   const req = { method: a.req.method, url: a.req.url, headers: Object.fromEntries(a.req.headers), body: a.req.body };
   const out = (o) => { let v = {}; try { v = JSON.parse(JSON.stringify(vars)); } catch {} return { ...o, vars: v, logs }; };
   const scriptError = (phase, e) => ({ phase, stop: e === STOP, message: e === STOP ? stopMsg : String((e && e.stack) || e) });
   try {
-    await (async (vars, req, log, stop) => {
+    await (async (vars, req, log, stop, data) => {
 ${pre}
-    })(vars, req, log, stop);
+    })(vars, req, log, stop, data);
   } catch (e) {
     return out({ scriptError: scriptError('pre', e), ms: 0 });
   }
-  const pick = (k) => k.split('.').reduce((o, p) => (o == null ? undefined : o[p]), vars);
+  const pick = (k) => (Object.prototype.hasOwnProperty.call(data, k) ? data[k] : k.split('.').reduce((o, p) => (o == null ? undefined : o[p]), vars));
   const sub = (s) => String(s).replace(/\\{\\{\\s*([\\w$.-]+)\\s*\\}\\}/g, (m, k) => {
     const v = pick(k);
     return v === undefined ? m : typeof v === 'string' ? v : JSON.stringify(v);
@@ -116,9 +120,9 @@ ${pre}
     try { json = JSON.parse(r.body); } catch {}
     const res = { status: r.status, statusText: r.statusText, headers: r.headers, body: r.body, json, ms: r.ms, ok: r.status >= 200 && r.status < 300 };
     try {
-      await (async (vars, req, res, log, stop) => {
+      await (async (vars, req, res, log, stop, data) => {
 ${post}
-      })(vars, req, res, log, stop);
+      })(vars, req, res, log, stop, data);
     } catch (e) {
       return out({ ...r, scriptError: scriptError('post', e) });
     }

@@ -1,0 +1,215 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { t } from '../shared/i18n';
+import type { PostmanCase } from '../shared/types';
+
+/**
+ * F-011 R16 — the cases (variants) of one API in a popup: a list of cases on top, the chosen
+ * one's name and key → value rows below. ＋ new, ⧉ copy (similar cases differ in a few values),
+ * ✕ delete. Changes stay in the dialog until "Yadda saxla" (Ctrl+S).
+ */
+export function CaseDialog(props: {
+  /** API name — in the title. */
+  name: string;
+  cases: PostmanCase[];
+  /** Case to show first (the selected one). */
+  currentId?: string;
+  /** `selectId`: the case shown when saved — becomes the selected one. */
+  onSave: (cases: PostmanCase[], selectId: string | null) => void;
+  onClose: () => void;
+}) {
+  const [cases, setCases] = useState<PostmanCase[]>(() => structuredClone(props.cases));
+  const [currentId, setCurrentId] = useState<string | undefined>(props.currentId ?? props.cases[0]?.id);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const current = cases.find((c) => c.id === currentId);
+
+  useEffect(() => nameInput.current?.focus(), [currentId]);
+
+  const update = (next: PostmanCase) => setCases((list) => list.map((c) => (c.id === next.id ? next : c)));
+  const add = (from?: PostmanCase) => {
+    const c: PostmanCase = from
+      ? { id: crypto.randomUUID(), name: `${from.name} (${t('postman_case_copy_suffix')})`, values: structuredClone(from.values) }
+      : { id: crypto.randomUUID(), name: `${t('postman_case_default')} ${cases.length + 1}`, values: current ? current.values.map(([k]) => [k, '']) : [['', '']] };
+    setCases((list) => [...list, c]);
+    setCurrentId(c.id);
+  };
+  const remove = (id: string) => {
+    const i = cases.findIndex((c) => c.id === id);
+    const rest = cases.filter((c) => c.id !== id);
+    setCases(rest);
+    setCurrentId(rest[Math.min(i, rest.length - 1)]?.id);
+  };
+  const setRow = (i: number, pair: [string, string]) =>
+    current && update({ ...current, values: current.values.map((p, j) => (j === i ? pair : p)) });
+
+  const save = () => {
+    // empty names get a default, empty rows are dropped
+    const clean = cases.map((c, i) => ({
+      ...c,
+      name: c.name.trim() || `${t('postman_case_default')} ${i + 1}`,
+      values: c.values.filter(([k]) => k.trim() !== ''),
+    }));
+    props.onSave(clean, currentId ?? null);
+    props.onClose();
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') props.onClose();
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      save();
+    }
+  };
+
+  const input =
+    'rounded border border-slate-300 bg-transparent px-2 py-1 font-mono text-xs focus:border-blue-500 focus:outline-none';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-3 pt-10"
+      onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}
+      onKeyDown={onKeyDown}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="case-dialog-title"
+        className="flex max-h-[calc(100vh-4rem)] w-full max-w-2xl flex-col rounded-lg border border-slate-200 bg-surface shadow-xl"
+      >
+        <div className="flex items-center gap-2 px-4 pt-3">
+          <h2 id="case-dialog-title" className="min-w-0 flex-1 truncate font-semibold">
+            🗂 {t('postman_case_title')} · <span className="font-mono text-sm">{props.name}</span>
+          </h2>
+          <button
+            type="button"
+            onClick={props.onClose}
+            aria-label={t('common_cancel')}
+            className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-800"
+          >
+            ✕
+          </button>
+        </div>
+        <p className="px-4 pt-1 text-xs text-slate-500">{t('postman_case_intro')}</p>
+
+        {/* case list — like tabs, wraps when there are many */}
+        <div className="mt-2 flex flex-wrap items-center gap-1 border-b border-slate-200 px-4 pb-2">
+          {cases.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setCurrentId(c.id)}
+              className={`max-w-[12rem] truncate rounded px-2 py-1 text-xs ${
+                c.id === currentId
+                  ? 'bg-blue-600 font-medium text-white'
+                  : 'border border-slate-300 text-slate-600 hover:border-blue-600'
+              }`}
+            >
+              {c.name || '—'}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => add()}
+            className="rounded px-2 py-1 text-xs text-blue-700 hover:bg-slate-100 dark:text-blue-400"
+          >
+            ＋ {t('postman_case_new')}
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3 text-xs">
+          {!current ? (
+            <p className="py-6 text-center text-slate-400">{t('postman_case_none_yet')}</p>
+          ) : (
+            <>
+              <div className="flex items-center gap-1.5">
+                <label className="shrink-0 font-medium text-slate-600" htmlFor="case-name">
+                  {t('postman_case_name')}
+                </label>
+                <input
+                  id="case-name"
+                  ref={nameInput}
+                  value={current.name}
+                  onChange={(e) => update({ ...current, name: e.target.value })}
+                  maxLength={60}
+                  className={`${input} min-w-0 flex-1 font-sans`}
+                />
+                <button
+                  type="button"
+                  onClick={() => add(current)}
+                  title={t('postman_case_copy')}
+                  className="shrink-0 rounded px-2 py-1 text-slate-600 hover:bg-slate-100"
+                >
+                  ⧉ {t('postman_case_copy')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => remove(current.id)}
+                  className="shrink-0 rounded px-2 py-1 text-red-600 hover:bg-red-50 dark:text-red-400"
+                >
+                  ✕ {t('postman_case_delete')}
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex gap-1 text-slate-500">
+                  <span className="w-2/5">{t('postman_case_key')}</span>
+                  <span className="flex-1">{t('postman_case_value')}</span>
+                </div>
+                {current.values.map(([k, v], i) => (
+                  <div key={i} className="flex gap-1">
+                    <input
+                      value={k}
+                      onChange={(e) => setRow(i, [e.target.value, v])}
+                      placeholder="applicationType"
+                      spellCheck={false}
+                      className={`${input} w-2/5 min-w-0`}
+                    />
+                    <input
+                      value={v}
+                      onChange={(e) => setRow(i, [k, e.target.value])}
+                      placeholder="REGISTRATION"
+                      spellCheck={false}
+                      className={`${input} min-w-0 flex-1`}
+                    />
+                    <button
+                      type="button"
+                      aria-label={t('postman_remove_header')}
+                      onClick={() => update({ ...current, values: current.values.filter((_, j) => j !== i) })}
+                      className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-800"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => update({ ...current, values: [...current.values, ['', '']] })}
+                  className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-100"
+                >
+                  + {t('postman_case_add_value')}
+                </button>
+              </div>
+              <p className="text-slate-400">{t('postman_case_use_hint')}</p>
+            </>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 border-t border-slate-200 px-4 py-2.5">
+          <span className="flex-1 text-xs text-slate-400">{t('postman_script_save_hint')}</span>
+          <button
+            type="button"
+            onClick={props.onClose}
+            className="rounded px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100"
+          >
+            {t('common_cancel')}
+          </button>
+          <button
+            type="button"
+            onClick={save}
+            className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500"
+          >
+            {t('postman_gtoken_save')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

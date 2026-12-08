@@ -75,6 +75,8 @@ export interface PostmanFileItem {
   edited: PostmanRequest;
   preScript?: string;
   postScript?: string;
+  cases?: PostmanCase[];
+  caseId?: string;
 }
 
 /** R14 ⬇: a group as a file, to send to a colleague (⬆ Import). */
@@ -202,6 +204,17 @@ export interface PostmanItem {
   /** R13: scripts run before the request / after the response. */
   preScript?: string;
   postScript?: string;
+  /** R16: variants of this API — the selected one fills {{key}}. */
+  cases?: PostmanCase[];
+  /** R16: selected case (none = no case). */
+  caseId?: string;
+}
+
+/** R16: one variant of an API — name + key → value (used as {{key}}, `data.key` in scripts). */
+export interface PostmanCase {
+  id: string;
+  name: string;
+  values: [string, string][];
 }
 
 /** F-011: light list row of the "Postman" tab. */
@@ -215,6 +228,8 @@ export interface PostmanRow {
   groupId?: string;
   /** R13: has a pre or post script. */
   scripted?: boolean;
+  /** R16: name of the selected case. */
+  caseName?: string;
 }
 
 /** F-010 State Watcher: one `data-watch` item of the page. */
@@ -322,6 +337,8 @@ export type PanelMessage =
   | { type: 'POSTMAN_ITEM_GROUP'; id: string; groupId: string | null; beforeId?: string | null }
   /** R12: set (or with null remove) a group's own token. */
   | { type: 'POSTMAN_GROUP_TOKEN'; id: string; token: HeaderToken | null }
+  /** R16: save an item's cases and the selected one. */
+  | { type: 'POSTMAN_CASES'; id: string; cases: PostmanCase[]; caseId: string | null }
   /** R13: save an item's scripts. */
   | { type: 'POSTMAN_SCRIPTS'; id: string; pre: string; post: string }
   /** R13 ▶: send the group's items in order, in this tab. */

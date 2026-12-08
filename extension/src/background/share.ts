@@ -6,6 +6,7 @@
  * import the colleague's own 🔑 token is applied.
  */
 import type {
+  PostmanCase,
   PostmanFileItem,
   PostmanGroupFile,
   PostmanItem,
@@ -48,6 +49,10 @@ export function exportGroup(
       };
       if (i.preScript?.trim()) out.preScript = i.preScript;
       if (i.postScript?.trim()) out.postScript = i.postScript;
+      if (i.cases?.length) {
+        out.cases = i.cases;
+        if (i.caseId) out.caseId = i.caseId;
+      }
       return out;
     });
   const group: PostmanGroupFile['group'] = { name, items: toFile(items) };
@@ -107,9 +112,28 @@ function parseOne(g: unknown): { name: string; items: PostmanFileItem[] } | null
     const item: PostmanFileItem = { name: i.name, original, edited };
     if (str(i.preScript) && i.preScript.trim()) item.preScript = i.preScript;
     if (str(i.postScript) && i.postScript.trim()) item.postScript = i.postScript;
+    const cases = toCases(i.cases);
+    if (cases?.length) {
+      item.cases = cases;
+      if (str(i.caseId) && cases.some((c) => c.id === i.caseId)) item.caseId = i.caseId;
+    }
     out.push(item);
   }
   return { name: name.trim(), items: out };
+}
+
+/** R16: cases of an imported API — invalid ones are dropped, not the whole file. */
+function toCases(v: unknown): PostmanCase[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: PostmanCase[] = [];
+  for (const c of v) {
+    if (!isObj(c) || !str(c.id) || !str(c.name) || !Array.isArray(c.values)) continue;
+    const values = c.values.filter(
+      (p): p is [string, string] => Array.isArray(p) && str(p[0]) && str(p[1]),
+    );
+    out.push({ id: c.id, name: c.name, values: values.map(([k, val]) => [k, val]) });
+  }
+  return out;
 }
 
 /** "Ad" → "Ad (2)", "Ad (3)" … until it is free (case-insensitive). */

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { t } from '../shared/i18n';
 import type {
   PanelMessage,
+  PostmanCase,
   PostmanItem,
   PostmanRequest,
   PostmanResponse,
@@ -22,6 +23,7 @@ import { ResizableBox } from './ResizableBox';
 import { PostmanGroupDialog } from './PostmanGroupDialog';
 import { GroupTokenDialog } from './GroupTokenDialog';
 import { ScriptDialog, type Scripts } from './ScriptDialog';
+import { CaseDialog } from './CaseDialog';
 import { download, fileStamp, safeFileName } from './download';
 
 const send = <T,>(msg: PanelMessage) => chrome.runtime.sendMessage(msg) as Promise<T>;
@@ -584,6 +586,14 @@ function PostmanItemRow(props: {
           <span className="w-5 shrink-0 text-right text-xs text-slate-400">{props.index + 1}.</span>
         )}
         <span className="min-w-0 flex-1 truncate font-mono text-xs">{row.name}</span>
+        {row.caseName && (
+          <span
+            title={t('postman_case_selected')}
+            className="max-w-[8rem] shrink-0 truncate rounded bg-blue-100 px-1.5 text-[10px] text-blue-700"
+          >
+            {row.caseName}
+          </span>
+        )}
         {row.scripted && (
           <span title={t('postman_script_has')} aria-label={t('postman_script_has')} className="shrink-0 text-xs">
             🧩
@@ -633,6 +643,10 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
   const [scripts, setScripts] = useState({ pre: '', post: '' });
   /** R13: the 🧩 popup (two tabs) is open. */
   const [scriptOpen, setScriptOpen] = useState(false);
+  /** R16: this API's cases + the selected one; the ⚙ popup. */
+  const [cases, setCases] = useState<PostmanCase[]>([]);
+  const [caseId, setCaseId] = useState<string | null>(null);
+  const [caseOpen, setCaseOpen] = useState(false);
   const [name, setName] = useState('');
 
   useEffect(() => {
@@ -642,6 +656,8 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
       setLast(item.last);
       setScripts({ pre: item.preScript ?? '', post: item.postScript ?? '' });
       setName(item.name);
+      setCases(item.cases ?? []);
+      setCaseId(item.caseId ?? null);
     });
     return () => {
       clearTimeout(saveTimer.current);
@@ -657,6 +673,12 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
       () => void send({ type: 'POSTMAN_UPDATE', id, request: next }),
       300,
     );
+  };
+  const saveCases = (next: PostmanCase[], selected: string | null) => {
+    const id2 = selected && next.some((c) => c.id === selected) ? selected : null;
+    setCases(next);
+    setCaseId(id2);
+    void send({ type: 'POSTMAN_CASES', id, cases: next, caseId: id2 });
   };
   const saveScripts = (next: Scripts) => {
     setScripts(next);
@@ -765,6 +787,21 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
         )}
       </section>
 
+      <CaseRow
+        cases={cases}
+        caseId={caseId}
+        onSelect={(c) => saveCases(cases, c)}
+        onOpen={() => setCaseOpen(true)}
+      />
+      {caseOpen && (
+        <CaseDialog
+          name={name}
+          cases={cases}
+          currentId={caseId ?? undefined}
+          onSave={saveCases}
+          onClose={() => setCaseOpen(false)}
+        />
+      )}
       <ScriptButton scripts={scripts} onOpen={() => setScriptOpen(true)} />
       {scriptOpen && (
         <ScriptDialog name={name} scripts={scripts} onSave={saveScripts} onClose={() => setScriptOpen(false)} />
@@ -786,6 +823,51 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
       </div>
 
       {last && <PostmanResult res={last} />}
+    </div>
+  );
+}
+
+/** R16: "🗂 Case: [▾] ⚙" — pick the variant this API is sent with; ⚙ edits the cases. */
+function CaseRow(props: {
+  cases: PostmanCase[];
+  caseId: string | null;
+  onSelect: (id: string | null) => void;
+  onOpen: () => void;
+}) {
+  const current = props.cases.find((c) => c.id === props.caseId);
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="font-semibold text-slate-600">🗂 {t('postman_case')}</span>
+      {props.cases.length > 0 && (
+        <select
+          value={props.caseId ?? ''}
+          onChange={(e) => props.onSelect(e.target.value || null)}
+          className="max-w-[14rem] rounded border border-slate-300 bg-transparent px-2 py-1 text-xs focus:border-blue-500 focus:outline-none"
+        >
+          <option value="">{t('postman_case_off')}</option>
+          {props.cases.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      )}
+      <button
+        type="button"
+        onClick={props.onOpen}
+        title={t('postman_case_edit')}
+        className="rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+      >
+        ⚙ {props.cases.length ? t('postman_case_edit_short') : t('postman_case_add_first')}
+      </button>
+      {current && current.values.length > 0 && (
+        <span
+          className="min-w-0 truncate font-mono text-slate-400"
+          title={current.values.map(([k, v]) => `{{${k}}} = ${v}`).join('\n')}
+        >
+          {current.values.map(([k, v]) => `${k}=${v}`).join(' · ')}
+        </span>
+      )}
     </div>
   );
 }
@@ -975,6 +1057,7 @@ const HELP_NOTES = [
   'postman_help_4',
   'postman_help_token',
   'postman_help_script',
+  'postman_help_case',
   'postman_help_share',
   'postman_help_5',
 ];

@@ -160,7 +160,10 @@ async function runGroup(groupId: string, tab: number): Promise<void> {
   const run: PostmanRun = {
     running: true,
     at: Date.now(),
-    steps: items.map((i) => ({ id: i.id, name: i.name, state: 'pending' })),
+    steps: items.map((i) => {
+      const kase = i.cases?.find((c) => c.id === i.caseId)?.name; // R16: which variant ran
+      return { id: i.id, name: kase ? `${i.name} · ${kase}` : i.name, state: 'pending' as const };
+    }),
   };
   postmanRuns.set(groupId, run);
   runStops.delete(groupId);
@@ -231,6 +234,7 @@ function snapshot(): RecorderState {
       failed: i.last?.error !== undefined || (i.last?.scriptError !== undefined && i.last.status === undefined),
       groupId: i.groupId,
       scripted: !!(i.preScript?.trim() || i.postScript?.trim()),
+      caseName: i.cases?.find((c) => c.id === i.caseId)?.name,
     })),
     postmanGroups: [...postmanGroups.values()],
     postmanRuns: Object.fromEntries(postmanRuns),
@@ -946,6 +950,16 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         scheduleBroadcast();
         return null;
       }
+      case 'POSTMAN_CASES': {
+        const item = postman.get(msg.id);
+        if (!item) return null;
+        if (msg.cases.length) item.cases = msg.cases;
+        else delete item.cases;
+        if (msg.caseId && msg.cases.some((c) => c.id === msg.caseId)) item.caseId = msg.caseId;
+        else delete item.caseId;
+        scheduleBroadcast();
+        return null;
+      }
       case 'POSTMAN_SCRIPTS': {
         const item = postman.get(msg.id);
         if (!item) return null;
@@ -1002,6 +1016,8 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
             };
             if (f.preScript) item.preScript = f.preScript;
             if (f.postScript) item.postScript = f.postScript;
+            if (f.cases) item.cases = f.cases;
+            if (f.caseId) item.caseId = f.caseId;
             retoken(item); // the importer's own 🔑 token
             postman.set(item.id, item);
           }

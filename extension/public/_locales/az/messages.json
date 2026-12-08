@@ -888,5 +888,65 @@
   },
   "postman_actions": {
     "message": "Digər əməliyyatlar — üzərinə gəlin"
+  },
+  "postman_case": {
+    "message": "Case"
+  },
+  "postman_case_off": {
+    "message": "— Case yoxdur —"
+  },
+  "postman_case_edit": {
+    "message": "Case-ləri redaktə et — yarat, kopyala, sil, dəyərləri dəyiş"
+  },
+  "postman_case_edit_short": {
+    "message": "Case-lər"
+  },
+  "postman_case_add_first": {
+    "message": "Case əlavə et"
+  },
+  "postman_case_selected": {
+    "message": "Seçilmiş case — Send və ▶ bununla gedir"
+  },
+  "postman_case_title": {
+    "message": "Case-lər"
+  },
+  "postman_case_intro": {
+    "message": "Bu API-nin variantları (məs. Qeydiyyat, Məlumat dəyişikliyi). Hər case-in açar → dəyər siyahısı var; formada dropdown-dan seçilən case-in dəyərləri URL / header / body-də {{açar}} yerinə qoyulur. Yalnız bu API-yə aiddir."
+  },
+  "postman_case_new": {
+    "message": "Yeni case"
+  },
+  "postman_case_default": {
+    "message": "Case"
+  },
+  "postman_case_copy": {
+    "message": "Kopyala"
+  },
+  "postman_case_copy_suffix": {
+    "message": "kopya"
+  },
+  "postman_case_delete": {
+    "message": "Sil"
+  },
+  "postman_case_name": {
+    "message": "Ad"
+  },
+  "postman_case_key": {
+    "message": "Açar ({{açar}})"
+  },
+  "postman_case_value": {
+    "message": "Dəyər"
+  },
+  "postman_case_add_value": {
+    "message": "Dəyər əlavə et"
+  },
+  "postman_case_none_yet": {
+    "message": "Hələ case yoxdur — ＋ Yeni case basın."
+  },
+  "postman_case_use_hint": {
+    "message": "Body-də istifadə: \"type\":\"{{applicationType}}\" (mətn) və ya \"code\":{{formCode}} (rəqəm, dırnaqsız). Skriptlərdə: data.applicationType. Eyni ad həm case-də, həm vars-da olsa — case-in dəyəri gedir."
+  },
+  "postman_help_case": {
+    "message": "🗂 Case — bir API-nin variantları (məs. Qeydiyyat / Məlumat dəyişikliyi): formada ⚙ Case-lər → case yaradın, ⧉ ilə oxşarını kopyalayın, açar → dəyər yazın. Dropdown-dan seçilən case-in dəyərləri {{açar}} yerinə qoyulur (vars-dan üstün), skriptdə data.açar. Send və ▶ seçilmiş case ilə gedir; sətirdə case-in adı görünür."
   }
 }

@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.7.0] — 2026-12-08
+### Added
+- F-011 Postman: **🗂 Case-lər** (R16) — hər API-nin variantları: formada "Case: [▾] ⚙"; ⚙ popup-da case yaratmaq, ⧉ kopyalamaq, silmək, açar → dəyər yazmaq. Seçilən case-in dəyərləri URL / header / body-də `{{açar}}` yerinə qoyulur (vars-dan üstün), skriptlərdə `data`. Send və ▶ seçilmiş case ilə gedir; API sətrində və ▶ addımlarında case-in adı görünür. Export / Import case-ləri daşıyır
+
 ## [2.6.8] — 2026-12-08
 ### Changed
 - F-011 Postman: qrup / modul açılıb-bağlananda gövdə **0.3 san** animasiya ilə sürüşür, ▸ oxu fırlanır; bağlı qrupun içi klaviatura fokusu almır

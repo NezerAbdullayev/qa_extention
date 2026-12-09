@@ -20,3 +20,9 @@ Extension kodu `extension/` qovluğundadır — React + TypeScript + Vite + Tail
 ## Töhfə qaydaları
 
 Bax: [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## Müəllif
+
+**Nəzər Abdullayev** — API Lens-in ideyası, dizaynı və bütün kodu ([NezerAbdullayev](https://github.com/NezerAbdullayev)).
+
+© 2026 Nəzər Abdullayev. Bütün hüquqlar qorunur.

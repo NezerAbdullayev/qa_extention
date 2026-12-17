@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.14.0] — 2026-12-17
+### Added
+- F-011 Postman: ↺ yanında kiçik **💾** düyməsi — formanın hazırkı vəziyyətini (method, URL, header, body) saxlayır; **↺** artıq ən əvvəlki sorğuya yox, son saxlanılana qaytarır.
+
 ## [2.13.0] — 2026-12-17
 ### Added
 - F-012 **Hər tab-ın öz paneli** (Inspect kimi): ikon paneli yalnız həmin tab-da açır / bağlayır; hər tab-ın qeydi, siyahısı, State-i və qrupsuz Postman sorğuları ayrıdır, bir neçə tab eyni anda yazılır. Saxlanmışlar, Postman qrupları və 🔑 token ortaqdır.

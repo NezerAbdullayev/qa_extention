@@ -493,8 +493,14 @@
   "postman_sending": {
     "message": "Göndərilir…"
   },
+  "postman_keep": {
+    "message": "Hazırkı vəziyyəti saxla — ↺ bura qaytaracaq"
+  },
+  "postman_kept": {
+    "message": "Saxlanıldı"
+  },
   "postman_reset": {
-    "message": "Orijinala qaytar"
+    "message": "Saxlanmış vəziyyətə qaytar (💾 basılmayıbsa — ilkin sorğuya)"
   },
   "postman_error": {
     "message": "Sorğu göndərilmədi"
@@ -506,7 +512,7 @@
     "message": "Network və ya Saxlanmışlar-da sətirdəki ✈ düyməsini basın — request bu siyahıya düşür (həmişə mümkündür)."
   },
   "postman_help_2": {
-    "message": "Sətrə klikləyin: method, URL, header-ləri və body-ni dəyişin. Dəyişikliklər yadda qalır; \"Orijinala qaytar\" ilkin request-ə qaytarır."
+    "message": "Sətrə klikləyin: method, URL, header-ləri və body-ni dəyişin. Dəyişikliklər yadda qalır; 💾 hazırkı vəziyyəti saxlayır, ↺ son saxlanılana qaytarır (💾 basılmayıbsa — ilkin sorğuya)."
   },
   "postman_help_4": {
     "message": "Send — sorğu bu panelin öz tab-ının içindən gedir (saytdakı login / cookie ilə). Həmin tab-da API-ni çağıran sayt açıq olmalıdır."

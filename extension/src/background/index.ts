@@ -908,6 +908,15 @@ chrome.runtime.onMessage.addListener((msg: PanelRequest, _sender, sendResponse) 
         scheduleBroadcast();
         return item;
       }
+      case 'POSTMAN_KEEP': {
+        const item = postman.get(msg.id);
+        if (!item) return { ok: false };
+        item.edited = msg.request;
+        item.original = structuredClone(msg.request);
+        markEdited(item, s);
+        scheduleBroadcast();
+        return { ok: true };
+      }
       case 'POSTMAN_DELETE':
         postman.delete(msg.id);
         scheduleBroadcast();

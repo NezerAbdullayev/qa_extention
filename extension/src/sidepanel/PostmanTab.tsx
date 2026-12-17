@@ -682,6 +682,13 @@ function PostmanEditor({ id }: { id: string }) {
   const [req, setReq] = useState<PostmanRequest | null>(null);
   const [last, setLast] = useState<PostmanResponse | undefined>();
   const [sending, setSending] = useState(false);
+  /** R18: ✓ on 💾 for a moment after saving. */
+  const [kept, setKept] = useState(false);
+  useEffect(() => {
+    if (!kept) return;
+    const timer = setTimeout(() => setKept(false), 1500);
+    return () => clearTimeout(timer);
+  }, [kept]);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** R13: pre / post scripts — saved as you type, like the form. */
   const [scripts, setScripts] = useState({ pre: '', post: '' });
@@ -783,6 +790,13 @@ function PostmanEditor({ id }: { id: string }) {
     if (item) setReq(item.edited);
   };
 
+  /** R18 💾: from now on ↺ goes back to the form as it is now. */
+  const onKeep = async () => {
+    clearTimeout(saveTimer.current);
+    const res = await send<{ ok: boolean } | null>({ type: 'POSTMAN_KEEP', id, request: req });
+    if (res?.ok) setKept(true);
+  };
+
   const trimmed = req.body.trim();
   const looksJson = trimmed.startsWith('{') || trimmed.startsWith('[');
   const invalidJson = looksJson && !isJson(trimmed);
@@ -807,7 +821,7 @@ function PostmanEditor({ id }: { id: string }) {
 
   return (
     <div className="mx-3 mb-3 space-y-2 rounded border border-slate-200 p-2.5 text-xs">
-      {/* 1. request line — method · URL · Send · ↺ (always on top) */}
+      {/* 1. request line — method · URL · Send · 💾 · ↺ (always on top) */}
       <div className="flex gap-1.5">
         <select
           value={req.method}
@@ -832,6 +846,14 @@ function PostmanEditor({ id }: { id: string }) {
           className="shrink-0 rounded border border-[oklch(0.18_0.08_263.35)] bg-[oklch(0.27_0.11_263.35)] px-3 py-1 font-medium text-white hover:bg-[oklch(0.4_0.17_263.22)] disabled:opacity-40"
         >
           {sending ? t('postman_sending') : t('postman_send')}
+        </button>
+        <button
+          onClick={onKeep}
+          title={kept ? t('postman_kept') : t('postman_keep')}
+          aria-label={kept ? t('postman_kept') : t('postman_keep')}
+          className={`w-6 shrink-0 rounded text-center hover:bg-slate-100 ${kept ? 'text-green-600 dark:text-green-400' : 'text-slate-500 hover:text-slate-800'}`}
+        >
+          {kept ? '✓' : '💾'}
         </button>
         <button
           onClick={onReset}

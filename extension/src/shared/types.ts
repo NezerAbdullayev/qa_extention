@@ -195,7 +195,7 @@ export interface PostmanResponse {
 export interface PostmanItem {
   id: string;
   name: string;
-  /** As recorded / saved — "Orijinala qaytar" goes back to this (R3). */
+  /** As recorded, or as last kept with 💾 in the form (R18) — ↺ goes back to this (R3). */
   original: PostmanRequest;
   edited: PostmanRequest;
   last?: PostmanResponse;
@@ -321,6 +321,8 @@ export type PanelMessage =
   | { type: 'POSTMAN_GET'; id: string }
   | { type: 'POSTMAN_UPDATE'; id: string; request: PostmanRequest }
   | { type: 'POSTMAN_RESET'; id: string }
+  /** R18 💾: the form as it is now becomes what ↺ goes back to. */
+  | { type: 'POSTMAN_KEEP'; id: string; request: PostmanRequest }
   | { type: 'POSTMAN_DELETE'; id: string }
   /** Send from inside the page of this tab (fetch with the page's cookies, R1). */
   | { type: 'POSTMAN_SEND'; id: string }

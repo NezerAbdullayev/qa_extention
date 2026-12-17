@@ -18,7 +18,8 @@
    - **Headers** — açar = dəyər cədvəli (əlavə et / sil). Brauzerin icazə vermədiyi header-lər (`Cookie`, `Host`, `Origin`, `Content-Length`…) göstərilmir.
    - **Body** — mətn sahəsi; JSON-dursa format yoxlanılır (səhv JSON → xəbərdarlıq, göndərmə bloklanmır)
 4. **Send** → cavab altda: **status · müddət (ms) · response** (JsonTree, resize olunan qutu — 2.5.15). Təsdiq soruşulmur (R4).
-5. **Orijinala qaytar** — redaktələri silib qeyd olunmuş request-ə qayıdır (R3).
+5. **↺ Qaytar** — redaktələri silib son **💾 saxlanılmış** vəziyyətə, 💾 heç basılmayıbsa qeyd olunmuş request-ə qayıdır (R3, R18).
+   **💾** (↺-in solunda, 2.14.0) — formanın hazırkı method / URL / header / body-sini saxlayır. Case və skriptlərə aid deyil. Saxlanandan sonra ilk qeyd olunmuş vəziyyətə qayıtmaq olmur; qrupdakı API üçün saxlanılan daimidir.
 
 ```
 Network · Saxlanmışlar · State · Postman (2)
@@ -32,7 +33,7 @@ Network · Saxlanmışlar · State · Postman (2)
 │            Content-Type  │ application/… ✕│
 │            + header                      │
 │   Body  { "name": "Test", "regionId": 5 }│
-│   [ Send ]  ↺ Orijinala qaytar           │
+│   [ Send ]  💾  ↺                         │
 │   201 · 184 ms                           │
 │   ▾ { id: 77, name: "Test", … }          │
 │ ▸ objects         GET    200             │
@@ -231,6 +232,7 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 | R1 | Kim göndərir | **Saytın öz səhifəsi** (`Runtime.evaluate` → `fetch`, cookie ilə) |
 | R2 | Ayrı tab, yoxsa Saxlanmışlar | **Ayrı 4-cü tab** (2026-11-06) |
 | R3 | Redaktə yadda qalsın | **Bəli** + "Orijinala qaytar" |
+| R18 | ↺ hara qaytarsın | **Son 💾 saxlanılan vəziyyətə**, ilk sorğuya yox (2026-12-17, 2.14.0) |
 | R1b | Tab-ın adı | **Postman (N)** — tanış ad, nə etdiyi dərhal aydındır |
 | R4 | POST / PUT / DELETE təsdiqi | **Xeyr** — Send dərhal göndərir |
 | R5 | Siyahı saxlanılsın | **Qrupsuzlar — xeyr** (yaddaşda; panel bağlanması → itir, 2.5.17); **qrupdakılar — bəli**, IndexedDB-də (2.5.25) |
@@ -269,7 +271,7 @@ Bir API-nin bir neçə dəyəri müxtəlif variantlarla dəyişirsə (məs. `app
 
 ### Forma tab-lar şəklində (2.11.0)
 API forması çox hissəli olduğu üçün (URL, header, body, case, skript) Postman kimi bölünür:
-1. **Sorğu sətri** (həmişə yuxarıda): method · URL · Send · ↺ (orijinala qaytar).
+1. **Sorğu sətri** (həmişə yuxarıda): method · URL · Send · 💾 (vəziyyəti saxla) · ↺ (saxlanılana qaytar).
 2. **Seçilmiş case-lər:** case-i olan hər siyahının kiçik dropdown-u — göndərilən dəyəri dəyişdiyi üçün tab-da gizlədilmir; seçilən mavi görünür, üzərinə gələndə `{{açar}} = dəyər`.
 3. **Tab-lar:** Body (default; JSON səhvdirsə ⚠) · Headers N · Case-lər N (case siyahılarının redaktəsi, 🗑, ⚙, ＋ Case qrupu) · 🧩 Skript ● (skript varsa yaşıl nöqtə; yerində redaktor: Sorğudan əvvəl / Cavabdan sonra, Tab → 2 boşluq, 300 ms sonra saxlanılır; ⤢ Böyüt — iki tab-lı popup). Son seçilən tab `localStorage`-da (`apilens.postmanTab`) qalır və növbəti API-də də açılır.
 4. **Cavab:** `✓ 200 OK · ms → göndərilən URL`, skript xətası qutusu, sonra tab-lar Body · Headers N · Log N (xəta olanda Log qırmızı).

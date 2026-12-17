@@ -13,7 +13,6 @@
 | F-009 | Redux Action Tracker (action + state) | v0.2 | ❌ Əvəz olundu (F-010) | [link](F-009-redux-action-tracker.md) |
 | F-010 | State Watcher (`data-watch`, 3-cü tab) | v0.2 | 🔵 Hazırlanır | [link](F-010-state-watcher.md) |
 | F-011 | Postman — request-i redaktə edib göndərmək (4-cü tab) | v0.3 | 🔵 Hazırlanır | [link](F-011-request-replay.md) |
-| F-012 | Hər tab-ın öz paneli (Inspect kimi) | MVP | 🧪 Test | [link](F-012-panel-per-tab.md) |
 
 Status: 💡 İdeya · ⏸️ Təxirə salınıb · 📝 Spec · 🔵 Hazırlanır · 🧪 Test · ✅ Hazır
 

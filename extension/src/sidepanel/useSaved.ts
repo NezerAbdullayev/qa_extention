@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { BackgroundMessage, SavedApiSummary } from '../shared/types';
-import { send } from './panelTab';
+import type { BackgroundMessage, PanelMessage, SavedApiSummary } from '../shared/types';
 
 /** Saved API list (F-003); reloads when any panel saves / renames / deletes / imports. */
 export function useSaved() {
   const [items, setItems] = useState<SavedApiSummary[]>([]);
 
   const reload = useCallback(() => {
-    void send<SavedApiSummary[] | null>({ type: 'LIST_SAVED' }).then((list) => setItems(list ?? []));
+    const msg: PanelMessage = { type: 'LIST_SAVED' };
+    chrome.runtime.sendMessage(msg).then((list: SavedApiSummary[] | null) => setItems(list ?? []));
   }, []);
 
   useEffect(() => {

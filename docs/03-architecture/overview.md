@@ -20,7 +20,7 @@
 | Komponent | Vəzifə |
 |---|---|
 | `manifest.json` | İcazələr: `debugger`, `activeTab`, `storage`, `unlimitedStorage`, `downloads`, `sidePanel` |
-| `background.js` | Hər tab üçün ayrıca sessiya ([F-012](../02-features/F-012-panel-per-tab.md)). Debugger attach/detach, event-ləri `requestId` üzrə birləşdirmək, body götürmək, yaddaşa yazmaq |
+| `background.js` | Debugger attach/detach, event-ləri `requestId` üzrə birləşdirmək, body götürmək, yaddaşa yazmaq |
 | `sidepanel` | Əsas UI (Sessiya #2, Q1): Start/Stop, request siyahısı (F-008), yadda saxla, export. Bağla · kiçilt (kompakt rejim) · əl ilə en dəyişmə |
 | `viewer` | Snapshot siyahısı və request detalları |
 | `compare` | İki snapshot-un diff-i |

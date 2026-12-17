@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { t } from '../shared/i18n';
 import { requestName } from '../shared/requestName';
-import type { SavedApiSummary, SaveResult, ToastKind } from '../shared/types';
+import type { PanelMessage, SavedApiSummary, SaveResult, ToastKind } from '../shared/types';
 import { CompareView } from './CompareView';
 import { NameDialog } from './NameDialog';
 import { PostmanButton } from './PostmanButton';
 import { SavedDetail } from './RequestDetail';
 import { useSplitLayout } from './useSplitLayout';
-import { isWindowMode, send } from './panelTab';
+import { isWindowMode } from './useWindowMode';
+
+const send = <T,>(msg: PanelMessage) => chrome.runtime.sendMessage(msg) as Promise<T>;
 
 const dateFmt = new Intl.DateTimeFormat('az', {
   day: '2-digit',

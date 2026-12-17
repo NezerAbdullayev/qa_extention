@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { t } from '../shared/i18n';
-import type { PostmanGroup, PostmanToken } from '../shared/types';
-import { send } from './panelTab';
+import type { PanelMessage, PostmanGroup, PostmanToken } from '../shared/types';
 
 /**
  * F-011 R12 — a group's own token. Two buttons: "Yadda saxla" (the group's requests use this
@@ -25,7 +24,8 @@ export function GroupTokenDialog(props: {
   const save = async (token: { header: string; value: string } | null) => {
     if (busy) return;
     setBusy(true);
-    await send({ type: 'POSTMAN_GROUP_TOKEN', id: props.group.id, token });
+    const msg: PanelMessage = { type: 'POSTMAN_GROUP_TOKEN', id: props.group.id, token };
+    await chrome.runtime.sendMessage(msg);
     setBusy(false);
     props.onClose();
   };

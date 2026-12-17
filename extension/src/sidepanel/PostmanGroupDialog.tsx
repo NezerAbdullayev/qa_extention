@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { t } from '../shared/i18n';
-import type { PostmanGroup, PostmanGroupResult, PostmanRow } from '../shared/types';
-import { send } from './panelTab';
+import type { PanelMessage, PostmanGroup, PostmanGroupResult, PostmanRow } from '../shared/types';
 
 /**
  * F-011 R11 group dialog — create a group, or (with `group`) rename it and add more.
@@ -45,14 +44,15 @@ export function PostmanGroupDialog(props: {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
-    const res = await send<PostmanGroupResult>({
+    const msg: PanelMessage = {
       type: 'POSTMAN_GROUP_SAVE',
       id: props.group?.id,
       name,
       // keep the list order
       itemIds: props.ungrouped.filter((r) => picked.has(r.id)).map((r) => r.id),
       ...(isModule ? { kind: 'module' as const } : { parentId: parentId || null }),
-    });
+    };
+    const res = (await chrome.runtime.sendMessage(msg)) as PostmanGroupResult;
     setBusy(false);
     if (res.ok) props.onClose();
     else

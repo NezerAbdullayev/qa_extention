@@ -7,10 +7,8 @@
 ## 2026-12-17
 **Görülən işlər**
 - F-011 ⬇ Export: URL, body və case-lərdəki parol / tokenlər `***` olur (2.12.2)
-- F-012: hər tab-ın öz paneli, qeydi və ⧉ pəncərəsi (2.13.0)
-
-**Növbəti addım**
-- F-012-ni real layihədə yoxlamaq
+- F-011 💾: ↺ son saxlanılan vəziyyətə qaytarır (2.14.0)
+- F-012 hər tab-ın öz paneli edildi (2.13.0) və istifadəçi qərarı ilə geri qaytarıldı (2.15.0); kod: commit `4f95c0c`
 
 ---
 

@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.15.0] — 2026-12-17
+### Changed
+- **Hər tab-ın öz paneli (F-012, 2.13.0) ləğv olundu** — əvvəlki kimi bütün tab-lar üçün bir panel və eyni anda bir qeyd; Send, ▶ və 🔑 aktiv tab-dan işləyir. 2.13.0-dakı ⧉ və service worker düzəlişləri də onunla birlikdə geri qayıtdı. 💾 (2.14.0) və export maskalanması (2.12.2) qalır.
+
 ## [2.14.0] — 2026-12-17
 ### Added
 - F-011 Postman: ↺ yanında kiçik **💾** düyməsi — formanın hazırkı vəziyyətini (method, URL, header, body) saxlayır; **↺** artıq ən əvvəlki sorğuya yox, son saxlanılana qaytarır.

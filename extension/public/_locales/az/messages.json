@@ -502,11 +502,14 @@
   "postman_reset": {
     "message": "Saxlanmış vəziyyətə qaytar (💾 basılmayıbsa — ilkin sorğuya)"
   },
+  "postman_no_tab": {
+    "message": "Aktiv brauzer tab-ı tapılmadı."
+  },
   "postman_error": {
     "message": "Sorğu göndərilmədi"
   },
   "postman_error_hint": {
-    "message": "Sorğu bu panelin öz tab-ının içindən gedir: həmin tab-da bu API-ni çağıran sayt açıq olmalıdır (CORS / login üçün)."
+    "message": "Sorğu aktiv tab-ın içindən gedir: həmin tab-da bu API-ni çağıran sayt açıq olmalıdır (CORS / login üçün)."
   },
   "postman_help_1": {
     "message": "Network və ya Saxlanmışlar-da sətirdəki ✈ düyməsini basın — request bu siyahıya düşür (həmişə mümkündür)."
@@ -515,13 +518,13 @@
     "message": "Sətrə klikləyin: method, URL, header-ləri və body-ni dəyişin. Dəyişikliklər yadda qalır; 💾 hazırkı vəziyyəti saxlayır, ↺ son saxlanılana qaytarır (💾 basılmayıbsa — ilkin sorğuya)."
   },
   "postman_help_4": {
-    "message": "Send — sorğu bu panelin öz tab-ının içindən gedir (saytdakı login / cookie ilə). Həmin tab-da API-ni çağıran sayt açıq olmalıdır."
+    "message": "Send — sorğu aktiv brauzer tab-ının içindən gedir (saytdakı login / cookie ilə). Həmin tab-da API-ni çağıran sayt açıq olmalıdır."
   },
   "postman_help_5": {
     "message": "Qrupsuz API-lər yalnız yaddaşdadır: panel bağlananda silinir. Qrupa salınanlar daimi saxlanılır."
   },
   "postman_help_token": {
-    "message": "🔑 Mövcud Tokeni əldə et (yuxarıda, API Lens başlığının ortasında) — panelin tab-ında açıq saytın tokenini tapır (qeyd olunmuş sorğuların header-i, localStorage, sessionStorage, IndexedDB, cookie), bütün sorğulara tətbiq edir və daimi saxlayır. Tokenin müddəti bitəndə düymə qırmızı olur — yenidən basın."
+    "message": "🔑 Mövcud Tokeni əldə et (yuxarıda, API Lens başlığının ortasında) — aktiv tab-da açıq saytın tokenini tapır (qeyd olunmuş sorğuların header-i, localStorage, sessionStorage, IndexedDB, cookie), bütün sorğulara tətbiq edir və daimi saxlayır. Tokenin müddəti bitəndə düymə qırmızı olur — yenidən basın."
   },
   "postman_token": {
     "message": "Mövcud Tokeni əldə et"
@@ -530,7 +533,7 @@
     "message": "Axtarılır…"
   },
   "postman_token_title": {
-    "message": "Bu tab-dakı saytın tokenini götür və bütün sorğularda işlət"
+    "message": "Aktiv tab-dakı saytın tokenini götür və bütün sorğularda işlət"
   },
   "postman_token_ok": {
     "message": "Token götürüldü ($SOURCE$) — $COUNT$ sorğuya tətbiq olundu",
@@ -553,7 +556,7 @@
     "message": "Tapılan tokenlərin vaxtı bitib — saytda yenidən login olun."
   },
   "postman_token_attach": {
-    "message": "Səhifəyə qoşulmaq olmadı (chrome:// səhifəsi və ya DevTools açıqdır) — saytı bu tab-da açın, DevTools-u bağlayın."
+    "message": "Səhifəyə qoşulmaq olmadı (chrome:// səhifəsi və ya DevTools açıqdır) — saytın tab-ını aktiv edin."
   },
   "postman_token_src_request": {
     "message": "qeyd olunmuş sorğu"

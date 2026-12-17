@@ -42,7 +42,7 @@ Network · Saxlanmışlar · State · Postman (2)
 
 ## Texniki qeydlər
 ### Göndərmə — saytın öz səhifəsinin içindən (qərar R1)
-Background panelin öz tab-ına (F-012) `chrome.debugger` ilə qoşulur (artıq Record / Watch üçün istifadə olunur) və `Runtime.evaluate` ilə səhifənin içində `fetch` işlədir — DevTools Console-a `fetch(...)` yazmaq kimi:
+Background aktiv tab-a `chrome.debugger` ilə qoşulur (artıq Record / Watch üçün istifadə olunur) və `Runtime.evaluate` ilə səhifənin içində `fetch` işlədir — DevTools Console-a `fetch(...)` yazmaq kimi:
 
 ```js
 chrome.debugger.sendCommand({ tabId }, 'Runtime.evaluate', {
@@ -67,24 +67,24 @@ Niyə belə:
 Alternativ (rədd edildi): extension-un öz `fetch`-i — cookie getmir, `<all_urls>` icazəsi lazımdır, Network-də görünmür.
 
 ### Məlumat — yalnız yaddaşda (R5)
-- Siyahı **background-un yaddaşında** saxlanılır (IndexedDB yox): **panel bağlananda** (✕, D15) həmin tab-ın **qrupsuz** sorğuları **itir** (F-012: hər tab-ın öz qrupsuz siyahısı var; qruplar ortaqdır və qalır).
+- Siyahı **background-un yaddaşında** saxlanılır (IndexedDB yox): **panel bağlananda** (✕, D15) hamısı **itir**.
 - Hər element: orijinal request-in kopyası (`method`, `url`, `requestHeaders`, `postData`) + redaktə olunmuş versiya (R3) + son cavab.
 
 ### Məhdudiyyətlər
-- **Sorğu panelin öz tab-ının içindən gedir** — həmin tab-da bu API-ni çağıran **tətbiq** açıq olmalıdır. Origin yoxlaması **yoxdur** (R9): frontend adətən başqa domendəki API-ni çağırır (`localhost:3000` → `api.test.az`); sorğu tətbiqin özü kimi CORS-dan keçir. Alınmasa (CORS / şəbəkə) xəta və bu izah göstərilir.
+- **Sorğu aktiv tab-ın içindən gedir** — həmin tab-da bu API-ni çağıran **tətbiq** açıq olmalıdır. Origin yoxlaması **yoxdur** (R9): frontend adətən başqa domendəki API-ni çağırır (`localhost:3000` → `api.test.az`); sorğu tətbiqin özü kimi CORS-dan keçir. Alınmasa (CORS / şəbəkə) xəta və bu izah göstərilir.
 - Göndərmə zamanı debugger qoşulur → Chrome-un "API Lens started debugging" zolağı (Record-dakı kimi). Record / Watch gedirsə sessiya paylaşılır.
 - Binary cavablar (şəkil, fayl) ilk versiyada düzgün göstərilmir — yalnız JSON / mətn.
 - `Authorization` token-i qeyd anındakı dəyərdir; vaxtı bitibsə formda dəyişilir və ya **🔑 Token** ilə yenilənir (aşağıda).
 
 ## 🔑 Token düyməsi (R10, 2.5.18)
-Panelin **başlığında, "API Lens" yazısı ilə sağdakı ikonların tam ortasında** **🔑 Mövcud Tokeni əldə et** düyməsi (2.5.21; əvvəl Postman toolbar-ında idi). Basanda panelin tab-ından **mövcud token** tapılır, saxlanılır və bütün Postman sorğularına tətbiq olunur.
+Panelin **başlığında, "API Lens" yazısı ilə sağdakı ikonların tam ortasında** **🔑 Mövcud Tokeni əldə et** düyməsi (2.5.21; əvvəl Postman toolbar-ında idi). Basanda aktiv tab-dan **mövcud token** tapılır, saxlanılır və bütün Postman sorğularına tətbiq olunur.
 
 Token haqqında ayrıca yazı göstərilmir (2.12.1). Saxlanılan tokenin müddəti (`exp`) bitəndə düymə özü **qırmızı** olur və yazısı **"Tokenin müddəti bitib, əldə et"**-ə dəyişir; yeni token götürüləndə əvvəlki görünüşə qayıdır. `exp`-i olmayan tokenin müddəti bilinmir — düymə adi qalır.
 
 ### Harada axtarılır (hamısı yoxlanılır)
 | # | Mənbə | Nə götürülür |
 |---|---|---|
-| 1 | **Qeyd olunmuş request-lər** (bu tab-ın qeydi) | Ən son request-in `Authorization` (və ya `X-Access-Token`, `X-Auth-Token`, `Token`) header-i — **olduğu kimi** (`Bearer …`, `Basic …`) və həmin header adı ilə |
+| 1 | **Qeyd olunmuş request-lər** (Record-un tab-ı = aktiv tab) | Ən son request-in `Authorization` (və ya `X-Access-Token`, `X-Auth-Token`, `Token`) header-i — **olduğu kimi** (`Bearer …`, `Basic …`) və həmin header adı ilə |
 | 2 | `localStorage`, `sessionStorage` | Dəyər JWT-dirsə; və ya JSON-un içində (iç-içə, `redux-persist` kimi string-ləşdirilmiş JSON da) adı `token / jwt / auth / access` olan sahə |
 | 3 | `IndexedDB` (məs. Firebase) | Eyni qayda, hər store-dan ilk 50 qeyd |
 | 4 | Cookie-lər (`HttpOnly` daxil, CDP `Network.getCookies`) | JWT dəyər və ya adı `token / jwt / auth / access` olan cookie |
@@ -102,7 +102,7 @@ Token haqqında ayrıca yazı göstərilmir (2.12.1). Saxlanılan tokenin müdd�
 
 ### Bildiriş
 - Uğurlu → yaşıl toast: haradan götürüldü və neçə sorğuya tətbiq olundu.
-- Uğursuz → qırmızı toast: səbəb (token tapılmadı / hamısının vaxtı bitib / səhifəyə qoşulmaq olmadı).
+- Uğursuz → qırmızı toast: səbəb (token tapılmadı / hamısının vaxtı bitib / səhifəyə qoşulmaq olmadı / aktiv tab yoxdur).
 
 ### Saxlanma
 - Token **Saxlanmışlar ilə eyni IndexedDB-də** (`api-lens` → `settings` store) saxlanılır: panel bağlananda və brauzer bağlananda **itmir**.
@@ -197,7 +197,7 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 - [ ] ✈ düymələri həmişə görünür; Send və ▶ əlavə aktivləşdirmə olmadan işləyir
 - [ ] Network və Saxlanmışlar-da ✈ basanda request Postman tab-ına düşür (sayğac artır)
 - [ ] Postman-da sətrə klik → method, URL, header-lər, body redaktə olunur
-- [ ] Send → sorğu panelin öz tab-ından (cookie ilə) gedir, status / müddət / response görünür
+- [ ] Send → sorğu aktiv tab-dan (cookie ilə) gedir, status / müddət / response görünür
 - [ ] Göndərilə bilməyəndə (CORS / şəbəkə / səhv URL) xəta mətni və izah görünür
 - [ ] Səhv JSON body → xəbərdarlıq
 - [ ] Redaktə yadda qalır; "Orijinala qaytar" ilkin request-ə qaytarır

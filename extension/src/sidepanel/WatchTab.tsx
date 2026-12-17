@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { t } from '../shared/i18n';
-import type { PanelMessage, WatchItem } from '../shared/types';
-import { activeTabId } from './activeTab';
+import type { WatchItem } from '../shared/types';
+import { send } from './panelTab';
 import { JsonTree } from './JsonTree';
 import { ResizableBox } from './ResizableBox';
 
@@ -20,13 +20,9 @@ export function WatchTab(props: { active: boolean; items: WatchItem[] }) {
     setError(null);
     try {
       if (active) {
-        const msg: PanelMessage = { type: 'STOP_WATCH' };
-        await chrome.runtime.sendMessage(msg);
+        await send({ type: 'STOP_WATCH' });
       } else {
-        const id = await activeTabId();
-        if (id === undefined) return;
-        const msg: PanelMessage = { type: 'START_WATCH', tabId: id };
-        const res = (await chrome.runtime.sendMessage(msg)) as { ok: boolean; error?: string };
+        const res = await send<{ ok: boolean; error?: string } | null>({ type: 'START_WATCH' });
         if (!res?.ok) {
           setError(res?.error === 'not_local' ? t('watch_not_local') : (res?.error ?? ''));
         }

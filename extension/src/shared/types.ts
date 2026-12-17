@@ -3,7 +3,7 @@ export type Headers = Record<string, string>;
 
 /** One captured XHR / Fetch request, as shown in the side panel list (F-008). Light — no bodies. */
 export interface RequestRow {
-  /** CDP requestId */
+  /** `<tabId>:<CDP requestId>` (F-012). */
   id: string;
   /** Revision — increases on every change, so an open detail box knows to refetch. */
   rev: number;
@@ -47,11 +47,12 @@ export interface RequestRecord extends RequestRow {
 
 export interface RecorderState {
   recording: boolean;
-  tabId: number | null;
   requests: RequestRow[];
   error?: string;
-  /** The tab being recorded — shown in the panel (important in separate-window mode). */
+  /** The page the recording was started on. */
   target?: { title: string; url: string };
+  /** F-012: the page open in the panel's tab now — window title, "State" tab on / off. */
+  page?: { title: string; url: string };
   /** F-010: values of everything with a `data-watch` prop in the page, sorted by name. */
   watched: WatchItem[];
   /** F-010: the watcher is on (turned on / off only by the "State" tab's button). */
@@ -161,7 +162,7 @@ export interface PostmanToken {
 
 export type PostmanTokenResult =
   | { ok: true; token: PostmanToken; applied: number }
-  | { ok: false; error: 'not_found' | 'expired' | 'no_tab' | 'attach'; detail?: string };
+  | { ok: false; error: 'not_found' | 'expired' | 'attach'; detail?: string };
 
 /** F-011: an editable request in the "Postman" tab. Header values are single-line. */
 export interface PostmanRequest {
@@ -200,6 +201,8 @@ export interface PostmanItem {
   last?: PostmanResponse;
   /** R11: group it belongs to; none = "Qrupsuz". */
   groupId?: string;
+  /** F-012: ungrouped items only — the tab whose panel it was added in. */
+  tabId?: number;
   /** R13: scripts run before the request / after the response. */
   preScript?: string;
   postScript?: string;
@@ -239,6 +242,8 @@ export interface PostmanRow {
   scripted?: boolean;
   /** R16: name of the selected case. */
   caseName?: string;
+  /** F-012: changes made in other tabs' panels — an open form reloads when it grows. */
+  otherEdits: number;
 }
 
 /** F-010 State Watcher: one `data-watch` item of the page. */
@@ -289,17 +294,17 @@ export function toSummary(s: SavedApi): SavedApiSummary {
 export type SaveResult =
   { ok: true; saved: SavedApiSummary } | { ok: false; error: 'duplicate' | 'not_found' };
 
-/** Messages: side panel → background */
+/** Messages: panel → background. Sent with the panel's tab id — see PanelRequest. */
 export type PanelMessage =
   | { type: 'GET_STATE' }
   | { type: 'GET_DETAIL'; id: string }
-  | { type: 'START'; tabId: number }
+  | { type: 'START' }
   /**
    * Panel opened → start recording by default, but only if nothing is going on (not
    * recording, empty list — so a pop out / dock or a stopped recording is left alone) and
    * the tab is a web page (http / https).
    */
-  | { type: 'AUTO_START'; tabId: number }
+  | { type: 'AUTO_START' }
   | { type: 'STOP' }
   /** Open the panel in a separate window (or focus it if already open). */
   | { type: 'POP_OUT' }
@@ -308,10 +313,8 @@ export type PanelMessage =
   /** 🚫 Təmizlə: empty the "Network" list only; recording state and saved APIs untouched. */
   | { type: 'RESET_LIST' }
   // ---- F-010 watcher ("State" tab) — only its own button turns it on / off
-  | { type: 'START_WATCH'; tabId: number }
+  | { type: 'START_WATCH' }
   | { type: 'STOP_WATCH' }
-  /** Is this tab a local page (localhost …)? Decides whether the "State" tab is shown. */
-  | { type: 'IS_LOCAL_TAB'; tabId: number }
   // ---- F-011 Postman tab — only its own button enables / disables it
   /** ✈ in "Network" (request id) or "Saxlanmışlar" (saved API id). */
   | { type: 'POSTMAN_ADD'; from: 'record' | 'saved'; id: string }
@@ -320,9 +323,9 @@ export type PanelMessage =
   | { type: 'POSTMAN_RESET'; id: string }
   | { type: 'POSTMAN_DELETE'; id: string }
   /** Send from inside the page of this tab (fetch with the page's cookies, R1). */
-  | { type: 'POSTMAN_SEND'; id: string; tabId: number }
+  | { type: 'POSTMAN_SEND'; id: string }
   /** R10 🔑: find the token of this tab, keep it and apply it to every Postman request. */
-  | { type: 'POSTMAN_TOKEN_FETCH'; tabId: number }
+  | { type: 'POSTMAN_TOKEN_FETCH' }
   /** R11: create a group (no `id`) or rename one; `itemIds` (ungrouped items) move into it. */
   | {
       type: 'POSTMAN_GROUP_SAVE';
@@ -349,7 +352,7 @@ export type PanelMessage =
   /** R13: save an item's scripts. */
   | { type: 'POSTMAN_SCRIPTS'; id: string; pre: string; post: string }
   /** R13 ▶: send the group's items in order, in this tab. */
-  | { type: 'POSTMAN_GROUP_RUN'; id: string; tabId: number }
+  | { type: 'POSTMAN_GROUP_RUN'; id: string }
   /** R13 ■: stop the group's run after the current step. */
   | { type: 'POSTMAN_GROUP_STOP'; id: string }
   /** R14 ⬇: the group as a file (tokens removed). */
@@ -368,11 +371,38 @@ export type PanelMessage =
   | { type: 'DELETE_SAVED'; id: string }
   | { type: 'DELETE_ALL_SAVED' };
 
-/** Port the panel keeps open while it is visible; disconnect = panel closed (D15). */
-export const PANEL_PORT = 'api-lens-panel';
+/** F-012: what is really sent — the message + the tab the panel belongs to. */
+export type PanelRequest = PanelMessage & { tabId: number };
 
-/** Messages: background → side panel (broadcast) */
-export type BackgroundMessage = { type: 'STATE'; state: RecorderState } | { type: 'SAVED_CHANGED' };
+/** 'side' = Chrome's side panel, 'window' = separate window (⧉). */
+export type PanelMode = 'side' | 'window';
+
+/** The panel page of a tab. */
+export function panelPath(tabId: number, mode: PanelMode): string {
+  return `sidepanel.html?tab=${tabId}&mode=${mode}`;
+}
+
+/** Port the panel keeps open while it exists; disconnect = panel closed (D15). */
+const PANEL_PORT = 'api-lens-panel';
+
+/** `fresh`: first connection of this page (false = reconnect after a service worker restart). */
+export function panelPortName(tabId: number, mode: PanelMode, fresh: boolean): string {
+  return [PANEL_PORT, tabId, mode, fresh ? 'fresh' : 'again'].join('|');
+}
+
+export function parsePanelPort(
+  name: string,
+): { tabId: number; mode: PanelMode; fresh: boolean } | null {
+  const [prefix, tab, mode, state] = name.split('|');
+  const tabId = Number(tab);
+  if (prefix !== PANEL_PORT || !Number.isInteger(tabId)) return null;
+  return { tabId, mode: mode === 'window' ? 'window' : 'side', fresh: state === 'fresh' };
+}
+
+/** Messages: background → panels (broadcast; STATE is for the panel of `tabId` only) */
+export type BackgroundMessage =
+  | { type: 'STATE'; tabId: number; state: RecorderState }
+  | { type: 'SAVED_CHANGED' };
 
 export function toRow(r: RequestRecord): RequestRow {
   const { id, rev, seq, url, method, type, status, failed, startedAt, durationMs } = r;

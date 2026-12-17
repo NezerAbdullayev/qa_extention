@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { isWindowMode } from './useWindowMode';
+import { isWindowMode } from './panelTab';
 
 /** From this window width the separate window switches to the DevTools-like split layout (D6). */
 const SPLIT_MIN_WIDTH = 900;

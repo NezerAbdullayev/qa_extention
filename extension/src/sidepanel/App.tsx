@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { t } from '../shared/i18n';
 import { requestName } from '../shared/requestName';
-import type { PanelMessage, RequestRow, SaveResult, ToastKind } from '../shared/types';
+import type { RequestRow, SaveResult, ToastKind } from '../shared/types';
 import type { Har } from '../shared/har';
 import { download, fileStamp, safeFileName } from './download';
 import { CompareView } from './CompareView';
@@ -13,12 +13,12 @@ import { WatchTab } from './WatchTab';
 import { PostmanTab, TokenButton } from './PostmanTab';
 import { PostmanButton } from './PostmanButton';
 import { isLocalUrl } from '../shared/isLocalUrl';
-import { useActiveTabLocal } from './activeTab';
+import { isWindowMode, send } from './panelTab';
 import { useSaved } from './useSaved';
 import { usePanelPresence } from './usePanelPresence';
 import { useTheme } from './useTheme';
 import { useSplitLayout } from './useSplitLayout';
-import { isWindowMode, useWindowMode } from './useWindowMode';
+import { useWindowMode } from './useWindowMode';
 
 function hostOf(url: string): string {
   try {
@@ -29,11 +29,11 @@ function hostOf(url: string): string {
 }
 
 export function App() {
+  usePanelPresence(); // panel closed in any way → this tab's unsaved recording is cleared (D15)
   const { state, start, stop } = useRecorder();
   const { popOut, dock } = useWindowMode();
   const saved = useSaved();
   const { theme, toggle: toggleTheme } = useTheme();
-  usePanelPresence(); // panel closed in any way → unsaved recording is cleared (D15)
 
   // F-003: tabs, save dialog, toast notification.
   const [tab, setTab] = useState<'record' | 'saved' | 'state' | 'postman'>('record');
@@ -52,35 +52,33 @@ export function App() {
   const count = state.requests.length;
   // F-011: ✈ "Postman-a göndər" in "Network" rows — always shown.
   const postmanBtn = (id: string) => <PostmanButton from="record" id={id} onToast={showToast} />;
-  // F-010: State tab only for a local page (localhost / 127.0.0.1); otherwise hidden.
-  // F-010: "State" tab only for a local page — the active tab, the recorded one, or the one
-  // already being watched (so it can always be turned off); otherwise hidden.
-  const activeLocal = useActiveTabLocal();
-  const showState = state.watchActive || activeLocal || isLocalUrl(state.target?.url);
+  // F-010: "State" tab only while the panel's tab shows a local page (localhost …), or while the
+  // watcher is on (so it can always be turned off); otherwise hidden.
+  const showState = state.watchActive || isLocalUrl(state.page?.url);
+  // F-012: several tabs can have a separate window each — the title tells them apart.
+  const pageHost = state.page ? hostOf(state.page.url) : '';
+  useEffect(() => {
+    document.title = pageHost ? `${pageHost} — ${t('panel_title')}` : t('panel_title');
+  }, [pageHost]);
   useEffect(() => {
     if (!showState && tab === 'state') setTab('record');
   }, [showState, tab]);
 
   // ✕: the unsaved "Network" list is deleted (recording stops); saved APIs stay (D15).
   const closePanel = async () => {
-    const msg: PanelMessage = { type: 'CLEAR_RECORDING' };
     try {
-      await chrome.runtime.sendMessage(msg);
+      await send({ type: 'CLEAR_RECORDING' });
     } finally {
       window.close();
     }
   };
 
   // 🚫 Təmizlə: empty the "Network" list only (like DevTools); recording keeps going.
-  const resetList = async () => {
-    const msg: PanelMessage = { type: 'RESET_LIST' };
-    await chrome.runtime.sendMessage(msg);
-  };
+  const resetList = () => send({ type: 'RESET_LIST' });
 
   // F-002: HAR file of the last recording (after Stop), masked (F-005).
   const exportHar = async () => {
-    const msg: PanelMessage = { type: 'EXPORT_HAR' };
-    const { har, host } = (await chrome.runtime.sendMessage(msg)) as { har: Har; host: string };
+    const { har, host } = await send<{ har: Har; host: string }>({ type: 'EXPORT_HAR' });
     download(`${safeFileName(host)}_${fileStamp()}.har`, JSON.stringify(har, null, 2));
     showToast(t('har_exported', String(har.log.entries.length)));
   };
@@ -383,8 +381,7 @@ export function App() {
           subtitle={`${requestName(saving.url)} · ${saving.method} · ${saving.status ?? saving.failed ?? ''}`}
           submitLabel={t('save_submit')}
           onSubmit={async (name) => {
-            const msg: PanelMessage = { type: 'SAVE_API', requestId: saving.id, name };
-            const r = (await chrome.runtime.sendMessage(msg)) as SaveResult;
+            const r = await send<SaveResult>({ type: 'SAVE_API', requestId: saving.id, name });
             if (r.ok) showToast(t('save_done', r.saved.name));
             return r;
           }}

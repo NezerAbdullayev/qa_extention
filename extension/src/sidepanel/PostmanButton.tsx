@@ -1,5 +1,6 @@
 import { t } from '../shared/i18n';
-import type { PanelMessage, ToastKind } from '../shared/types';
+import type { ToastKind } from '../shared/types';
+import { send } from './panelTab';
 
 /**
  * F-011 ✈ "Postman-a göndər" — in "Network" and "Saxlanmışlar" rows, next to 💾 and styled the
@@ -12,8 +13,11 @@ export function PostmanButton(props: {
   onToast: (text: string, kind?: ToastKind) => void;
 }) {
   const add = async () => {
-    const msg: PanelMessage = { type: 'POSTMAN_ADD', from: props.from, id: props.id };
-    const res = (await chrome.runtime.sendMessage(msg).catch(() => null)) as { ok: boolean } | null;
+    const res = await send<{ ok: boolean } | null>({
+      type: 'POSTMAN_ADD',
+      from: props.from,
+      id: props.id,
+    }).catch(() => null);
     if (res?.ok) props.onToast(`✓ ${t('postman_added')}`, 'success');
     else props.onToast(t('postman_add_failed'), 'error');
   };

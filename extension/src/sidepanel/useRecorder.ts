@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { BackgroundMessage, PanelMessage, RecorderState } from '../shared/types';
-import { activeTabId } from './activeTab';
+import type { BackgroundMessage, RecorderState } from '../shared/types';
+import { PANEL_TAB_ID, send } from './panelTab';
 
 const INITIAL: RecorderState = {
   recording: false,
-  tabId: null,
   requests: [],
   watched: [],
   watchActive: false,
@@ -14,41 +13,32 @@ const INITIAL: RecorderState = {
   postmanRuns: {},
 };
 
-function send(msg: PanelMessage): Promise<RecorderState> {
-  return chrome.runtime.sendMessage(msg);
-}
-
-/** Live recorder state from the background service worker. */
+/** Live state of this panel's tab from the background service worker. */
 export function useRecorder() {
   const [state, setState] = useState<RecorderState>(INITIAL);
 
   useEffect(() => {
     // Panel opened → recording starts by default (background decides if it should).
-    // The active tab may not be recordable yet (chrome://extensions after ↻ Reload, a new tab):
-    // then it is tried again on tab switch / page load until recording has started once.
+    // The tab may not be recordable yet (chrome:// page, new tab): then it is tried again when a
+    // page loads in it, until recording has started once.
     let started = false;
     const autoStart = async () => {
       if (started) return;
-      const id = await activeTabId().catch(() => undefined);
-      if (id === undefined) return;
-      const next = await send({ type: 'AUTO_START', tabId: id });
+      const next = await send<RecorderState>({ type: 'AUTO_START' });
       setState(next);
       if (next.recording) started = true;
     };
     void (async () => {
-      setState(await send({ type: 'GET_STATE' }));
+      setState(await send<RecorderState>({ type: 'GET_STATE' }));
       await autoStart();
     })();
-    const onTab = () => void autoStart();
-    const onUpdated = (_id: number, info: { status?: string }) => {
-      if (info.status === 'complete') void autoStart();
+    const onUpdated = (id: number, info: { status?: string }) => {
+      if (id === PANEL_TAB_ID && info.status === 'complete') void autoStart();
     };
-    chrome.tabs.onActivated.addListener(onTab);
     chrome.tabs.onUpdated.addListener(onUpdated);
-    chrome.windows.onFocusChanged.addListener(onTab);
 
     const onMessage = (msg: BackgroundMessage) => {
-      if (msg.type === 'STATE') {
+      if (msg.type === 'STATE' && msg.tabId === PANEL_TAB_ID) {
         setState(msg.state);
         if (msg.state.recording) started = true; // started (or ▶ pressed) — no more auto tries
       }
@@ -56,19 +46,16 @@ export function useRecorder() {
     chrome.runtime.onMessage.addListener(onMessage);
     return () => {
       chrome.runtime.onMessage.removeListener(onMessage);
-      chrome.tabs.onActivated.removeListener(onTab);
       chrome.tabs.onUpdated.removeListener(onUpdated);
-      chrome.windows.onFocusChanged.removeListener(onTab);
     };
   }, []);
 
   const start = useCallback(async () => {
-    const id = await activeTabId();
-    if (id !== undefined) setState(await send({ type: 'START', tabId: id }));
+    setState(await send<RecorderState>({ type: 'START' }));
   }, []);
 
   const stop = useCallback(async () => {
-    setState(await send({ type: 'STOP' }));
+    setState(await send<RecorderState>({ type: 'STOP' }));
   }, []);
 
   return { state, start, stop };

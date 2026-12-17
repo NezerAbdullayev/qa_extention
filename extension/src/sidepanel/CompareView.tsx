@@ -14,9 +14,8 @@ import {
 import { decodeBase64Text, header } from '../shared/format';
 import { t } from '../shared/i18n';
 import { requestName } from '../shared/requestName';
-import type { PanelMessage, RequestRecord, SavedApi } from '../shared/types';
-
-const send = <T,>(msg: PanelMessage) => chrome.runtime.sendMessage(msg) as Promise<T>;
+import type { RequestRecord, SavedApi } from '../shared/types';
+import { send } from './panelTab';
 
 const OPTIONS_KEY = 'compareOptions';
 

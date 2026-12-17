@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { t } from '../shared/i18n';
 import type {
-  PanelMessage,
   PostmanCase,
   PostmanCaseSet,
   PostmanItem,
@@ -18,7 +17,7 @@ import type {
   PostmanVars,
   ToastKind,
 } from '../shared/types';
-import { activeTabId } from './activeTab';
+import { send } from './panelTab';
 import { JsonTree } from './JsonTree';
 import { ResizableBox } from './ResizableBox';
 import { useSplitLayout } from './useSplitLayout';
@@ -28,7 +27,6 @@ import { ScriptDialog, type Scripts } from './ScriptDialog';
 import { CaseDialog } from './CaseDialog';
 import { download, fileStamp, safeFileName } from './download';
 
-const send = <T,>(msg: PanelMessage) => chrome.runtime.sendMessage(msg) as Promise<T>;
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
 /** R11 drag & drop payload types (lower case — dataTransfer.types is lower-cased). */
@@ -40,8 +38,9 @@ type DropTarget = { kind: 'before' | 'after' | 'into'; id: string } | { kind: 'u
 
 /**
  * F-011 "Postman" tab: requests sent here with ✈ (from "Network" / "Saxlanmışlar", always
- * possible) — edit and send again from inside the page of the active tab. The
- * ungrouped list lives in memory and is gone when the panel closes.
+ * possible) — edit and send again from inside the page of the panel's tab. The
+ * ungrouped list belongs to this tab, lives in memory and is gone when the panel closes; groups
+ * are the same in every tab's panel (F-012).
  * 🔑 Token (R10) finds the app's token, keeps it forever and applies it to every request.
  * 📁 Groups (R11): groups first, then "Qrupsuz" items.
  */
@@ -104,8 +103,9 @@ export function PostmanTab({
     const g = groups.find((x) => x.id === groupId);
     return g?.token?.value ?? groups.find((x) => x.id === g?.parentId)?.token?.value;
   };
-  // remount the form when the token it shows changes (global 🔑, group token, group move)
-  const tokenKeyOf = (row: PostmanRow) => `${token?.at ?? 0}|${row.groupId ?? ''}|${groupTokenOf(row.groupId) ?? ''}`;
+  // remount the form when the token it shows changes (global 🔑, group token, group move) or the
+  // API was changed in another tab's panel (F-012)
+  const tokenKeyOf = (row: PostmanRow) => `${token?.at ?? 0}|${row.groupId ?? ''}|${groupTokenOf(row.groupId) ?? ''}|${row.otherEdits}`;
   const ungrouped = rows.filter((r) => r.groupId === undefined || !groups.some((g) => g.id === r.groupId));
   const itemRow = (row: PostmanRow, index?: number) => (
     <PostmanItemRow
@@ -140,11 +140,9 @@ export function PostmanTab({
     />
   );
 
-  /** R13 ▶: run the group in the active tab. */
+  /** R13 ▶: run the group in the panel's tab. */
   const runGroup = async (g: PostmanGroup) => {
-    const tabId = await activeTabId();
-    if (tabId === undefined) return onToast(t('postman_no_tab'), 'error');
-    const res = await send<{ ok: boolean; error?: string } | null>({ type: 'POSTMAN_GROUP_RUN', id: g.id, tabId });
+    const res = await send<{ ok: boolean; error?: string } | null>({ type: 'POSTMAN_GROUP_RUN', id: g.id });
     if (res && !res.ok) onToast(t(`postman_run_err_${res.error ?? 'not_found'}`), 'error');
     else openGroup(g.id); // show the steps
   };
@@ -772,12 +770,7 @@ function PostmanEditor({ id }: { id: string }) {
     try {
       await send({ type: 'POSTMAN_UPDATE', id, request: req });
       await send({ type: 'POSTMAN_SCRIPTS', id, ...scripts });
-      const tabId = await activeTabId();
-      if (tabId === undefined) {
-        setLast({ error: t('postman_no_tab'), ms: 0, at: Date.now() });
-        return;
-      }
-      const res = await send<PostmanResponse | null>({ type: 'POSTMAN_SEND', id, tabId });
+      const res = await send<PostmanResponse | null>({ type: 'POSTMAN_SEND', id });
       if (res) setLast(res); // null = deleted meanwhile
     } finally {
       setSending(false);
@@ -1432,7 +1425,6 @@ function PostmanHelp() {
 const TOKEN_ERRORS: Record<Extract<PostmanTokenResult, { ok: false }>['error'], string> = {
   not_found: 'postman_token_not_found',
   expired: 'postman_token_expired',
-  no_tab: 'postman_no_tab',
   attach: 'postman_token_attach',
 };
 
@@ -1455,7 +1447,7 @@ function useTokenExpired(token: PostmanToken | null): boolean {
 }
 
 /**
- * R10 🔑: find the token of the active tab → keep it and apply it to every request.
+ * R10 🔑: find the token of the panel's tab → keep it and apply it to every request.
  * Red "Tokenin müddəti bitib, əldə et" once the kept token has expired.
  */
 export function TokenButton({
@@ -1470,11 +1462,7 @@ export function TokenButton({
   const onClick = async () => {
     setBusy(true);
     try {
-      const tabId = await activeTabId();
-      const res: PostmanTokenResult =
-        tabId === undefined
-          ? { ok: false, error: 'no_tab' }
-          : await send<PostmanTokenResult>({ type: 'POSTMAN_TOKEN_FETCH', tabId });
+      const res = await send<PostmanTokenResult>({ type: 'POSTMAN_TOKEN_FETCH' });
       if (res.ok) {
         onToast(
           t('postman_token_ok', [tokenSource(res.token), String(res.applied)]),

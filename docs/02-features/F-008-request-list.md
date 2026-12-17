@@ -44,7 +44,7 @@ Panel
 | **⇥ Side panel-ə qaytar** | Ayrı pəncərənin başlığında | Side panel-i son istifadə olunan brauzer pəncərəsində açır, ayrı pəncərə bağlanır |
 
 - Pəncərənin **yeri və ölçüsü yadda qalır** → növbəti dəfə eyni monitorda, eyni ölçüdə açılır.
-- Ayrı pəncərədə **Start** son istifadə olunan **brauzer pəncərəsinin aktiv tab-ını** yazır (API Lens pəncərəsinin özünü yox).
+- Ayrı pəncərədə **Start** **panelin aid olduğu tab-ı** yazır (F-012) (API Lens pəncərəsinin özünü yox).
 - Qeyd zamanı panel hansı saytın yazıldığını göstərir: `Yazılır: site.az — Səhifə başlığı` (2.11.2-dən yalnız **Network** tab-ında). `● REC · N request · ⬇ HAR` sətri də 2.11.4-dən yalnız həmin tab-da görünür; başqa tab-a keçəndə qeyd **dayanmır**. (Tab-ın adı 2.11.5-ə qədər "Qeyd" idi.)
 - Siyahı, açılan qutular, bağla — hər iki rejimdə eyni işləyir; ikisi eyni anda açıq olsa da canlı yenilənir.
 

@@ -2,6 +2,18 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.13.0] — 2026-12-17
+### Added
+- F-012 **Hər tab-ın öz paneli** (Inspect kimi): ikon paneli yalnız həmin tab-da açır / bağlayır; hər tab-ın qeydi, siyahısı, State-i və qrupsuz Postman sorğuları ayrıdır, bir neçə tab eyni anda yazılır. Saxlanmışlar, Postman qrupları və 🔑 token ortaqdır.
+- ⧉ hər tab üçün ayrıca pəncərə açır, başlığında saytın adı yazılır; tab bağlananda pəncərə də bağlanır.
+
+### Changed
+- Send, ▶ və 🔑 aktiv tab-dan yox, panelin öz tab-ından işləyir.
+
+### Fixed
+- ⧉ yadda qalan yer ekrandan kənarda olanda (monitor çıxarılıb) panel itmir — pəncərə standart yerdə açılır.
+- Service worker yenidən başlayanda qeyd və ⏹ Stop vəziyyəti itmir.
+
 ## [2.12.2] — 2026-12-17
 ### Fixed
 - F-011 Postman ⬇ Export: URL, body və case dəyərlərindəki **parol və tokenlər** faylda `***` olur (əvvəl yalnız header-lər təmizlənirdi); `{{ad}}` dəyərləri saxlanılır, paneldəki sorğu dəyişmir.

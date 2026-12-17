@@ -1,6 +1,6 @@
 /**
  * IndexedDB storage (F-001, F-003, NFR-02).
- *  - `requests`  — current recording; cleared on every Start (Session #2, Q12).
+ *  - `requests`  — current recordings of all tabs; every Start clears its own tab (Session #2, Q12).
  *  - `savedApis` — requests saved with 💾; never cleared automatically (Session #3, Q3).
  *  - `settings`  — small key → value data kept forever (F-011 R10: Postman token, R11: Postman groups).
  * The MV3 service worker can be suspended; everything is written here immediately.
@@ -47,7 +47,7 @@ function run<T>(
   );
 }
 
-/** Current recording. */
+/** Current recordings. */
 export const db = {
   put: (record: RequestRecord) =>
     run('requests', 'readwrite', (s) => s.put(record)).then(() => undefined),
@@ -56,7 +56,12 @@ export const db = {
     run<RequestRecord[]>('requests', 'readonly', (s) => s.getAll()).then((all) =>
       all.sort((a, b) => a.seq - b.seq),
     ),
-  clear: () => run('requests', 'readwrite', (s) => s.clear()).then(() => undefined),
+  delete: (id: string) => run('requests', 'readwrite', (s) => s.delete(id)).then(() => undefined),
+  /** All requests of one tab (ids are `<tabId>:<requestId>`, F-012). */
+  clearTab: (tabId: number) =>
+    run('requests', 'readwrite', (s) =>
+      s.delete(IDBKeyRange.bound(`${tabId}:`, `${tabId}:\uffff`)),
+    ).then(() => undefined),
 };
 
 /** Saved APIs (F-003). Newest first. */

@@ -1,16 +1,16 @@
 /**
- * Background service worker — recorder (F-001).
+ * Background service worker — recorder (F-001), one session per tab (F-012).
  *
- * - Clicking the extension icon opens the side panel.
- * - START: attach chrome.debugger to the tab, enable the Network domain.
+ * - Clicking the extension icon opens (or closes) the side panel of THAT tab only.
+ * - START: attach chrome.debugger to the panel's tab, enable the Network domain.
  * - Only XHR / Fetch requests are recorded (Session #2, Q11).
  * - Captured per request: URL, method, status, request/response headers, payload,
  *   response body (≤ 5 MB, NFR-03), duration, failure reason.
  * - Every record is written to IndexedDB immediately (service worker may sleep).
- * - The list is broadcast to the side panel live (Session #2, Q2); full detail is
+ * - The list is broadcast to the tab's panel live (Session #2, Q2); full detail is
  *   fetched on demand (GET_DETAIL) so broadcasts stay small.
  *
- * TODO (F-001): console errors / exceptions, redirect chain, masking (F-005).
+ * TODO (F-001): console errors / exceptions, redirect chain.
  */
 import { caseLabel } from '../shared/cases';
 import { db, settingsDb } from './db';
@@ -18,8 +18,7 @@ import { buildHar } from '../shared/har';
 import { deleteAllSaved, deleteSaved, getSaved, listSaved, renameSaved, saveApi } from './saved';
 import type {
   BackgroundMessage,
-  Headers,
-  PanelMessage,
+  PanelRequest,
   RecorderState,
   RequestRecord,
 } from '../shared/types';
@@ -39,46 +38,36 @@ import type {
 import { postmanName, runStep, sendInTab, stepFailed, toPostmanRequest, withDebugger } from './postman';
 import { applyToken, findToken } from './token';
 import { exportGroup, freeName, parseGroupFile } from './share';
-import { PANEL_PORT, toRow } from '../shared/types';
+import {
+  dropSession,
+  holdsDebugger,
+  loadSessions,
+  recordId,
+  requestIdOf,
+  saveSession,
+  sessionOf,
+  sessions,
+  tabOfRecord,
+  type TabSession,
+} from './sessions';
+import { panelPath, parsePanelPort, toRow } from '../shared/types';
 import { isLocalUrl } from '../shared/isLocalUrl';
 
 const CDP_VERSION = '1.3';
 const RECORDED_TYPES = new Set(['XHR', 'Fetch']);
 /** NFR-03: response body limit per request (characters). */
 const BODY_LIMIT = 5 * 1024 * 1024;
-const SESSION_KEY = 'recorder';
-
-let recording = false;
-let tabId: number | null = null;
-/**
- * The user pressed ⏹ Stop — the panel must not start recording again by itself until it is
- * closed (a moved panel — ⧉ / ⇥ — reconnects and asks AUTO_START again).
- */
-let userStopped = false;
-let lastError: string | undefined;
-let target: RecorderState['target'];
-let seq = 0;
-const records = new Map<string, RequestRecord>();
-/** ExtraInfo events can arrive before the main event — keep their headers until then. */
-const extraRequestHeaders = new Map<string, Headers>();
-const extraResponseHeaders = new Map<string, Headers>();
 
 // F-010 Watcher ("State" tab) — `data-watch` / `$watch` values of a local page, by name.
-// Independent of the recorder: turned on / off ONLY by the button in its own tab. It shares
-// the chrome.debugger session when recording the same tab, otherwise attaches its own.
+// It shares the chrome.debugger session when the tab is also recorded, otherwise attaches its own.
 const WATCH_BINDING = '__apiLensEmit';
-const watched = new Map<string, WatchItem>();
-/** Tab being watched; null = watcher off. */
-let watchTabId: number | null = null;
-/** Page.addScriptToEvaluateOnNewDocument id — removed when the watcher is turned off. */
-let watchScriptId: string | undefined;
 
-// F-011 "Postman" tab — memory only (R5): gone when the panel closes.
+// F-011 "Postman" tab — groups and the items in them are shared by all panels; an ungrouped item
+// belongs to the panel it was added in (`item.tabId`, F-012) and is gone when that panel closes (R5).
 const postman = new Map<string, PostmanItem>();
 /**
  * R11 groups (Map keeps creation order) — kept in IndexedDB (`settings`), never cleared
- * automatically. Only the groups: the items stay memory only, so after the panel closes
- * the groups are still there but empty.
+ * automatically.
  */
 const postmanGroups = new Map<string, PostmanGroup>();
 const GROUPS_KEY = 'postmanGroups';
@@ -109,6 +98,23 @@ function retoken(item: PostmanItem): void {
   const tok = effectiveToken(item);
   if (tok) item.edited = applyToken(item.edited, tok);
 }
+/** Is the item in a group that still exists? */
+const isGrouped = (item: PostmanItem) => item.groupId !== undefined && postmanGroups.has(item.groupId);
+/**
+ * F-012: how often each tab's panel changed an item. A form open in ANOTHER tab reloads when the
+ * others' count grows — otherwise it would later save its old values over the change.
+ */
+const itemEdits = new WeakMap<PostmanItem, Map<number, number>>();
+function markEdited(item: PostmanItem, s: TabSession): void {
+  const edits = itemEdits.get(item) ?? new Map<number, number>();
+  edits.set(s.tabId, (edits.get(s.tabId) ?? 0) + 1);
+  itemEdits.set(item, edits);
+}
+function editsByOthers(item: PostmanItem, s: TabSession): number {
+  let n = 0;
+  for (const [tab, count] of itemEdits.get(item) ?? []) if (tab !== s.tabId) n += count;
+  return n;
+}
 function saveGroups(): Promise<void> {
   return settingsDb.put(GROUPS_KEY, [...postmanGroups.values()]);
 }
@@ -121,9 +127,7 @@ let persistTimer: ReturnType<typeof setTimeout> | undefined;
 function schedulePersistGrouped(): void {
   clearTimeout(persistTimer);
   persistTimer = setTimeout(() => {
-    const grouped = [...postman.values()].filter(
-      (i) => i.groupId !== undefined && postmanGroups.has(i.groupId),
-    );
+    const grouped = [...postman.values()].filter(isGrouped);
     settingsDb
       .put(GROUP_ITEMS_KEY, grouped)
       .catch((err) => console.error('[API Lens] saving Postman groups failed', err));
@@ -152,7 +156,7 @@ function moveItem(item: PostmanItem, beforeId: string | null): void {
 }
 
 /** R13 ▶: send the group's items in order on one debugger session; stop at the first failure. */
-async function runGroup(groupId: string, tab: number): Promise<void> {
+async function runGroup(groupId: string, s: TabSession): Promise<void> {
   const group = postmanGroups.get(groupId);
   if (!group) return;
   const items = [...postman.values()].filter((i) => i.groupId === groupId);
@@ -167,8 +171,7 @@ async function runGroup(groupId: string, tab: number): Promise<void> {
   postmanRuns.set(groupId, run);
   runStops.delete(groupId);
   scheduleBroadcast();
-  const shared = (recording && tabId === tab) || watchTabId === tab;
-  const res = await withDebugger(tab, shared, async (debuggee) => {
+  const res = await withDebugger(s.tabId, holdsDebugger(s), async (debuggee) => {
     for (const [i, item] of items.entries()) {
       const step = run.steps[i];
       if (runStops.has(groupId)) {
@@ -208,99 +211,162 @@ async function runGroup(groupId: string, tab: number): Promise<void> {
 const TOKEN_KEY = 'postmanToken';
 let postmanToken: PostmanToken | null = null;
 
+// ---------------------------------------------------------------- panel of a tab (F-012)
+
+// The icon is handled below — Chrome's own behaviour would open one panel for the whole window.
 chrome.sidePanel
-  .setPanelBehavior({ openPanelOnActionClick: true })
+  .setPanelBehavior({ openPanelOnActionClick: false })
   .catch((err) => console.error('[API Lens] setPanelBehavior failed', err));
+
+/**
+ * Icon: opens the panel of this tab only; pressed again → closes it. If the tab's panel is in a
+ * separate window, that window comes to the front. No `await` before open() — it needs the click.
+ */
+chrome.action.onClicked.addListener((tab) => {
+  if (tab.id === undefined) return;
+  const tabId = tab.id;
+  const s = sessions.get(tabId);
+  const modes = [...(s?.ports.values() ?? [])];
+  if (modes.includes('window') && s?.popoutId !== undefined) {
+    chrome.windows.update(s.popoutId, { focused: true }).catch(() => {});
+    return;
+  }
+  if (modes.includes('side')) {
+    chrome.sidePanel.setOptions({ tabId, enabled: false }).catch(() => {});
+    return;
+  }
+  chrome.sidePanel
+    .setOptions({ tabId, path: panelPath(tabId, 'side'), enabled: true })
+    .catch(() => {});
+  chrome.sidePanel
+    .open({ tabId })
+    .catch((err) => console.error('[API Lens] panel open failed', err));
+});
+
+/** Tab closed → its panel, separate window, recording and list go with it (like DevTools). */
+chrome.tabs.onRemoved.addListener((tabId) => {
+  void ready.then(async () => {
+    const s = sessions.get(tabId);
+    if (!s) return;
+    clearTimeout(s.closeTimer);
+    if (s.popoutId !== undefined) await chrome.windows.remove(s.popoutId).catch(() => {});
+    await closeAndClear(s);
+    await dropSession(s);
+  });
+});
+
+/** Another page in the tab → the panel shows its name and (local page) the "State" tab. */
+chrome.tabs.onUpdated.addListener((tabId, info) => {
+  if (info.status !== 'complete') return;
+  void ready.then(() => {
+    const s = sessions.get(tabId);
+    if (s) return refreshPage(s);
+  });
+});
+
+async function refreshPage(s: TabSession): Promise<void> {
+  s.page = await describeTab(s.tabId);
+  scheduleBroadcast(s);
+}
 
 // ---------------------------------------------------------------- state & persistence
 
-function snapshot(): RecorderState {
+function snapshot(s: TabSession): RecorderState {
   return {
-    recording,
-    tabId,
-    error: lastError,
-    target,
-    requests: [...records.values()].map(toRow),
-    watchActive: watchTabId !== null,
+    recording: s.recording,
+    error: s.lastError,
+    target: s.target,
+    page: s.page,
+    requests: [...s.records.values()].map(toRow),
+    watchActive: s.watching,
     postmanToken,
-    postman: [...postman.values()].map((i) => ({
-      id: i.id,
-      name: i.name,
-      method: i.edited.method,
-      url: i.edited.url,
-      status: i.last?.status,
-      failed: i.last?.error !== undefined || (i.last?.scriptError !== undefined && i.last.status === undefined),
-      groupId: i.groupId,
-      scripted: !!(i.preScript?.trim() || i.postScript?.trim()),
-      caseName: caseLabel(i),
-    })),
+    postman: [...postman.values()]
+      .filter((i) => isGrouped(i) || i.tabId === s.tabId)
+      .map((i) => ({
+        id: i.id,
+        name: i.name,
+        method: i.edited.method,
+        url: i.edited.url,
+        status: i.last?.status,
+        failed: i.last?.error !== undefined || (i.last?.scriptError !== undefined && i.last.status === undefined),
+        groupId: i.groupId,
+        scripted: !!(i.preScript?.trim() || i.postScript?.trim()),
+        caseName: caseLabel(i),
+        otherEdits: editsByOthers(i, s),
+      })),
     postmanGroups: [...postmanGroups.values()],
     postmanRuns: Object.fromEntries(postmanRuns),
-    watched: [...watched.values()].sort((x, y) => x.name.localeCompare(y.name)),
+    watched: [...s.watched.values()].sort((x, y) => x.name.localeCompare(y.name)),
   };
 }
 
-let broadcastTimer: ReturnType<typeof setTimeout> | undefined;
-/** Coalesce bursts of CDP events into one message (~20 fps). */
 /** Tell every open panel (side panel + separate window) to reload the saved list. */
 function notifySavedChanged(): void {
   const msg: BackgroundMessage = { type: 'SAVED_CHANGED' };
   chrome.runtime.sendMessage(msg).catch(() => {});
 }
 
-function scheduleBroadcast(): void {
+let broadcastTimer: ReturnType<typeof setTimeout> | undefined;
+const dirty = new Set<TabSession>();
+/**
+ * Send the new state to the tab's panel — or to every panel (Postman groups / token are shared).
+ * Coalesces bursts of CDP events into one message (~20 fps).
+ */
+function scheduleBroadcast(s?: TabSession): void {
+  for (const x of s ? [s] : sessions.values()) dirty.add(x);
   if (broadcastTimer !== undefined) return;
   broadcastTimer = setTimeout(() => {
     broadcastTimer = undefined;
-    const msg: BackgroundMessage = { type: 'STATE', state: snapshot() };
-    chrome.runtime.sendMessage(msg).catch(() => {}); // side panel closed → no listener
+    for (const x of dirty) {
+      if (x.ports.size === 0) continue;
+      const msg: BackgroundMessage = { type: 'STATE', tabId: x.tabId, state: snapshot(x) };
+      chrome.runtime.sendMessage(msg).catch(() => {}); // panel closed → no listener
+    }
+    dirty.clear();
   }, 50);
 }
 
-function persist(record: RequestRecord): void {
+function persist(s: TabSession, record: RequestRecord): void {
   record.rev++;
+  if (s.records.get(record.id) !== record) return; // list cleared while its body was loading
   db.put(record).catch((err) => console.error('[API Lens] IndexedDB put failed', err));
 }
 
-function saveSession(): Promise<void> {
-  return chrome.storage.session.set({ [SESSION_KEY]: { recording, tabId, seq, watchTabId, userStopped } });
+/** Does our debugger session of the tab still work after a service-worker restart? */
+async function stillAttached(tabId: number, method: string): Promise<boolean> {
+  try {
+    await chrome.debugger.sendCommand({ tabId }, method);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-/** Restore after a service-worker restart: list from IndexedDB, recording flag from session storage. */
+/** Restore after a service-worker restart: lists from IndexedDB, flags from session storage. */
 const ready: Promise<void> = (async () => {
   try {
-    for (const r of await db.getAll()) records.set(r.id, r);
     postmanToken = (await settingsDb.get<PostmanToken>(TOKEN_KEY).catch(() => undefined)) ?? null;
     const groups = await settingsDb.get<PostmanGroup[]>(GROUPS_KEY).catch(() => undefined);
     for (const g of groups ?? []) postmanGroups.set(g.id, g);
     const items = await settingsDb.get<PostmanItem[]>(GROUP_ITEMS_KEY).catch(() => undefined);
-    for (const i of items ?? []) if (i.groupId && postmanGroups.has(i.groupId)) postman.set(i.id, i);
-    const saved = (await chrome.storage.session.get(SESSION_KEY))[SESSION_KEY] as
-      | { recording: boolean; tabId: number | null; seq: number; watchTabId?: number | null; userStopped?: boolean }
-      | undefined;
-    userStopped = saved?.userStopped ?? false;
-    seq = Math.max(saved?.seq ?? 0, ...[...records.values()].map((r) => r.seq + 1), 0);
-    if (saved?.watchTabId != null) {
-      try {
-        // Still attached → the watcher keeps running in the page; just reconnect to it.
-        await chrome.debugger.sendCommand({ tabId: saved.watchTabId }, 'Runtime.enable');
-        watchTabId = saved.watchTabId;
-      } catch {
-        watchTabId = null;
-      }
+    for (const i of items ?? []) if (isGrouped(i)) postman.set(i.id, i);
+
+    const restored = await loadSessions();
+    for (const r of await db.getAll()) {
+      const s = sessions.get(tabOfRecord(r.id) ?? -1);
+      if (s) s.records.set(r.id, r);
+      else await db.delete(r.id); // its tab is gone (browser restarted)
     }
-    if (saved?.recording && saved.tabId !== null) {
-      try {
-        // Succeeds only if our debugger session is still attached to the tab.
-        await chrome.debugger.sendCommand({ tabId: saved.tabId }, 'Network.enable');
-        recording = true;
-        tabId = saved.tabId;
-        target = await describeTab(saved.tabId);
-      } catch {
-        recording = false;
-        tabId = null;
-        await saveSession();
+    for (const s of restored) {
+      s.seq = Math.max(s.seq, ...[...s.records.values()].map((r) => r.seq + 1));
+      s.page = await describeTab(s.tabId);
+      // Still attached → the watcher keeps running in the page; just reconnect to it.
+      if (s.watching) s.watching = await stillAttached(s.tabId, 'Runtime.enable');
+      if (s.recording) {
+        s.recording = await stillAttached(s.tabId, 'Network.enable');
+        if (s.recording) s.target = s.page;
       }
+      await saveSession(s);
     }
   } catch (err) {
     console.error('[API Lens] restore failed', err);
@@ -309,65 +375,60 @@ const ready: Promise<void> = (async () => {
 
 // ---------------------------------------------------------------- start / stop
 
-/** Forgets the current (unsaved) recording: memory + IndexedDB `requests`. Saved APIs stay. */
-async function clearRecords(): Promise<void> {
-  records.clear();
-  extraRequestHeaders.clear();
-  extraResponseHeaders.clear();
-  seq = 0;
-  lastError = undefined;
-  target = undefined;
-  await db.clear();
+/** Forgets the tab's unsaved recording: memory + IndexedDB `requests`. Saved APIs stay. */
+async function clearRecords(s: TabSession): Promise<void> {
+  s.records.clear();
+  s.extraRequestHeaders.clear();
+  s.extraResponseHeaders.clear();
+  s.seq = 0;
+  s.lastError = undefined;
+  await db.clearTab(s.tabId);
 }
 
 /** "Təmizlə": empty the "Network" list like DevTools 🚫 — recording (if on) keeps going. */
-async function resetList(): Promise<void> {
-  records.clear();
-  extraRequestHeaders.clear();
-  extraResponseHeaders.clear();
-  seq = 0;
-  lastError = undefined;
-  await db.clear();
-  await saveSession();
-  scheduleBroadcast();
+async function resetList(s: TabSession): Promise<void> {
+  await clearRecords(s);
+  await saveSession(s);
+  scheduleBroadcast(s);
 }
 
-/** ✕ in the panel header: stop recording and delete the unsaved "Network" list (D15). */
-async function closeAndClear(): Promise<void> {
-  if (recording) await stop();
-  await stopWatch(); // nobody can see or turn it off once the panel is gone
-  userStopped = false; // next open records again
-  // F-011 R5: the ungrouped Postman items are gone with the panel;
+/** Panel closed (✕ or any other way): stop the tab's recording, delete its unsaved list (D15). */
+async function closeAndClear(s: TabSession): Promise<void> {
+  if (s.recording) await stop(s);
+  await stopWatch(s); // nobody can see or turn it off once the panel is gone
+  s.userStopped = false; // next open records again
+  // F-011 R5: the tab's ungrouped Postman items are gone with its panel;
   // R11: groups and the items in them stay (IndexedDB)
-  for (const [id, item] of postman) if (!item.groupId || !postmanGroups.has(item.groupId)) postman.delete(id);
-  await clearRecords();
-  await saveSession();
-  scheduleBroadcast();
+  for (const [id, item] of postman) if (!isGrouped(item) && item.tabId === s.tabId) postman.delete(id);
+  s.target = undefined;
+  await clearRecords(s);
+  await saveSession(s);
+  scheduleBroadcast(s);
 }
 
-async function start(targetTab: number): Promise<void> {
-  if (recording) await stop();
+async function start(s: TabSession): Promise<void> {
+  if (s.recording) await stop(s);
 
   // New Start clears the previous (unsaved) list — Session #2, Q12.
-  await clearRecords();
-  userStopped = false;
+  s.target = undefined;
+  await clearRecords(s);
+  s.userStopped = false;
 
+  const debuggee = { tabId: s.tabId };
   try {
     // The watcher may already hold the debugger session of this tab.
-    if (watchTabId !== targetTab) await chrome.debugger.attach({ tabId: targetTab }, CDP_VERSION);
-    await chrome.debugger.sendCommand({ tabId: targetTab }, 'Network.enable', {
+    if (!s.watching) await chrome.debugger.attach(debuggee, CDP_VERSION);
+    await chrome.debugger.sendCommand(debuggee, 'Network.enable', {
       maxPostDataSize: BODY_LIMIT,
     });
-    recording = true;
-    tabId = targetTab;
-    target = await describeTab(targetTab);
+    s.recording = true;
+    s.target = s.page = await describeTab(s.tabId);
   } catch (err) {
-    recording = false;
-    tabId = null;
-    lastError = err instanceof Error ? err.message : String(err);
+    s.recording = false;
+    s.lastError = err instanceof Error ? err.message : String(err);
   }
-  await saveSession();
-  scheduleBroadcast();
+  await saveSession(s);
+  scheduleBroadcast(s);
 }
 
 function hostOf(url: string): string {
@@ -380,20 +441,15 @@ function hostOf(url: string): string {
 
 // ---------------------------------------------------------------- F-010 State Watcher
 
-/** Does this tab hold a local page (tab visible, watcher allowed)? */
-async function isLocalTab(id: number): Promise<boolean> {
-  return isLocalUrl((await describeTab(id))?.url);
-}
-
 /**
  * "Watch": binding + watcher script (public/watch-inject.js) — on every future
  * page load (before the app's code) and right now in the already open page.
  */
-async function startWatch(id: number): Promise<{ ok: boolean; error?: string }> {
-  if (watchTabId !== null) return { ok: true };
-  if (!(await isLocalTab(id))) return { ok: false, error: 'not_local' };
-  const debuggee = { tabId: id };
-  const shared = recording && tabId === id;
+async function startWatch(s: TabSession): Promise<{ ok: boolean; error?: string }> {
+  if (s.watching) return { ok: true };
+  if (!isLocalUrl((await describeTab(s.tabId))?.url)) return { ok: false, error: 'not_local' };
+  const debuggee = { tabId: s.tabId };
+  const shared = s.recording;
   try {
     if (!shared) await chrome.debugger.attach(debuggee, CDP_VERSION);
     const source = await (await fetch(chrome.runtime.getURL('watch-inject.js'))).text();
@@ -405,78 +461,75 @@ async function startWatch(id: number): Promise<{ ok: boolean; error?: string }> 
       'Page.addScriptToEvaluateOnNewDocument',
       { source },
     )) as { identifier: string };
-    watchScriptId = res.identifier;
-    watched.clear();
-    watchTabId = id;
+    s.watchScriptId = res.identifier;
+    s.watched.clear();
+    s.watching = true;
     await chrome.debugger.sendCommand(debuggee, 'Runtime.evaluate', { expression: source });
     return { ok: true };
   } catch (err) {
     console.error('[API Lens] watcher start failed', err);
-    if (watchTabId === null && !shared) await chrome.debugger.detach(debuggee).catch(() => {});
+    if (!s.watching && !shared) await chrome.debugger.detach(debuggee).catch(() => {});
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   } finally {
-    await saveSession();
-    scheduleBroadcast();
+    await saveSession(s);
+    scheduleBroadcast(s);
   }
 }
 
 /** "Unwatch": remove the watcher from the page; detach unless the recorder uses the tab. */
-async function stopWatch(): Promise<void> {
-  if (watchTabId === null) return;
-  const id = watchTabId;
-  const debuggee = { tabId: id };
-  watchTabId = null;
-  watched.clear();
+async function stopWatch(s: TabSession): Promise<void> {
+  if (!s.watching) return;
+  const debuggee = { tabId: s.tabId };
+  s.watching = false;
+  s.watched.clear();
   try {
     await chrome.debugger.sendCommand(debuggee, 'Runtime.evaluate', {
       expression: 'window.__apiLensWatch && window.__apiLensWatch.stop()',
     });
-    if (watchScriptId) {
+    if (s.watchScriptId) {
       await chrome.debugger.sendCommand(debuggee, 'Page.removeScriptToEvaluateOnNewDocument', {
-        identifier: watchScriptId,
+        identifier: s.watchScriptId,
       });
     }
     await chrome.debugger.sendCommand(debuggee, 'Runtime.removeBinding', { name: WATCH_BINDING });
   } catch {
     // tab closed / already detached
   }
-  watchScriptId = undefined;
-  if (!(recording && tabId === id)) await chrome.debugger.detach(debuggee).catch(() => {});
-  await saveSession();
-  scheduleBroadcast();
+  s.watchScriptId = undefined;
+  if (!s.recording) await chrome.debugger.detach(debuggee).catch(() => {});
+  await saveSession(s);
+  scheduleBroadcast(s);
 }
 
-function onWatchMessage(payload: string): void {
+function onWatchMessage(s: TabSession, payload: string): void {
   let msg: { changed?: Record<string, Omit<WatchItem, 'name'>>; removed?: string[]; reset?: boolean };
   try {
     msg = JSON.parse(payload);
   } catch {
     return;
   }
-  if (msg.reset) watched.clear();
-  for (const [name, data] of Object.entries(msg.changed ?? {})) watched.set(name, { ...data, name });
-  for (const name of msg.removed ?? []) watched.delete(name);
-  scheduleBroadcast();
+  if (msg.reset) s.watched.clear();
+  for (const [name, data] of Object.entries(msg.changed ?? {})) s.watched.set(name, { ...data, name });
+  for (const name of msg.removed ?? []) s.watched.delete(name);
+  scheduleBroadcast(s);
 }
 
-async function stop(): Promise<void> {
-  const attached = tabId;
-  recording = false;
-  tabId = null;
-  await saveSession();
-  // The watcher keeps running on its own — keep the session if it uses this tab.
-  if (attached !== null && attached !== watchTabId) {
+async function stop(s: TabSession): Promise<void> {
+  s.recording = false;
+  await saveSession(s);
+  // The watcher keeps running on its own — keep the debugger session if it is on.
+  if (!s.watching) {
     try {
-      await chrome.debugger.detach({ tabId: attached });
+      await chrome.debugger.detach({ tabId: s.tabId });
     } catch {
       // already detached (tab closed or user cancelled the debugging bar)
     }
   }
-  scheduleBroadcast();
+  scheduleBroadcast(s);
 }
 
 /**
- * Title + URL of the recorded tab. Uses chrome.debugger.getTargets(), so no extra
+ * Title + URL of a tab. Uses chrome.debugger.getTargets(), so no extra
  * "tabs" permission is needed.
  */
 async function describeTab(id: number): Promise<RecorderState['target']> {
@@ -491,76 +544,96 @@ async function describeTab(id: number): Promise<RecorderState['target']> {
 // ---------------------------------------------------------------- separate window (pop-out)
 //
 // The panel can be opened in its own window (like DevTools "Undock") so it can live on a
-// second monitor while the site keeps its full width. The window's position and size are
-// remembered, so it reopens on the same monitor.
+// second monitor while the site keeps its full width. Every tab can have its own window; the
+// position and size are remembered (one for all), so it reopens on the same monitor.
 
-const POPOUT_ID_KEY = 'popoutWindowId';
 const POPOUT_BOUNDS_KEY = 'popoutBounds';
 const DEFAULT_BOUNDS = { width: 520, height: 820 };
+/** Each further window is moved by this much, so that it does not cover the previous one. */
+const POPOUT_OFFSET = 32;
 
 type Bounds = { left?: number; top?: number; width?: number; height?: number };
 
-async function popoutWindowId(): Promise<number | undefined> {
-  return (await chrome.storage.session.get(POPOUT_ID_KEY))[POPOUT_ID_KEY] as number | undefined;
-}
-
-async function popOut(): Promise<void> {
-  const existing = await popoutWindowId();
-  if (existing !== undefined) {
+/** Opens (or focuses) the tab's separate window; false = it could not be opened. */
+async function popOut(s: TabSession): Promise<boolean> {
+  if (s.popoutId !== undefined) {
     try {
-      await chrome.windows.update(existing, { focused: true });
-      return;
+      await chrome.windows.update(s.popoutId, { focused: true });
+      return true;
     } catch {
       // window was closed — create a new one
     }
   }
   const saved = (await chrome.storage.local.get(POPOUT_BOUNDS_KEY))[POPOUT_BOUNDS_KEY] as
     Bounds | undefined;
-  const win = await chrome.windows.create({
-    url: chrome.runtime.getURL('sidepanel.html?mode=window'),
-    type: 'popup',
-    focused: true,
-    ...DEFAULT_BOUNDS,
-    ...saved,
-  });
-  await chrome.storage.session.set({ [POPOUT_ID_KEY]: win?.id });
+  const others = [...sessions.values()].filter((x) => x !== s && x.popoutId !== undefined).length;
+  const bounds: Bounds = { ...DEFAULT_BOUNDS, ...saved };
+  if (bounds.left !== undefined) bounds.left += others * POPOUT_OFFSET;
+  if (bounds.top !== undefined) bounds.top += others * POPOUT_OFFSET;
+  const create = (b: Bounds) =>
+    chrome.windows.create({
+      url: chrome.runtime.getURL(panelPath(s.tabId, 'window')),
+      type: 'popup',
+      focused: true,
+      ...b,
+    });
+  try {
+    // Saved position off the screen (monitor unplugged, shifted too far) → default position.
+    const win = await create(bounds).catch(() => create(DEFAULT_BOUNDS));
+    s.popoutId = win?.id;
+    await saveSession(s);
+    return win?.id !== undefined;
+  } catch (err) {
+    console.error('[API Lens] separate window failed', err);
+    return false;
+  }
 }
 
-chrome.windows.onBoundsChanged.addListener(async (win) => {
-  if (win.id === undefined || win.id !== (await popoutWindowId())) return;
-  const bounds: Bounds = { left: win.left, top: win.top, width: win.width, height: win.height };
-  await chrome.storage.local.set({ [POPOUT_BOUNDS_KEY]: bounds });
+const sessionOfWindow = (id: number | undefined) =>
+  id === undefined ? undefined : [...sessions.values()].find((s) => s.popoutId === id);
+
+chrome.windows.onBoundsChanged.addListener((win) => {
+  void ready.then(async () => {
+    if (!sessionOfWindow(win.id)) return;
+    const bounds: Bounds = { left: win.left, top: win.top, width: win.width, height: win.height };
+    await chrome.storage.local.set({ [POPOUT_BOUNDS_KEY]: bounds });
+  });
 });
 
-chrome.windows.onRemoved.addListener(async (id) => {
-  if (id === (await popoutWindowId())) await chrome.storage.session.remove(POPOUT_ID_KEY);
+chrome.windows.onRemoved.addListener((id) => {
+  void ready.then(async () => {
+    const s = sessionOfWindow(id);
+    if (!s) return;
+    s.popoutId = undefined;
+    await saveSession(s);
+  });
 });
 
 // ---------------------------------------------------------------- CDP events
 
 type CdpParams = Record<string, any>;
 
-function cdp<T = CdpParams>(method: string, params: object): Promise<T> {
-  return chrome.debugger.sendCommand({ tabId: tabId! }, method, params) as Promise<T>;
+function cdp<T = CdpParams>(s: TabSession, method: string, params: object): Promise<T> {
+  return chrome.debugger.sendCommand({ tabId: s.tabId }, method, params) as Promise<T>;
 }
 
-async function loadPostData(record: RequestRecord): Promise<void> {
+async function loadPostData(s: TabSession, record: RequestRecord): Promise<void> {
   try {
-    const res = await cdp<{ postData: string }>('Network.getRequestPostData', {
-      requestId: record.id,
+    const res = await cdp<{ postData: string }>(s, 'Network.getRequestPostData', {
+      requestId: requestIdOf(record),
     });
     record.postData = res.postData;
-    persist(record);
-    scheduleBroadcast();
+    persist(s, record);
+    scheduleBroadcast(s);
   } catch {
     // body not available (e.g. streamed upload) — leave undefined
   }
 }
 
-async function loadResponseBody(record: RequestRecord): Promise<void> {
+async function loadResponseBody(s: TabSession, record: RequestRecord): Promise<void> {
   try {
-    const res = await cdp<{ body: string; base64Encoded: boolean }>('Network.getResponseBody', {
-      requestId: record.id,
+    const res = await cdp<{ body: string; base64Encoded: boolean }>(s, 'Network.getResponseBody', {
+      requestId: requestIdOf(record),
     });
     record.responseBase64 = res.base64Encoded;
     if (res.body.length > BODY_LIMIT) {
@@ -572,8 +645,8 @@ async function loadResponseBody(record: RequestRecord): Promise<void> {
   } catch (err) {
     record.responseError = err instanceof Error ? err.message : String(err);
   }
-  persist(record);
-  scheduleBroadcast();
+  persist(s, record);
+  scheduleBroadcast(s);
 }
 
 function elapsedMs(record: RequestRecord, timestamp: number): number {
@@ -581,70 +654,73 @@ function elapsedMs(record: RequestRecord, timestamp: number): number {
 }
 
 function onCdpEvent(source: chrome.debugger.Debuggee, method: string, params?: object): void {
+  const s = source.tabId === undefined ? undefined : sessions.get(source.tabId);
+  if (!s) return;
   // F-010 watcher events — independent of recording.
-  if (watchTabId !== null && source.tabId === watchTabId) {
+  if (s.watching) {
     if (method === 'Runtime.bindingCalled') {
       const b = params as CdpParams;
-      if (b.name === WATCH_BINDING) onWatchMessage(b.payload);
+      if (b.name === WATCH_BINDING) onWatchMessage(s, b.payload);
       return;
     }
     if (method === 'Runtime.executionContextsCleared') {
       // Page navigated / reloaded — the new page sends its own values.
-      if (watched.size > 0) {
-        watched.clear();
-        scheduleBroadcast();
+      if (s.watched.size > 0) {
+        s.watched.clear();
+        scheduleBroadcast(s);
       }
       return;
     }
   }
-  if (!recording || source.tabId !== tabId || !params) return;
+  if (!s.recording || !params) return;
   const p = params as CdpParams;
+  const id = recordId(s.tabId, p.requestId);
 
   switch (method) {
     case 'Network.requestWillBeSent': {
       if (!RECORDED_TYPES.has(p.type)) return;
-      const existing = records.get(p.requestId);
+      const existing = s.records.get(id);
       if (existing) {
         // Redirect: same requestId, new URL.
         existing.url = p.request.url;
         existing.method = p.request.method;
-        existing.requestHeaders = { ...p.request.headers, ...extraRequestHeaders.get(p.requestId) };
-        persist(existing);
+        existing.requestHeaders = { ...p.request.headers, ...s.extraRequestHeaders.get(p.requestId) };
+        persist(s, existing);
         break;
       }
       const record: RequestRecord = {
-        id: p.requestId,
+        id,
         rev: 0,
-        seq: seq++,
+        seq: s.seq++,
         url: p.request.url,
         method: p.request.method,
         type: p.type,
         startedAt: p.timestamp,
         wallTime: p.wallTime,
-        requestHeaders: { ...p.request.headers, ...extraRequestHeaders.get(p.requestId) },
+        requestHeaders: { ...p.request.headers, ...s.extraRequestHeaders.get(p.requestId) },
         responseHeaders: {},
         postData: p.request.postData,
       };
-      extraRequestHeaders.delete(p.requestId);
-      records.set(record.id, record);
-      persist(record);
-      if (p.request.hasPostData && record.postData === undefined) void loadPostData(record);
-      void saveSession(); // keep seq in sync
+      s.extraRequestHeaders.delete(p.requestId);
+      s.records.set(record.id, record);
+      persist(s, record);
+      if (p.request.hasPostData && record.postData === undefined) void loadPostData(s, record);
+      void saveSession(s); // keep seq in sync
       break;
     }
     case 'Network.requestWillBeSentExtraInfo': {
       // Full request headers as sent on the wire (incl. Cookie).
-      const record = records.get(p.requestId);
+      const record = s.records.get(id);
       if (record) {
         record.requestHeaders = { ...record.requestHeaders, ...p.headers };
-        persist(record);
+        persist(s, record);
       } else {
-        extraRequestHeaders.set(p.requestId, p.headers);
+        s.extraRequestHeaders.set(p.requestId, p.headers);
       }
       return; // nothing visible changed in the list
     }
     case 'Network.responseReceived': {
-      const record = records.get(p.requestId);
+      const record = s.records.get(id);
       if (!record) return;
       record.status = p.response.status;
       record.mimeType = p.response.mimeType;
@@ -653,33 +729,33 @@ function onCdpEvent(source: chrome.debugger.Debuggee, method: string, params?: o
       record.responseHeaders = {
         ...p.response.headers,
         ...record.responseHeaders,
-        ...extraResponseHeaders.get(p.requestId),
+        ...s.extraResponseHeaders.get(p.requestId),
       };
-      extraResponseHeaders.delete(p.requestId);
-      persist(record);
+      s.extraResponseHeaders.delete(p.requestId);
+      persist(s, record);
       break;
     }
     case 'Network.responseReceivedExtraInfo': {
       // Raw response headers (incl. Set-Cookie).
-      const record = records.get(p.requestId);
+      const record = s.records.get(id);
       if (record) {
         record.responseHeaders = { ...record.responseHeaders, ...p.headers };
-        persist(record);
+        persist(s, record);
       } else {
-        extraResponseHeaders.set(p.requestId, p.headers);
+        s.extraResponseHeaders.set(p.requestId, p.headers);
       }
       return;
     }
     case 'Network.loadingFinished': {
-      const record = records.get(p.requestId);
+      const record = s.records.get(id);
       if (!record) return;
       record.durationMs = elapsedMs(record, p.timestamp);
-      persist(record);
-      void loadResponseBody(record);
+      persist(s, record);
+      void loadResponseBody(s, record);
       break;
     }
     case 'Network.loadingFailed': {
-      const record = records.get(p.requestId);
+      const record = s.records.get(id);
       if (!record) return;
       record.failed = p.corsErrorStatus
         ? 'CORS'
@@ -689,122 +765,121 @@ function onCdpEvent(source: chrome.debugger.Debuggee, method: string, params?: o
             ? 'canceled'
             : p.errorText;
       record.durationMs = elapsedMs(record, p.timestamp);
-      persist(record);
+      persist(s, record);
       break;
     }
     default:
       return;
   }
-  scheduleBroadcast();
+  scheduleBroadcast(s);
 }
 
 chrome.debugger.onEvent.addListener(onCdpEvent);
 
 chrome.debugger.onDetach.addListener((source) => {
-  if (source.tabId === watchTabId) {
-    watchTabId = null;
-    watchScriptId = undefined;
-    watched.clear();
-    void saveSession();
-    scheduleBroadcast();
-  }
-  if (source.tabId === tabId) {
-    recording = false;
-    tabId = null;
-    void saveSession();
-    scheduleBroadcast();
-  }
+  const s = source.tabId === undefined ? undefined : sessions.get(source.tabId);
+  if (!s || !holdsDebugger(s)) return;
+  s.recording = false;
+  s.watching = false;
+  s.watchScriptId = undefined;
+  s.watched.clear();
+  void saveSession(s);
+  scheduleBroadcast(s);
 });
-
-// ---------------------------------------------------------------- messages from the side panel
 
 // ---------------------------------------------------------------- panel closed → clear (D15)
 
 /**
- * Every open panel (side panel or separate window) holds a port. When the last one closes —
- * however it was closed, incl. Chrome's own "Close side panel" — the recording stops and the
- * unsaved "Network" list is deleted. Saved APIs stay. A short grace period keeps the data when
- * the panel only moves (⧉ pop out / ⇥ dock / reload): the new panel connects within it.
+ * Every open panel (side panel or separate window) holds a port with its tab id. When the tab's
+ * last one closes — however it was closed, incl. Chrome's own "Close side panel" — that tab's
+ * recording stops and its unsaved "Network" list is deleted. Saved APIs and other tabs stay.
+ * Switching to another tab only hides the panel: its port stays. A short grace period keeps the
+ * data when the panel only moves (⧉ pop out / ⇥ dock / reload).
  */
 const CLOSE_GRACE_MS = 3000;
-let openPanels = 0;
-let clearTimer: ReturnType<typeof setTimeout> | undefined;
-
-let closePending = false;
 
 chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== PANEL_PORT) return;
-  // A fresh open (not a move within the grace period): ⏹ of an earlier panel no longer counts,
-  // even if that panel's close was never handled (service worker restarted meanwhile).
-  if (openPanels === 0 && !closePending) {
-    userStopped = false;
-    void saveSession();
-  }
-  openPanels++;
-  clearTimeout(clearTimer);
-  closePending = false;
-  port.onDisconnect.addListener(() => {
-    openPanels = Math.max(0, openPanels - 1);
-    if (openPanels > 0) return;
-    clearTimeout(clearTimer);
-    closePending = true;
-    clearTimer = setTimeout(() => {
-      closePending = false;
-      if (openPanels === 0) void ready.then(closeAndClear);
-    }, CLOSE_GRACE_MS);
+  const info = parsePanelPort(port.name);
+  if (!info) return;
+  void ready.then(() => {
+    const s = sessionOf(info.tabId);
+    // A fresh open — not a move (within the grace period) and not a reconnect after a service
+    // worker restart: ⏹ of an earlier panel no longer counts.
+    if (s.ports.size === 0 && s.closeTimer === undefined && info.fresh) s.userStopped = false;
+    clearTimeout(s.closeTimer);
+    s.closeTimer = undefined;
+    s.ports.set(port, info.mode);
+    void saveSession(s);
+    void refreshPage(s); // also sends the state
   });
+  // Also after `ready` — so always after the part above.
+  port.onDisconnect.addListener(() => void ready.then(() => panelClosed(info.tabId, port)));
 });
 
-chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) => {
+function panelClosed(tabId: number, port: chrome.runtime.Port): void {
+  const s = sessions.get(tabId);
+  if (!s || !s.ports.delete(port) || s.ports.size > 0) return;
+  clearTimeout(s.closeTimer);
+  s.closeTimer = setTimeout(() => {
+    s.closeTimer = undefined;
+    if (s.ports.size > 0) return;
+    void closeAndClear(s).then(() => {
+      if (s.ports.size === 0) return dropSession(s);
+    });
+  }, CLOSE_GRACE_MS);
+}
+
+// ---------------------------------------------------------------- messages from the panels
+
+chrome.runtime.onMessage.addListener((msg: PanelRequest, _sender, sendResponse) => {
   const handle = async (): Promise<unknown> => {
     await ready;
+    const s = sessionOf(msg.tabId); // the panel's own tab (F-012)
     switch (msg.type) {
       case 'GET_STATE':
-        return snapshot();
+        return snapshot(s);
       case 'GET_DETAIL':
-        return records.get(msg.id) ?? (await db.get(msg.id)) ?? null;
+        return s.records.get(msg.id) ?? (await db.get(msg.id)) ?? null;
       case 'START':
-        await start(msg.tabId);
-        return snapshot();
+        await start(s);
+        return snapshot(s);
       case 'AUTO_START': {
         // Not "records.size > 0": a list left over from a panel whose close was never handled
         // (service worker asleep, extension reloaded) blocked it before — only ⏹ by hand does.
-        if (recording || userStopped) return snapshot();
-        const url = (await describeTab(msg.tabId))?.url ?? '';
-        if (/^https?:\/\//.test(url)) await start(msg.tabId);
-        return snapshot();
+        if (s.recording || s.userStopped) return snapshot(s);
+        const url = (await describeTab(s.tabId))?.url ?? '';
+        if (/^https?:\/\//.test(url)) await start(s);
+        return snapshot(s);
       }
       case 'POP_OUT':
-        await popOut();
-        return null;
+        return popOut(s);
       case 'STOP':
-        userStopped = true;
-        await stop();
-        return snapshot();
+        s.userStopped = true;
+        await stop(s);
+        return snapshot(s);
       case 'CLEAR_RECORDING':
-        await closeAndClear();
+        await closeAndClear(s);
         return null;
       case 'RESET_LIST':
-        await resetList();
+        await resetList(s);
         return null;
       case 'START_WATCH':
-        return startWatch(msg.tabId);
+        return startWatch(s);
       case 'STOP_WATCH':
-        await stopWatch();
+        await stopWatch(s);
         return null;
-      case 'IS_LOCAL_TAB':
-        return isLocalTab(msg.tabId);
 
       // ---- F-011 Postman tab
       case 'POSTMAN_ADD': {
         const record =
           msg.from === 'record'
-            ? (records.get(msg.id) ?? (await db.get(msg.id)))
+            ? (s.records.get(msg.id) ?? (await db.get(msg.id)))
             : (await getSaved(msg.id))?.request;
         if (!record) return { ok: false };
         const request = toPostmanRequest(record);
         const item: PostmanItem = {
           id: crypto.randomUUID(),
+          tabId: s.tabId, // ungrouped: only this tab's panel shows it
           name: postmanName(request),
           original: request,
           edited: postmanToken ? applyToken(request, postmanToken) : structuredClone(request), // new = ungrouped
@@ -819,6 +894,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         const item = postman.get(msg.id);
         if (item) {
           item.edited = msg.request;
+          markEdited(item, s);
           scheduleBroadcast();
         }
         return null;
@@ -828,6 +904,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         if (!item) return null;
         const tok = effectiveToken(item);
         item.edited = tok ? applyToken(item.original, tok) : structuredClone(item.original);
+        markEdited(item, s);
         scheduleBroadcast();
         return item;
       }
@@ -836,8 +913,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         scheduleBroadcast();
         return null;
       case 'POSTMAN_TOKEN_FETCH': {
-        const shared = (recording && tabId === msg.tabId) || watchTabId === msg.tabId;
-        const found = await findToken(msg.tabId, shared, [...records.values()], target?.url);
+        const found = await findToken(s.tabId, holdsDebugger(s), [...s.records.values()], s.target?.url);
         if (!found.ok) return found satisfies PostmanTokenResult;
         postmanToken = found.token;
         await settingsDb.put(TOKEN_KEY, postmanToken);
@@ -879,6 +955,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
           const item = postman.get(id);
           if (item && item.groupId === undefined) {
             item.groupId = group.id; // only ungrouped ones
+            delete item.tabId; // now in every tab's panel
             retoken(item);
           }
         }
@@ -920,8 +997,13 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       case 'POSTMAN_ITEM_GROUP': {
         const item = postman.get(msg.id);
         if (!item) return null;
-        if (msg.groupId !== null && postmanGroups.has(msg.groupId)) item.groupId = msg.groupId;
-        else delete item.groupId;
+        if (msg.groupId !== null && postmanGroups.has(msg.groupId)) {
+          item.groupId = msg.groupId;
+          delete item.tabId; // now in every tab's panel
+        } else {
+          delete item.groupId;
+          item.tabId = s.tabId; // taken out here → stays in this tab's panel
+        }
         if (msg.beforeId !== undefined) moveItem(item, msg.beforeId); // R13: order inside a group
         retoken(item);
         scheduleBroadcast();
@@ -945,19 +1027,21 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         else delete item.cases;
         if (msg.caseId && msg.cases.some((c) => c.id === msg.caseId)) item.caseId = msg.caseId;
         else delete item.caseId;
+        markEdited(item, s);
         scheduleBroadcast();
         return null;
       }
       case 'POSTMAN_CASE_SETS': {
         const item = postman.get(msg.id);
         if (!item) return null;
-        const sets = msg.sets.map((s) => {
-          const set = { ...s };
+        const sets = msg.sets.map((x) => {
+          const set = { ...x };
           if (!set.caseId || !set.cases.some((c) => c.id === set.caseId)) delete set.caseId;
           return set;
         });
         if (sets.length) item.caseSets = sets;
         else delete item.caseSets;
+        markEdited(item, s);
         scheduleBroadcast();
         return null;
       }
@@ -968,6 +1052,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         else delete item.preScript;
         if (msg.post.trim()) item.postScript = msg.post;
         else delete item.postScript;
+        markEdited(item, s);
         scheduleBroadcast();
         return null;
       }
@@ -977,7 +1062,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         if (group.kind === 'module') return { ok: false, error: 'not_found' }; // R15: modules have no ▶
         if (postmanRuns.get(msg.id)?.running) return { ok: false, error: 'running' };
         if (![...postman.values()].some((i) => i.groupId === msg.id)) return { ok: false, error: 'empty' };
-        void runGroup(msg.id, msg.tabId);
+        void runGroup(msg.id, s);
         return { ok: true };
       }
       case 'POSTMAN_GROUP_STOP':
@@ -1044,12 +1129,13 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       case 'POSTMAN_SEND': {
         const item = postman.get(msg.id);
         if (!item) return null;
-        // Reuse the recorder's / watcher's debugger session of this tab, if any.
-        const shared = (recording && tabId === msg.tabId) || watchTabId === msg.tabId;
         // R13: a grouped item uses (and updates) its group's variables
         const group = item.groupId ? postmanGroups.get(item.groupId) : undefined;
-        const { response, vars } = await sendInTab(msg.tabId, item, group?.vars ?? {}, shared);
-        if (postman.get(msg.id) === item) item.last = response; // not deleted meanwhile
+        const { response, vars } = await sendInTab(s.tabId, item, group?.vars ?? {}, holdsDebugger(s));
+        if (postman.get(msg.id) === item) {
+          item.last = response; // not deleted meanwhile
+          markEdited(item, s);
+        }
         if (group && postmanGroups.get(group.id) === group) {
           group.vars = vars;
           await saveGroups();
@@ -1060,21 +1146,21 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
 
       // ---- F-002 HAR export (masked, F-005)
       case 'EXPORT_HAR': {
-        const list = [...records.values()].sort((a, b) => a.seq - b.seq);
+        const list = [...s.records.values()].sort((a, b) => a.seq - b.seq);
         const har = buildHar(list, {
           creatorVersion: chrome.runtime.getManifest().version,
-          page: target,
+          page: s.target,
         });
         // File name host: the recorded tab, or the first request when the tab is unknown.
-        const host = hostOf(target?.url ?? list[0]?.url ?? '') || 'api-lens';
+        const host = hostOf(s.target?.url ?? list[0]?.url ?? '') || 'api-lens';
         return { har, host };
       }
 
       // ---- F-003 saved APIs
       case 'SAVE_API': {
-        const record = records.get(msg.requestId) ?? (await db.get(msg.requestId));
+        const record = s.records.get(msg.requestId) ?? (await db.get(msg.requestId));
         if (!record) return { ok: false, error: 'not_found' };
-        const result = await saveApi(record, msg.name, target);
+        const result = await saveApi(record, msg.name, s.target);
         if (result.ok) notifySavedChanged();
         return result;
       }

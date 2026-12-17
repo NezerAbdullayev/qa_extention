@@ -3,7 +3,8 @@ import { buildPayload, decodeBase64Text } from '../shared/format';
 import { t } from '../shared/i18n';
 import { JsonTree } from './JsonTree';
 import { ResizableBox } from './ResizableBox';
-import type { PanelMessage, RequestRecord, RequestRow, SavedApi } from '../shared/types';
+import type { RequestRecord, RequestRow, SavedApi } from '../shared/types';
+import { send } from './panelTab';
 
 /**
  * Request details (F-008, Session #2 Q5 / 5a / 5c):
@@ -23,8 +24,7 @@ export function RequestDetail({ row, variant = 'inline' }: { row: RequestRow; va
   // Refetch whenever the row changes (status, headers, body arriving later).
   useEffect(() => {
     let cancelled = false;
-    const msg: PanelMessage = { type: 'GET_DETAIL', id: row.id };
-    chrome.runtime.sendMessage(msg).then((d: RequestRecord | null) => {
+    void send<RequestRecord | null>({ type: 'GET_DETAIL', id: row.id }).then((d) => {
       if (!cancelled) setDetail(d);
     });
     return () => {
@@ -41,8 +41,7 @@ export function SavedDetail({ id, variant = 'inline' }: { id: string; variant?: 
 
   useEffect(() => {
     let cancelled = false;
-    const msg: PanelMessage = { type: 'GET_SAVED', id };
-    chrome.runtime.sendMessage(msg).then((s: SavedApi | null) => {
+    void send<SavedApi | null>({ type: 'GET_SAVED', id }).then((s) => {
       if (!cancelled) setDetail(s?.request ?? null);
     });
     return () => {

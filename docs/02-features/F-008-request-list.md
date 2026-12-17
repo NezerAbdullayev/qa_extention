@@ -45,7 +45,7 @@ Panel
 
 - Pəncərənin **yeri və ölçüsü yadda qalır** → növbəti dəfə eyni monitorda, eyni ölçüdə açılır.
 - Ayrı pəncərədə **Start** son istifadə olunan **brauzer pəncərəsinin aktiv tab-ını** yazır (API Lens pəncərəsinin özünü yox).
-- Qeyd zamanı panel hansı saytın yazıldığını göstərir: `Yazılır: site.az — Səhifə başlığı`.
+- Qeyd zamanı panel hansı saytın yazıldığını göstərir: `Yazılır: site.az — Səhifə başlığı` (2.11.2-dən yalnız **Qeyd** tab-ında).
 - Siyahı, açılan qutular, bağla — hər iki rejimdə eyni işləyir; ikisi eyni anda açıq olsa da canlı yenilənir.
 
 ### Geniş pəncərədə DevTools kimi bölünmüş görünüş (test sonrası D6, 2026-11-04)

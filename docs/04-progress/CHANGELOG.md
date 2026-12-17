@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.11.2] — 2026-12-17
+### Changed
+- "Yazılır: host — başlıq" zolağı yalnız **Qeyd** tab-ında görünür; digər tab-larda siyahıya daha çox yer qalır.
+
 ## [2.11.1] — 2026-12-09
 ### Changed
 - Postman toolbar (＋ Yeni modul, ＋ Yeni qrup, ⬆ Import, Enable / Disable): pəncərə eni ≤ 500px olanda yazı 2px kiçik (12 → 10px), boşluqlar azalır.

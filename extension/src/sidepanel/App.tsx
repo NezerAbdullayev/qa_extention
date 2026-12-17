@@ -223,8 +223,9 @@ export function App() {
           </div>
         </div>
 
-        {/* Which tab is being recorded — essential when the panel is in its own window. */}
-        {state.recording && state.target && (
+        {/* Which tab is being recorded — essential when the panel is in its own window.
+            Only on the "Qeyd" tab: the other tabs keep the height for their own content. */}
+        {tab === 'record' && state.recording && state.target && (
           <p
             className="truncate border-b border-slate-200 bg-red-50/50 px-3 py-1 text-xs text-slate-600"
             title={state.target.url}

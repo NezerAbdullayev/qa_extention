@@ -10,7 +10,7 @@ import { useRecorder } from './useRecorder';
 import { NameDialog } from './NameDialog';
 import { SavedList } from './SavedList';
 import { WatchTab } from './WatchTab';
-import { PostmanTab, TokenButton } from './PostmanTab';
+import { PostmanTab, TokenButton, TokenInfo } from './PostmanTab';
 import { PostmanButton } from './PostmanButton';
 import { isLocalUrl } from '../shared/isLocalUrl';
 import { useActiveTabLocal } from './activeTab';
@@ -181,11 +181,14 @@ export function App() {
 
   return (
     <div className="flex h-full flex-col text-sm">
-      {/* Header: title (left) · 🔑 token (centre) · theme, pop out / dock, close (right) */}
-      <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2">
-        <h1 className="justify-self-start font-semibold">{t('panel_title')}</h1>
-        {/* F-011 R10 🔑 — exactly in the middle */}
-        <TokenButton onToast={showToast} />
+      {/* Header: title (left) · 🔑 token + its source / expiry (centre) · theme, pop out / dock, close (right) */}
+      <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 max-[500px]:grid-cols-[auto_1fr_auto] max-[410px]:gap-1 border-b border-slate-200 bg-slate-50 px-3 max-[410px]:px-2 py-2">
+        <h1 className="justify-self-start whitespace-nowrap font-semibold">{t('panel_title')}</h1>
+        {/* F-011 R10 🔑 — in the middle; the kept token's source and expiry on its right */}
+        <div className="flex min-w-0 items-center justify-center gap-1.5 max-[410px]:gap-1">
+          <TokenButton onToast={showToast} />
+          {state.postmanToken && <TokenInfo token={state.postmanToken} />}
+        </div>
         <div className="flex items-center justify-self-end gap-1">
           <IconButton
             label={theme === 'dark' ? t('theme_light') : t('theme_dark')}

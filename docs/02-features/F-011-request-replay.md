@@ -81,6 +81,8 @@ Alternativ (rədd edildi): extension-un öz `fetch`-i — cookie getmir, `<all_u
 ## 🔑 Token düyməsi (R10, 2.5.18)
 Panelin **başlığında, "API Lens" yazısı ilə sağdakı ikonların tam ortasında** **🔑 Mövcud Tokeni əldə et** düyməsi (2.5.21; əvvəl Postman toolbar-ında idi). Basanda aktiv tab-dan **mövcud token** tapılır, saxlanılır və bütün Postman sorğularına tətbiq olunur.
 
+Saxlanılan token düymənin **sağında** kiçik yazı ilə göstərilir (2.11.3): mənbə (`localStorage`) və vaxtı (`12-17 14:47-dək` / qırmızı "vaxtı bitib"), yanında ✕ (Tokeni unut). Tokenin dəyəri ekranda yazılmır — yalnız tooltip-də. Postman tab-ındakı ayrıca token zolağı ləğv olunub.
+
 ### Harada axtarılır (hamısı yoxlanılır)
 | # | Mənbə | Nə götürülür |
 |---|---|---|

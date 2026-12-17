@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.11.3] — 2026-12-17
+### Changed
+- 🔑 Postman tab-ındakı `Authorization: Bearer …` zolağı ləğv olundu; tokenin mənbəyi və vaxtı (`localStorage` · `12-17 14:47-dək`, ✕) başlıqda **Mövcud Tokeni əldə et** düyməsinin sağında görünür, dəyəri isə tooltip-dədir.
+
 ## [2.11.2] — 2026-12-17
 ### Changed
 - "Yazılır: host — başlıq" zolağı yalnız **Qeyd** tab-ında görünür; digər tab-larda siyahıya daha çox yer qalır.

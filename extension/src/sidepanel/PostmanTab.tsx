@@ -509,7 +509,6 @@ export function PostmanTab({
           </button>
         </div>
       </div>
-      {token && <TokenInfo token={token} />}
       <PostmanHelp />
 
       <div className="flex min-h-0 flex-1">
@@ -1493,7 +1492,7 @@ export function TokenButton({ onToast }: { onToast: (text: string, kind?: ToastK
       onClick={onClick}
       disabled={busy}
       title={t('postman_token_title')}
-      className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-slate-300 px-2 py-1 text-xs text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white disabled:opacity-40"
+      className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-slate-300 px-2 py-1 text-xs text-slate-600 max-[500px]:px-1.5 max-[500px]:text-[10px] max-[410px]:w-[6.25rem] max-[410px]:whitespace-normal max-[410px]:py-0.5 max-[410px]:text-left max-[410px]:leading-tight transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white disabled:opacity-40"
     >
       <span aria-hidden="true">🔑</span>
       {busy ? t('postman_token_busy') : t('postman_token')}
@@ -1513,31 +1512,29 @@ const timeFmt = new Intl.DateTimeFormat('az', {
   minute: '2-digit',
 });
 
-/** Kept token: header, short value, where from, expiry, ✕ forget. */
-function TokenInfo({ token }: { token: PostmanToken }) {
-  const short =
-    token.value.length > 34 ? `${token.value.slice(0, 22)}…${token.value.slice(-8)}` : token.value;
+/** Kept token, next to the 🔑 button: where from + expiry, ✕ forget (the value is in the tooltip). */
+export function TokenInfo({ token }: { token: PostmanToken }) {
   const expired = token.expiresAt !== undefined && token.expiresAt <= Date.now();
   return (
     <div
-      className="flex items-center gap-2 border-b border-slate-200 px-3 py-1 text-xs text-slate-500"
+      className="flex min-w-0 items-center gap-0.5 text-[10px] leading-tight text-slate-500"
       title={`${token.header}: ${token.value}\n${tokenSource(token)}\n${token.origin}`}
     >
-      <span aria-hidden="true">🔑</span>
-      <span className="min-w-0 flex-1 truncate font-mono">
-        {token.header}: {short}
-      </span>
-      <span className="shrink-0">{tokenSource(token)}</span>
-      {token.expiresAt !== undefined && (
-        <span className={`shrink-0 ${expired ? 'font-semibold text-red-600 dark:text-red-400' : ''}`}>
-          {expired ? t('postman_token_expired_short') : t('postman_token_until', timeFmt.format(token.expiresAt))}
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate">
+          {token.source === 'request' ? t('postman_token_src_request') : token.source}
         </span>
-      )}
+        {token.expiresAt !== undefined && (
+          <span className={`truncate ${expired ? 'font-semibold text-red-600 dark:text-red-400' : ''}`}>
+            {expired ? t('postman_token_expired_short') : t('postman_token_until', timeFmt.format(token.expiresAt))}
+          </span>
+        )}
+      </span>
       <button
         title={t('postman_token_clear')}
         aria-label={t('postman_token_clear')}
         onClick={() => void send({ type: 'POSTMAN_TOKEN_CLEAR' })}
-        className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-800"
+        className="shrink-0 rounded px-1 text-slate-400 max-[410px]:px-0.5 hover:bg-slate-200 hover:text-slate-800"
       >
         ✕
       </button>

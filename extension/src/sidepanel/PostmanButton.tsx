@@ -3,7 +3,7 @@ import type { PanelMessage, ToastKind } from '../shared/types';
 
 /**
  * F-011 ✈ "Postman-a göndər" — in "Network" and "Saxlanmışlar" rows, next to 💾 and styled the
- * same. Always shown — the Postman tab's Enable gates only Send (R6, R7).
+ * same. Always shown (R7).
  * Result on screen: green toast on success, red one if it could not be added.
  */
 export function PostmanButton(props: {

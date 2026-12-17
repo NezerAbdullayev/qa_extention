@@ -40,20 +40,18 @@ type DropTarget = { kind: 'before' | 'after' | 'into'; id: string } | { kind: 'u
 
 /**
  * F-011 "Postman" tab: requests sent here with ✈ (from "Network" / "Saxlanmışlar", always
- * possible) — edit and send again from inside the page of the active tab. Its own Enable /
- * Disable button gates ONLY Send; the list lives in memory and is gone when the panel closes.
+ * possible) — edit and send again from inside the page of the active tab. The
+ * ungrouped list lives in memory and is gone when the panel closes.
  * 🔑 Token (R10) finds the app's token, keeps it forever and applies it to every request.
  * 📁 Groups (R11): groups first, then "Qrupsuz" items.
  */
 export function PostmanTab({
-  enabled,
   rows,
   token,
   groups,
   runs,
   onToast,
 }: {
-  enabled: boolean;
   rows: PostmanRow[];
   token: PostmanToken | null;
   groups: PostmanGroup[];
@@ -137,7 +135,6 @@ export function PostmanTab({
       open={split ? row.id === activeId : open.has(row.id)}
       inline={!split}
       onToggle={() => (split ? setActiveId(row.id === activeId ? null : row.id) : toggle(setOpen, row.id))}
-      enabled={enabled}
       tokenKey={tokenKeyOf(row)}
       onDragEnd={() => setDrop(null)}
     />
@@ -324,9 +321,9 @@ export function PostmanTab({
                   </button>
                 ) : (
                   <button
-                    title={enabled ? t('postman_run') : t('postman_send_disabled')}
+                    title={t('postman_run')}
                     aria-label={t('postman_run')}
-                    disabled={!enabled || items.length === 0}
+                    disabled={items.length === 0}
                     onClick={(e) => {
                       e.stopPropagation();
                       void runGroup(g);
@@ -456,7 +453,7 @@ export function PostmanTab({
 
   return (
     <div className="flex h-full flex-col">
-      {/* Toolbar: ＋ Yeni qrup on the left · status + Enable / Disable on the right */}
+      {/* Toolbar: ＋ Yeni modul · ＋ Yeni qrup · ⬆ Import */}
       <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-1.5 text-xs max-[500px]:text-[10px]">
         <div className="flex items-center gap-1.5">
           <button
@@ -489,24 +486,6 @@ export function PostmanTab({
               e.target.value = ''; // the same file can be chosen again
             }}
           />
-        </div>
-        <div className="flex items-center gap-2">
-          {enabled && (
-            <span className="flex items-center gap-1.5 text-slate-500">
-              <span className="h-2 w-2 rounded-full bg-green-500" />
-              {t('postman_status_on')}
-            </span>
-          )}
-          <button
-            onClick={() => send({ type: enabled ? 'POSTMAN_DISABLE' : 'POSTMAN_ENABLE' })}
-            className={`rounded border px-3 py-1 font-medium text-white max-[500px]:px-2 max-[500px]:py-0.5 ${
-              enabled
-                ? 'border-gray-900 bg-gray-800 hover:bg-gray-700 dark:border-gray-700 dark:bg-gray-600 dark:hover:bg-gray-500'
-                : 'border-[oklch(0.18_0.08_263.35)] bg-[oklch(0.27_0.11_263.35)] hover:bg-[oklch(0.4_0.17_263.22)]'
-            }`}
-          >
-            {enabled ? t('postman_disable') : t('postman_enable')}
-          </button>
         </div>
       </div>
       <PostmanHelp />
@@ -581,7 +560,7 @@ export function PostmanTab({
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto pt-3">
-              <PostmanEditor key={`${activeRow.id}|${tokenKeyOf(activeRow)}`} id={activeRow.id} enabled={enabled} />
+              <PostmanEditor key={`${activeRow.id}|${tokenKeyOf(activeRow)}`} id={activeRow.id} />
             </div>
           </section>
         </>
@@ -612,7 +591,6 @@ function PostmanItemRow(props: {
   /** false in the split view: the form is shown in the right pane, not under the row. */
   inline: boolean;
   onToggle: () => void;
-  enabled: boolean;
   /** Changes when the token of this item changes — remounts the form to show it. */
   tokenKey: string;
   onDragEnd: () => void;
@@ -682,7 +660,7 @@ function PostmanItemRow(props: {
           🗑
         </button>
       </div>
-      {open && props.inline && <PostmanEditor key={props.tokenKey} id={row.id} enabled={props.enabled} />}
+      {open && props.inline && <PostmanEditor key={props.tokenKey} id={row.id} />}
     </li>
   );
 }
@@ -701,9 +679,8 @@ function StatusText({ status, failed }: { status?: number; failed?: boolean }) {
 
 /**
  * Edit form + Send + last response of one item. Edits are kept (R3), saved as you type.
- * Editing always works; Send only while the tab is enabled (R6).
  */
-function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
+function PostmanEditor({ id }: { id: string }) {
   const [req, setReq] = useState<PostmanRequest | null>(null);
   const [last, setLast] = useState<PostmanResponse | undefined>();
   const [sending, setSending] = useState(false);
@@ -801,7 +778,7 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
         return;
       }
       const res = await send<PostmanResponse | null>({ type: 'POSTMAN_SEND', id, tabId });
-      if (res) setLast(res); // null = disabled meanwhile / deleted
+      if (res) setLast(res); // null = deleted meanwhile
     } finally {
       setSending(false);
     }
@@ -858,8 +835,7 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
         />
         <button
           onClick={onSend}
-          disabled={sending || !enabled}
-          title={enabled ? undefined : t('postman_send_disabled')}
+          disabled={sending}
           className="shrink-0 rounded border border-[oklch(0.18_0.08_263.35)] bg-[oklch(0.27_0.11_263.35)] px-3 py-1 font-medium text-white hover:bg-[oklch(0.4_0.17_263.22)] disabled:opacity-40"
         >
           {sending ? t('postman_sending') : t('postman_send')}
@@ -873,7 +849,6 @@ function PostmanEditor({ id, enabled }: { id: string; enabled: boolean }) {
           ↺
         </button>
       </div>
-      {!enabled && <p className="text-slate-400">{t('postman_send_disabled')}</p>}
 
       {/* 2. picked cases — small dropdowns, always visible (they change what is sent) */}
       {pickers.length > 0 && (
@@ -1425,7 +1400,6 @@ function PostmanResult({ res }: { res: PostmanResponse }) {
 const HELP_NOTES = [
   'postman_help_1',
   'postman_help_2',
-  'postman_help_3',
   'postman_help_group',
   'postman_help_module',
   'postman_help_4',

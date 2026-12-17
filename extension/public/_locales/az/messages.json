@@ -457,18 +457,6 @@
       }
     }
   },
-  "postman_enable": {
-    "message": "Enable"
-  },
-  "postman_disable": {
-    "message": "Disable"
-  },
-  "postman_status_on": {
-    "message": "Aktiv"
-  },
-  "postman_send_disabled": {
-    "message": "Göndərmək üçün yuxarıda \"Enable\" basın"
-  },
   "postman_empty": {
     "message": "Siyahı boşdur. Network və ya Saxlanmışlar-da ✈ basın."
   },
@@ -522,9 +510,6 @@
   },
   "postman_help_2": {
     "message": "Sətrə klikləyin: method, URL, header-ləri və body-ni dəyişin. Dəyişikliklər yadda qalır; \"Orijinala qaytar\" ilkin request-ə qaytarır."
-  },
-  "postman_help_3": {
-    "message": "Göndərmək üçün \"Enable\" basın — yalnız aktiv ikən Send işləyir. \"Disable\" yalnız göndərməni söndürür, siyahı qalır."
   },
   "postman_help_4": {
     "message": "Send — sorğu aktiv brauzer tab-ının içindən gedir (saytdakı login / cookie ilə). Həmin tab-da API-ni çağıran sayt açıq olmalıdır."
@@ -714,9 +699,6 @@
   },
   "postman_run_stopped": {
     "message": "✗ Dayandı"
-  },
-  "postman_run_err_disabled": {
-    "message": "Ardıcıl işlətmək üçün əvvəl Enable basın."
   },
   "postman_run_err_running": {
     "message": "Bu qrup artıq işləyir."

@@ -10,10 +10,7 @@
 > **QA / developer** kimi, **qeyd olunmuş request-i işarələyib ayrıca siyahıya salmaq, sonra onun URL / header / body-sini dəyişib yenidən göndərmək** istəyirəm ki, **Postman açmadan, saytdakı login ilə eyni API-ni istədiyim data ilə vura bilim**.
 
 ## UI / Axın
-0. **Göndərməni aktivləşdirmə (R6, 2.5.17-dən):** 4-cü tab-ın toolbar-ının solunda keçid düyməsi **Enable ⇄ Disable** (Enable — Record rəngi, Disable — boz). Bu düymə **yalnız Send-i** idarə edir:
-   - ✈ "Postman-a göndər" düymələri Network / Saxlanmışlar-da **həmişə** görünür; siyahıya əlavə etmək, redaktə, sil, "Orijinala qaytar" həmişə işləyir,
-   - söndürülü ikən **Send** bloklanır (yanında "Göndərmək üçün Enable basın"), debugger-ə qoşulmur.
-   Disable siyahını **silmir**. Altında açılıb-bağlanan **"İstifadə qaydası"** (State tab-ındakı kimi).
+0. **Göndərmə həmişə aktivdir (2.12.0-dan):** Enable ⇄ Disable düyməsi ləğv olundu — **Send** və qrupun **▶**-si dərhal işləyir. Sorğu yalnız istifadəçi Send / ▶ basanda gedir. Toolbar-ın altında açılıb-bağlanan **"İstifadə qaydası"** (State tab-ındakı kimi).
 1. **Network** və **Saxlanmışlar** tab-larında hər sətirdə yeni düymə — **kağız təyyarə ikonu** (✈ "send"), 💾-nin yanında, eyni ölçü / stil; tooltip: **"Postman-a göndər"** (R7) → request **4-cü tab**-a düşür (sayğac artır, qısa toast).
 2. **4-cü tab — "Postman (N)"** (R1b) — göndərilmiş request-lərin siyahısı (F-008 kimi sətirlər: ad · method · son status).
 3. Sətrə klik → redaktə forması açılır:
@@ -26,7 +23,7 @@
 ```
 Network · Saxlanmışlar · State · Postman (2)
 ┌──────────────────────────────────────────┐
-│ [ Disable ]  ● Aktiv                     │
+│ [＋ Yeni modul] [＋ Yeni qrup] [⬆ Import] │
 │ ▸ İstifadə qaydası                       │
 ├──────────────────────────────────────────┤
 │ ▾ register        POST   201             │
@@ -69,7 +66,7 @@ Niyə belə:
 Alternativ (rədd edildi): extension-un öz `fetch`-i — cookie getmir, `<all_urls>` icazəsi lazımdır, Network-də görünmür.
 
 ### Məlumat — yalnız yaddaşda (R5)
-- Siyahı **background-un yaddaşında** saxlanılır (IndexedDB yox): **panel bağlananda** (✕, D15) hamısı **itir** (Disable silmir).
+- Siyahı **background-un yaddaşında** saxlanılır (IndexedDB yox): **panel bağlananda** (✕, D15) hamısı **itir**.
 - Hər element: orijinal request-in kopyası (`method`, `url`, `requestHeaders`, `postData`) + redaktə olunmuş versiya (R3) + son cavab.
 
 ### Məhdudiyyətlər
@@ -107,11 +104,11 @@ Saxlanılan token düymənin **sağında** kiçik yazı ilə göstərilir (2.11.
 - Uğursuz → qırmızı toast: səbəb (token tapılmadı / hamısının vaxtı bitib / səhifəyə qoşulmaq olmadı / aktiv tab yoxdur).
 
 ### Saxlanma
-- Token **Saxlanmışlar ilə eyni IndexedDB-də** (`api-lens` → `settings` store) saxlanılır: panel bağlananda, Disable-da və brauzer bağlananda **itmir**.
+- Token **Saxlanmışlar ilə eyni IndexedDB-də** (`api-lens` → `settings` store) saxlanılır: panel bağlananda və brauzer bağlananda **itmir**.
 - Toolbar-ın altında: header adı, qısaldılmış dəyər, mənbə, vaxtın bitmə saatı və **✕** (tokeni unut).
 
 ## 📁 Qruplar (R11, 2.5.22)
-Toolbar-da Enable ⇄ Disable-ın yanında **＋ Yeni qrup** düyməsi.
+Toolbar-da **＋ Yeni qrup** düyməsi.
 
 1. Basanda pəncərə açılır: **qrupun adı** + Postman siyahısında **qrupu olmayan** API-lərin checkbox siyahısı.
 2. **Tətbiq et** → qrup yaranır, seçilmiş API-lər onun altına keçir. **Heç nə seçilməsə də** qrup yaranır (boş qrup).
@@ -157,7 +154,7 @@ Qrup **ssenari** kimi işləyir: API-lər sırayla göndərilir, birinin cavabı
 **Qrup başlığında ▶ (Ardıcıl işlət):**
 - Qrupdakı API-lər **yuxarıdan aşağı** sırayla göndərilir; sıra API-ləri qrup içində ⠿ ilə sürükləməklə dəyişir (sətirlər nömrələnir).
 - Dayanır: şəbəkə xətası, skript xətası, `stop()`; **post-skripti olmayan** API-də 4xx/5xx (post-skript varsa, qərarı o verir). ■ ilə əl ilə dayandırılır.
-- Enable aktiv olmalıdır (Send kimi). Təsdiq soruşulmur — lokal və deploy olunmuş saytda dərhal işləyir (prod təsdiqi 2.5.34-də istifadəçinin istəyi ilə götürüldü).
+- Təsdiq soruşulmur — lokal və deploy olunmuş saytda dərhal işləyir (prod təsdiqi 2.5.34-də istifadəçinin istəyi ilə götürüldü).
 - Nəticə qrup başlığının altında: hər addımın statusu, müddəti, xətası; sonda `vars`. Hər API-nin son cavabı (log-larla) öz formasında görünür.
 - **Dəyişənlər qrupa aiddir** və IndexedDB-də qrupla saxlanılır; tək Send də həmin dəyişənləri işlədir və yeniləyir. Qrupsuz API-nin Send-i boş `vars` ilə işləyir. "vars-ı sıfırla" ilə təmizlənir.
 - Skriptlər saytın səhifəsinin içində, DevTools konsolu kimi işləyir (`Runtime.evaluate`) — saytın CSP-si mane olmur; localhost və deploy olunmuş saytda eyni işləyir.
@@ -196,14 +193,14 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 - Case-lər API ilə birlikdə saxlanılır (qrupdakı API-lər — IndexedDB) və **Export / Import**-a daxildir.
 
 ## Qəbul meyarları
-- [ ] ✈ düymələri Enable-dan asılı olmayaraq həmişə görünür; Disable ikən Send bloklanır, Enable → işləyir
+- [ ] ✈ düymələri həmişə görünür; Send və ▶ əlavə aktivləşdirmə olmadan işləyir
 - [ ] Network və Saxlanmışlar-da ✈ basanda request Postman tab-ına düşür (sayğac artır)
 - [ ] Postman-da sətrə klik → method, URL, header-lər, body redaktə olunur
 - [ ] Send → sorğu aktiv tab-dan (cookie ilə) gedir, status / müddət / response görünür
 - [ ] Göndərilə bilməyəndə (CORS / şəbəkə / səhv URL) xəta mətni və izah görünür
 - [ ] Səhv JSON body → xəbərdarlıq
 - [ ] Redaktə yadda qalır; "Orijinala qaytar" ilkin request-ə qaytarır
-- [ ] Disable siyahını silmir; panel bağlanması → siyahı silinir; elementi tək-tək silmək olur
+- [ ] Panel bağlanması → siyahı silinir; elementi tək-tək silmək olur
 - [ ] 🔑 Token: qeyd olunmuş header / localStorage / sessionStorage / IndexedDB / cookie-dən token tapılır; refresh və vaxtı bitmiş tokenlər götürülmür
 - [ ] Token bütün Postman request-lərinə, sonra əlavə olunanlara və "Orijinala qaytar"-a tətbiq olunur
 - [ ] Uğurlu → yaşıl toast; uğursuz → qırmızı toast və səbəb
@@ -236,8 +233,8 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 | R3 | Redaktə yadda qalsın | **Bəli** + "Orijinala qaytar" |
 | R1b | Tab-ın adı | **Postman (N)** — tanış ad, nə etdiyi dərhal aydındır |
 | R4 | POST / PUT / DELETE təsdiqi | **Xeyr** — Send dərhal göndərir |
-| R5 | Siyahı saxlanılsın | **Qrupsuzlar — xeyr** (yaddaşda; panel bağlanması → itir, Disable silmir, 2.5.17); **qrupdakılar — bəli**, IndexedDB-də (2.5.25) |
-| R6 | Aktivləşdirmə | Tab-ın öz **Enable ⇄ Disable** düyməsi — **yalnız Send-i** aktivləşdirir; ✈ və siyahı həmişə işləyir, Disable siyahını silmir (2026-12-07, 2.5.17) |
+| R5 | Siyahı saxlanılsın | **Qrupsuzlar — xeyr** (yaddaşda; panel bağlanması → itir, 2.5.17); **qrupdakılar — bəli**, IndexedDB-də (2.5.25) |
+| R6 | Aktivləşdirmə | Tab-ın öz **Enable ⇄ Disable** düyməsi — **yalnız Send-i** aktivləşdirir; ✈ və siyahı həmişə işləyir, Disable siyahını silmir (2026-12-07, 2.5.17). **Ləğv olundu** — düymə yoxdur, göndərmə həmişə aktivdir (2026-12-17, 2.12.0) |
 | R7 | Göndərmə düyməsi | **✈ kağız təyyarə** ikonu, 💾-nin yanında, tooltip "Postman-a göndər"; **Network və Saxlanmışlar**-da |
 | R8 | Saxlanmışlardan da göndərmək | **Bəli** |
 | R9 | Aktiv tab ilə API eyni origin olmalıdır? | **Xeyr** (koda keçəndə dəyişdi) — API çox vaxt başqa domendədir; sorğu tətbiq kimi gedir |
@@ -251,13 +248,13 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 
 ## Kod
 - `extension/src/background/postman.ts` — header süzgəci (`Cookie`, `Origin`, `Sec-*`, `:authority`…), səhifədə işləyən `fetch` (arqumentlər JSON kimi ötürülür, koda yapışdırılmır), debugger sessiyası paylaşılır / müvəqqəti qoşulur.
-- `extension/src/sidepanel/PostmanTab.tsx` — Enable / Disable, İstifadə qaydası, siyahı, redaktə forması, cavab (JsonTree, resize olunan qutu).
+- `extension/src/sidepanel/PostmanTab.tsx` — İstifadə qaydası, siyahı, redaktə forması, cavab (JsonTree, resize olunan qutu).
 - `extension/src/sidepanel/PostmanButton.tsx` — ✈ düyməsi (Network + Saxlanmışlar).
 - `extension/src/background/postman.ts` → `scriptExpression` — R13 skript + `{{ad}}` + fetch bir `Runtime.evaluate`-də.
 - `extension/src/background/token.ts` — 🔑 token axtarışı (header / storage / IndexedDB / cookie), seçim, tətbiq.
 
 ## Açıq suallar
-- ❓ Yoxdur (Enable / Disable adları istəsəniz dəyişə bilər)
+- ❓ Yoxdur
 
 ### Geniş pəncərə — split görünüş (2.9.0)
 Panel ayrıca pəncərədə və en ≥ 900px olanda (D6, "Network" / "Saxlanılanlar" tabları ilə eyni `useSplitLayout`): siyahı (modullar, qruplar, qrupsuz API-lər) solda qalır, API-yə klik onun formasını **sağ paneldə** açır; sətir mavi ilə seçili görünür. Ara xətt sürüşdürülür (en yadda qalır), ✕ və ya eyni sətrə ikinci klik bağlayır. Dar pəncərədə / yan paneldə forma əvvəlki kimi sətrin altında açılır.

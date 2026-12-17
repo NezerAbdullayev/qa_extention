@@ -73,9 +73,7 @@ let watchTabId: number | null = null;
 /** Page.addScriptToEvaluateOnNewDocument id — removed when the watcher is turned off. */
 let watchScriptId: string | undefined;
 
-// F-011 "Postman" tab — memory only (R5): gone when the panel closes. `postmanEnabled` gates only
-// Send; adding with ✈ always works.
-let postmanEnabled = false;
+// F-011 "Postman" tab — memory only (R5): gone when the panel closes.
 const postman = new Map<string, PostmanItem>();
 /**
  * R11 groups (Map keeps creation order) — kept in IndexedDB (`settings`), never cleared
@@ -224,7 +222,6 @@ function snapshot(): RecorderState {
     target,
     requests: [...records.values()].map(toRow),
     watchActive: watchTabId !== null,
-    postmanEnabled,
     postmanToken,
     postman: [...postman.values()].map((i) => ({
       id: i.id,
@@ -340,7 +337,7 @@ async function closeAndClear(): Promise<void> {
   if (recording) await stop();
   await stopWatch(); // nobody can see or turn it off once the panel is gone
   userStopped = false; // next open records again
-  postmanEnabled = false; // F-011 R5: the ungrouped Postman items are gone with the panel
+  // F-011 R5: the ungrouped Postman items are gone with the panel;
   // R11: groups and the items in them stay (IndexedDB)
   for (const [id, item] of postman) if (!item.groupId || !postmanGroups.has(item.groupId)) postman.delete(id);
   await clearRecords();
@@ -799,17 +796,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         return isLocalTab(msg.tabId);
 
       // ---- F-011 Postman tab
-      case 'POSTMAN_ENABLE':
-        postmanEnabled = true;
-        scheduleBroadcast();
-        return null;
-      case 'POSTMAN_DISABLE':
-        // Only sending is turned off — the list stays (gone only when the panel closes).
-        postmanEnabled = false;
-        scheduleBroadcast();
-        return null;
       case 'POSTMAN_ADD': {
-        // ✈ always works — Enable gates only Send.
         const record =
           msg.from === 'record'
             ? (records.get(msg.id) ?? (await db.get(msg.id)))
@@ -988,7 +975,6 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         const group = postmanGroups.get(msg.id);
         if (!group) return { ok: false, error: 'not_found' };
         if (group.kind === 'module') return { ok: false, error: 'not_found' }; // R15: modules have no ▶
-        if (!postmanEnabled) return { ok: false, error: 'disabled' }; // like Send (R6)
         if (postmanRuns.get(msg.id)?.running) return { ok: false, error: 'running' };
         if (![...postman.values()].some((i) => i.groupId === msg.id)) return { ok: false, error: 'empty' };
         void runGroup(msg.id, msg.tabId);
@@ -1063,7 +1049,6 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       case 'POSTMAN_SEND': {
         const item = postman.get(msg.id);
         if (!item) return null;
-        if (!postmanEnabled) return null; // sending is enabled only by the tab's own button
         // Reuse the recorder's / watcher's debugger session of this tab, if any.
         const shared = (recording && tabId === msg.tabId) || watchTabId === msg.tabId;
         // R13: a grouped item uses (and updates) its group's variables

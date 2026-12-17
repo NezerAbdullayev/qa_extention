@@ -50,7 +50,7 @@ export function App() {
     );
   }, []);
   const count = state.requests.length;
-  // F-011: ✈ "Postman-a göndər" in "Network" rows — always shown (Enable gates only Send).
+  // F-011: ✈ "Postman-a göndər" in "Network" rows — always shown.
   const postmanBtn = (id: string) => <PostmanButton from="record" id={id} onToast={showToast} />;
   // F-010: State tab only for a local page (localhost / 127.0.0.1); otherwise hidden.
   // F-010: "State" tab only for a local page — the active tab, the recorded one, or the one
@@ -278,7 +278,6 @@ export function App() {
         {tab === 'postman' ? (
           <main className="min-h-0 flex-1">
             <PostmanTab
-              enabled={state.postmanEnabled}
               rows={state.postman}
               token={state.postmanToken}
               groups={state.postmanGroups}

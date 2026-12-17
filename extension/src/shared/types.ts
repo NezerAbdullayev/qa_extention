@@ -56,8 +56,6 @@ export interface RecorderState {
   watched: WatchItem[];
   /** F-010: the watcher is on (turned on / off only by the "State" tab's button). */
   watchActive: boolean;
-  /** F-011: the "Postman" tab is enabled (its own Enable / Disable button). */
-  postmanEnabled: boolean;
   /** F-011: requests sent to the "Postman" tab (memory only). */
   postman: PostmanRow[];
   /** F-011 R10: token taken with 🔑 (kept in IndexedDB, never cleared automatically). */
@@ -192,7 +190,7 @@ export interface PostmanResponse {
   at: number;
 }
 
-/** F-011: one item of the "Postman" tab — memory only, gone on Disable / panel close (R5). */
+/** F-011: one item of the "Postman" tab — memory only, gone on panel close (R5). */
 export interface PostmanItem {
   id: string;
   name: string;
@@ -315,8 +313,6 @@ export type PanelMessage =
   /** Is this tab a local page (localhost …)? Decides whether the "State" tab is shown. */
   | { type: 'IS_LOCAL_TAB'; tabId: number }
   // ---- F-011 Postman tab — only its own button enables / disables it
-  | { type: 'POSTMAN_ENABLE' }
-  | { type: 'POSTMAN_DISABLE' }
   /** ✈ in "Network" (request id) or "Saxlanmışlar" (saved API id). */
   | { type: 'POSTMAN_ADD'; from: 'record' | 'saved'; id: string }
   | { type: 'POSTMAN_GET'; id: string }

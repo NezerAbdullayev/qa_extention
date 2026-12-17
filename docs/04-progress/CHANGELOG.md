@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.12.0] — 2026-12-17
+### Changed
+- F-011 Postman: **Enable / Disable** düyməsi və "Aktiv" göstəricisi ləğv olundu — **Send** və qrupun **▶**-si həmişə işləyir.
+
 ## [2.11.5] — 2026-12-17
 ### Changed
 - 1-ci tab-ın adı **Qeyd → Network** (DevTools / Inspect ilə eyni); izah mətnlərində də yeni ad yazılır.

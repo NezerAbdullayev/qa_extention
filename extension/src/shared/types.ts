@@ -323,8 +323,6 @@ export type PanelMessage =
   | { type: 'POSTMAN_SEND'; id: string; tabId: number }
   /** R10 🔑: find the token of this tab, keep it and apply it to every Postman request. */
   | { type: 'POSTMAN_TOKEN_FETCH'; tabId: number }
-  /** R10: forget the kept token. */
-  | { type: 'POSTMAN_TOKEN_CLEAR' }
   /** R11: create a group (no `id`) or rename one; `itemIds` (ungrouped items) move into it. */
   | {
       type: 'POSTMAN_GROUP_SAVE';

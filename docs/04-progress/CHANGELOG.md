@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.12.1] — 2026-12-17
+### Changed
+- 🔑 Başlıqdakı token yazısı (mənbə · vaxt · ✕) götürüldü; tokenin müddəti bitəndə **Mövcud Tokeni əldə et** düyməsi qırmızı olur və **"Tokenin müddəti bitib, əldə et"** yazılır.
+
 ## [2.12.0] — 2026-12-17
 ### Changed
 - F-011 Postman: **Enable / Disable** düyməsi və "Aktiv" göstəricisi ləğv olundu — **Send** və qrupun **▶**-si həmişə işləyir.

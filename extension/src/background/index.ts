@@ -1041,11 +1041,6 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         scheduleBroadcast();
         return null;
       }
-      case 'POSTMAN_TOKEN_CLEAR':
-        postmanToken = null;
-        await settingsDb.delete(TOKEN_KEY);
-        scheduleBroadcast();
-        return null;
       case 'POSTMAN_SEND': {
         const item = postman.get(msg.id);
         if (!item) return null;

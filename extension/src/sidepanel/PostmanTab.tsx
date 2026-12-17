@@ -1436,8 +1436,36 @@ const TOKEN_ERRORS: Record<Extract<PostmanTokenResult, { ok: false }>['error'], 
   attach: 'postman_token_attach',
 };
 
-/** R10 🔑: find the token of the active tab → keep it and apply it to every request. */
-export function TokenButton({ onToast }: { onToast: (text: string, kind?: ToastKind) => void }) {
+/** Is the kept token expired? Flips by itself at that moment; no `exp` (not a JWT) → never. */
+function useTokenExpired(token: PostmanToken | null): boolean {
+  const expiresAt = token?.expiresAt;
+  const [, rerender] = useState(0);
+  useEffect(() => {
+    if (expiresAt === undefined) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const wait = () => {
+      const left = expiresAt - Date.now();
+      if (left <= 0) return rerender((n) => n + 1);
+      timer = setTimeout(wait, Math.min(left, 60_000)); // short steps: right after sleep too
+    };
+    if (expiresAt > Date.now()) wait();
+    return () => clearTimeout(timer);
+  }, [expiresAt]);
+  return expiresAt !== undefined && expiresAt <= Date.now();
+}
+
+/**
+ * R10 🔑: find the token of the active tab → keep it and apply it to every request.
+ * Red "Tokenin müddəti bitib, əldə et" once the kept token has expired.
+ */
+export function TokenButton({
+  token,
+  onToast,
+}: {
+  token: PostmanToken | null;
+  onToast: (text: string, kind?: ToastKind) => void;
+}) {
+  const expired = useTokenExpired(token);
   const [busy, setBusy] = useState(false);
   const onClick = async () => {
     setBusy(true);
@@ -1466,10 +1494,14 @@ export function TokenButton({ onToast }: { onToast: (text: string, kind?: ToastK
       onClick={onClick}
       disabled={busy}
       title={t('postman_token_title')}
-      className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-slate-300 px-2 py-1 text-xs text-slate-600 max-[500px]:px-1.5 max-[500px]:text-[10px] max-[410px]:w-[6.25rem] max-[410px]:whitespace-normal max-[410px]:py-0.5 max-[410px]:text-left max-[410px]:leading-tight transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white disabled:opacity-40"
+      className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2 py-1 text-xs transition-colors disabled:opacity-40 max-[500px]:px-1.5 max-[500px]:text-[10px] ${
+        expired
+          ? 'border-red-600 bg-red-600 font-medium text-white hover:bg-red-500'
+          : 'border-slate-300 text-slate-600 hover:border-blue-600 hover:bg-blue-600 hover:text-white'
+      }`}
     >
       <span aria-hidden="true">🔑</span>
-      {busy ? t('postman_token_busy') : t('postman_token')}
+      {busy ? t('postman_token_busy') : expired ? t('postman_token_expired_get') : t('postman_token')}
     </button>
   );
 }
@@ -1477,41 +1509,4 @@ export function TokenButton({ onToast }: { onToast: (text: string, kind?: ToastK
 /** "localStorage · auth.accessToken" */
 function tokenSource(token: PostmanToken): string {
   return token.source === 'request' ? `${t('postman_token_src_request')} · ${token.key}` : `${token.source} · ${token.key}`;
-}
-
-const timeFmt = new Intl.DateTimeFormat('az', {
-  day: '2-digit',
-  month: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
-/** Kept token, next to the 🔑 button: where from + expiry, ✕ forget (the value is in the tooltip). */
-export function TokenInfo({ token }: { token: PostmanToken }) {
-  const expired = token.expiresAt !== undefined && token.expiresAt <= Date.now();
-  return (
-    <div
-      className="flex min-w-0 items-center gap-0.5 text-[10px] leading-tight text-slate-500"
-      title={`${token.header}: ${token.value}\n${tokenSource(token)}\n${token.origin}`}
-    >
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate">
-          {token.source === 'request' ? t('postman_token_src_request') : token.source}
-        </span>
-        {token.expiresAt !== undefined && (
-          <span className={`truncate ${expired ? 'font-semibold text-red-600 dark:text-red-400' : ''}`}>
-            {expired ? t('postman_token_expired_short') : t('postman_token_until', timeFmt.format(token.expiresAt))}
-          </span>
-        )}
-      </span>
-      <button
-        title={t('postman_token_clear')}
-        aria-label={t('postman_token_clear')}
-        onClick={() => void send({ type: 'POSTMAN_TOKEN_CLEAR' })}
-        className="shrink-0 rounded px-1 text-slate-400 max-[410px]:px-0.5 hover:bg-slate-200 hover:text-slate-800"
-      >
-        ✕
-      </button>
-    </div>
-  );
 }

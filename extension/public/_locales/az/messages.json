@@ -518,7 +518,7 @@
     "message": "Qrupsuz API-lər yalnız yaddaşdadır: panel bağlananda silinir. Qrupa salınanlar daimi saxlanılır."
   },
   "postman_help_token": {
-    "message": "🔑 Mövcud Tokeni əldə et (yuxarıda, API Lens başlığının ortasında) — aktiv tab-da açıq saytın tokenini tapır (qeyd olunmuş sorğuların header-i, localStorage, sessionStorage, IndexedDB, cookie), bütün sorğulara tətbiq edir və daimi saxlayır (✕ ilə silinir)."
+    "message": "🔑 Mövcud Tokeni əldə et (yuxarıda, API Lens başlığının ortasında) — aktiv tab-da açıq saytın tokenini tapır (qeyd olunmuş sorğuların header-i, localStorage, sessionStorage, IndexedDB, cookie), bütün sorğulara tətbiq edir və daimi saxlayır. Tokenin müddəti bitəndə düymə qırmızı olur — yenidən basın."
   },
   "postman_token": {
     "message": "Mövcud Tokeni əldə et"
@@ -555,19 +555,8 @@
   "postman_token_src_request": {
     "message": "qeyd olunmuş sorğu"
   },
-  "postman_token_until": {
-    "message": "$TIME$-dək",
-    "placeholders": {
-      "time": {
-        "content": "$1"
-      }
-    }
-  },
-  "postman_token_expired_short": {
-    "message": "vaxtı bitib"
-  },
-  "postman_token_clear": {
-    "message": "Tokeni unut"
+  "postman_token_expired_get": {
+    "message": "Tokenin müddəti bitib, əldə et"
   },
   "postman_group_new": {
     "message": "Yeni qrup"

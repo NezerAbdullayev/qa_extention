@@ -78,7 +78,7 @@ Alternativ (rədd edildi): extension-un öz `fetch`-i — cookie getmir, `<all_u
 ## 🔑 Token düyməsi (R10, 2.5.18)
 Panelin **başlığında, "API Lens" yazısı ilə sağdakı ikonların tam ortasında** **🔑 Mövcud Tokeni əldə et** düyməsi (2.5.21; əvvəl Postman toolbar-ında idi). Basanda aktiv tab-dan **mövcud token** tapılır, saxlanılır və bütün Postman sorğularına tətbiq olunur.
 
-Saxlanılan token düymənin **sağında** kiçik yazı ilə göstərilir (2.11.3): mənbə (`localStorage`) və vaxtı (`12-17 14:47-dək` / qırmızı "vaxtı bitib"), yanında ✕ (Tokeni unut). Tokenin dəyəri ekranda yazılmır — yalnız tooltip-də. Postman tab-ındakı ayrıca token zolağı ləğv olunub.
+Token haqqında ayrıca yazı göstərilmir (2.12.1). Saxlanılan tokenin müddəti (`exp`) bitəndə düymə özü **qırmızı** olur və yazısı **"Tokenin müddəti bitib, əldə et"**-ə dəyişir; yeni token götürüləndə əvvəlki görünüşə qayıdır. `exp`-i olmayan tokenin müddəti bilinmir — düymə adi qalır.
 
 ### Harada axtarılır (hamısı yoxlanılır)
 | # | Mənbə | Nə götürülür |
@@ -105,7 +105,6 @@ Saxlanılan token düymənin **sağında** kiçik yazı ilə göstərilir (2.11.
 
 ### Saxlanma
 - Token **Saxlanmışlar ilə eyni IndexedDB-də** (`api-lens` → `settings` store) saxlanılır: panel bağlananda və brauzer bağlananda **itmir**.
-- Toolbar-ın altında: header adı, qısaldılmış dəyər, mənbə, vaxtın bitmə saatı və **✕** (tokeni unut).
 
 ## 📁 Qruplar (R11, 2.5.22)
 Toolbar-da **＋ Yeni qrup** düyməsi.
@@ -204,7 +203,7 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 - [ ] 🔑 Token: qeyd olunmuş header / localStorage / sessionStorage / IndexedDB / cookie-dən token tapılır; refresh və vaxtı bitmiş tokenlər götürülmür
 - [ ] Token bütün Postman request-lərinə, sonra əlavə olunanlara və "Orijinala qaytar"-a tətbiq olunur
 - [ ] Uğurlu → yaşıl toast; uğursuz → qırmızı toast və səbəb
-- [ ] Token panel / brauzer bağlanandan sonra da qalır; ✕ ilə silinir
+- [ ] Token panel / brauzer bağlanandan sonra da qalır; müddəti bitəndə 🔑 düyməsi qırmızı olur
 - [ ] ＋ Yeni qrup: ad + qrupsuz API-lərdən seçim; seçim olmadan da qrup yaranır
 - [ ] Qrup başlığında ＋ (ad dəyiş / API əlavə et) və ✕ (təsdiq → qrup içindəki API-lərlə birlikdə silinir; Xeyr → heç nə dəyişmir)
 - [ ] Boş və ya təkrar ad → xəbərdarlıq

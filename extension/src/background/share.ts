@@ -1,9 +1,10 @@
 /**
  * F-011 R14 — share a Postman group with a colleague as a file (⬇ Export / ⬆ Import).
  *
- * The file holds the group's name and its APIs in order (requests + 🧩 scripts). Tokens never
- * go into it: the colleague would otherwise send requests with the exporter's session. On
- * import the colleague's own 🔑 token is applied.
+ * The file holds the group's name and its APIs in order (requests + 🧩 scripts). Tokens and
+ * passwords never go into it (headers are dropped, values in the URL / body / cases become
+ * `***`): the colleague would otherwise send requests with the exporter's session. On import
+ * the colleague's own 🔑 token is applied. Scripts are code — only JWTs are removed there.
  */
 import type {
   PostmanCase,
@@ -13,20 +14,26 @@ import type {
   PostmanItem,
   PostmanRequest,
 } from '../shared/types';
+import { redactBody, redactJwt, redactUrl, redactValue } from './redact';
 
 const FORMAT = 'api-lens-postman-group';
 
 /** Header names that carry credentials — removed on export. */
-const SECRET_HEADER = /authorization|token|auth|api[-_]?key|session|csrf|xsrf|secret|password/i;
+const SECRET_HEADER = /authorization|cookie|token|auth|api[-_]?key|session|csrf|xsrf|secret|password/i;
 
 function stripTokens(req: PostmanRequest, tokenHeaders: Set<string>): PostmanRequest {
   return {
     ...req,
-    headers: req.headers.filter(
-      ([name]) => !SECRET_HEADER.test(name) && !tokenHeaders.has(name.trim().toLowerCase()),
-    ),
+    url: redactUrl(req.url),
+    headers: req.headers
+      .filter(([name]) => !SECRET_HEADER.test(name) && !tokenHeaders.has(name.trim().toLowerCase()))
+      .map(([name, value]) => [name, redactJwt(value)]),
+    body: redactBody(req.body),
   };
 }
+
+const stripCases = (cases: PostmanCase[]): PostmanCase[] =>
+  cases.map((c) => ({ ...c, values: c.values.map(([k, v]) => [k, redactValue(k, v)]) }));
 
 /**
  * The group as a file. `tokenHeaders`: header names of the 🔑 tokens in use (global + the
@@ -44,17 +51,17 @@ export function exportGroup(
   const toFile = (list: PostmanItem[]) =>
     list.map((i) => {
       const out: PostmanFileItem = {
-        name: i.name,
+        name: redactUrl(i.name), // has the query string: `login?token=…`
         original: stripTokens(i.original, headers),
         edited: stripTokens(i.edited, headers),
       };
-      if (i.preScript?.trim()) out.preScript = i.preScript;
-      if (i.postScript?.trim()) out.postScript = i.postScript;
+      if (i.preScript?.trim()) out.preScript = redactJwt(i.preScript);
+      if (i.postScript?.trim()) out.postScript = redactJwt(i.postScript);
       if (i.cases?.length) {
-        out.cases = i.cases;
+        out.cases = stripCases(i.cases);
         if (i.caseId) out.caseId = i.caseId;
       }
-      if (i.caseSets?.length) out.caseSets = i.caseSets;
+      if (i.caseSets?.length) out.caseSets = i.caseSets.map((s) => ({ ...s, cases: stripCases(s.cases) }));
       return out;
     });
   const group: PostmanGroupFile['group'] = { name, items: toFile(items) };

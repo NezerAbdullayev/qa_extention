@@ -165,7 +165,8 @@ Qrup **həmkara fayl kimi** göndərilir: o, Import edəndə eyni qrupu, içind�
 - **⬆ Import** (toolbar, ＋ Yeni qrup-un yanında) → `.json` faylı seçilir → qrup yaranır; ad artıq varsa `Ad (2)`. Uğurlu → yaşıl toast ("«Ad» — N API"), səhv fayl → qırmızı.
 - Faylda: qrupun adı, hər API-nin adı, orijinal və redaktə olunmuş request (method, URL, header-lər, body — `{{ad}}`-lar daxil), 🧩 skriptlər, sıra.
 - **Faylda olmur (təhlükəsizlik, R14):** tokenlər — `Authorization`, adında `token` / `auth` / `api-key` / `session` / `csrf` / `xsrf` olan header-lər, ümumi və qrupun 🔑 token header-i; qrupun 🔑 tokeni; `vars`; son cavablar. Import edən **öz** 🔑 tokenini işlədir (import zamanı tətbiq olunur).
-- ⚠ Skriptlərin və body-nin içinə əl ilə yazılmış parol / token faylda qalır — göndərməzdən əvvəl yoxlayın.
+- **URL, body və case dəyərlərindəki parol / token `***` olur (2.12.2):** adı `password`, `pwd`, `secret`, `…token`, `apiKey`, `sessionId` və s. olan sahələr — JSON (iç-içə də), form, multipart, URL query; hər yerdə JWT (`eyJ…`). `{{ad}}` dəyərləri saxlanılır. Yalnız faylda — paneldəki sorğu dəyişmir; import edən `***` yerinə öz dəyərini yazır. Kod: `background/redact.ts`.
+- ⚠ Skriptlərin içinə əl ilə yazılmış parol (JWT olmayan) və adından bilinməyən sahələrdəki gizli dəyərlər faylda qalır — göndərməzdən əvvəl yoxlayın.
 - Import olunan fayl format (`api-lens-postman-group`) və versiya ilə yoxlanılır; başqa fayl qəbul edilmir. Import olunmuş qrup adi qrup kimi IndexedDB-də daimi saxlanılır.
 
 ### 📦 Modullar (R15, 2.6.0)

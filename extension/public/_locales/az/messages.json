@@ -755,7 +755,7 @@
     "message": "Fayl oxunmadı — API Lens qrup faylı (.apilens.json) deyil"
   },
   "postman_export_title": {
-    "message": "Export — qrupu fayl kimi yüklə (həmkara göndərmək üçün; tokenlər faylda olmur)"
+    "message": "Export — qrupu fayl kimi yüklə (həmkara göndərmək üçün; token və parollar faylda olmur)"
   },
   "postman_export_ok": {
     "message": "✓ «$NAME$» faylı yükləndi — $COUNT$ API (tokensiz)",
@@ -772,7 +772,7 @@
     "message": "Qrup export olunmadı"
   },
   "postman_help_share": {
-    "message": "⬇ / ⬆ Paylaşmaq — qrup başlığında ⬇ qrupu .apilens.json faylı kimi yükləyir (API-lər sıra ilə, body və skriptlər daxil; tokenlər, vars və cavablar faylda olmur). Faylı həmkara göndərin: o, ⬆ Import ilə faylı seçir və eyni qrup yaranır, onun öz 🔑 tokeni tətbiq olunur."
+    "message": "⬇ / ⬆ Paylaşmaq — qrup başlığında ⬇ qrupu .apilens.json faylı kimi yükləyir (API-lər sıra ilə, body və skriptlər daxil; tokenlər, parollar (*** olur), vars və cavablar faylda olmur; skriptin içinə əl ilə yazılmış parolu özünüz yoxlayın). Faylı həmkara göndərin: o, ⬆ Import ilə faylı seçir və eyni qrup yaranır, onun öz 🔑 tokeni tətbiq olunur."
   },
   "postman_script_intro": {
     "message": "İstəyə bağlıdır. Burada yazılan JavaScript saytın öz səhifəsinin içində işləyir. Onunla bir sorğunun cavabından dəyər götürüb növbəti sorğuda istifadə edə bilərsiniz."

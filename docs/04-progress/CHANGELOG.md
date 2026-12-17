@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.11.4] — 2026-12-17
+### Changed
+- `● REC · N request · ⬇ HAR` sətri yalnız **Qeyd** tab-ında görünür; başqa tab-a keçəndə qeyd arxa planda davam edir.
+
 ## [2.11.3] — 2026-12-17
 ### Changed
 - 🔑 Postman tab-ındakı `Authorization: Bearer …` zolağı ləğv olundu; tokenin mənbəyi və vaxtı (`localStorage` · `12-17 14:47-dək`, ✕) başlıqda **Mövcud Tokeni əldə et** düyməsinin sağında görünür, dəyəri isə tooltip-dədir.

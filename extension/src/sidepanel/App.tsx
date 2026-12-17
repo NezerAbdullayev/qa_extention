@@ -212,19 +212,22 @@ export function App() {
       </header>
 
       <>
-        <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2">
-          <RecStatus recording={state.recording} count={count} />
-          <div className="ml-auto flex items-center gap-1.5">
-            <button
-              onClick={exportHar}
-              disabled={state.recording || count === 0}
-              title={state.recording ? t('har_hint_recording') : t('har_hint')}
-              className="rounded px-2 py-1 text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-40"
-            >
-              ⬇ {t('har_export')}
-            </button>
+        {/* Recording status + HAR: only on the first tab; recording itself goes on in the others. */}
+        {tab === 'record' && (
+          <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2">
+            <RecStatus recording={state.recording} count={count} />
+            <div className="ml-auto flex items-center gap-1.5">
+              <button
+                onClick={exportHar}
+                disabled={state.recording || count === 0}
+                title={state.recording ? t('har_hint_recording') : t('har_hint')}
+                className="rounded px-2 py-1 text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+              >
+                ⬇ {t('har_export')}
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Which tab is being recorded — essential when the panel is in its own window.
             Only on the "Qeyd" tab: the other tabs keep the height for their own content. */}

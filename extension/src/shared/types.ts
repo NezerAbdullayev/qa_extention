@@ -56,7 +56,7 @@ export interface RecorderState {
   watched: WatchItem[];
   /** F-010: the watcher is on (turned on / off only by the "State" tab's button). */
   watchActive: boolean;
-  /** F-011: requests sent to the "Postman" tab (kept in IndexedDB). */
+  /** F-011: requests sent to the "Postman" tab (memory only). */
   postman: PostmanRow[];
   /** F-011 R10: token taken with 🔑 (kept in IndexedDB, never cleared automatically). */
   postmanToken: PostmanToken | null;
@@ -190,7 +190,7 @@ export interface PostmanResponse {
   at: number;
 }
 
-/** F-011: one item of the "Postman" tab — kept in IndexedDB until deleted (R5). */
+/** F-011: one item of the "Postman" tab — memory only, gone on panel close (R5). */
 export interface PostmanItem {
   id: string;
   name: string;

@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.15.2] — 2026-12-17
+### Changed
+- F-011 Postman: 2.15.1 ləğv olundu — **qrupsuz** sorğular yenə panel bağlananda silinir, qrupdakılar daimi qalır.
+
 ## [2.15.1] — 2026-12-17
 ### Changed
 - F-011 Postman: **qrupsuz** sorğular da dəyişiklikləri və 💾 vəziyyəti ilə birlikdə daimi saxlanılır — panel və ya brauzer bağlananda itmir; yalnız 🗑 ilə silinir. Network siyahısı əvvəlki kimi təmizlənir.

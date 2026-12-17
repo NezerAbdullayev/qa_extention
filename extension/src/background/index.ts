@@ -73,11 +73,12 @@ let watchTabId: number | null = null;
 /** Page.addScriptToEvaluateOnNewDocument id — removed when the watcher is turned off. */
 let watchScriptId: string | undefined;
 
-// F-011 "Postman" tab — all items, grouped or not, are kept in IndexedDB (R5): see schedulePersistItems.
+// F-011 "Postman" tab — memory only (R5): gone when the panel closes.
 const postman = new Map<string, PostmanItem>();
 /**
  * R11 groups (Map keeps creation order) — kept in IndexedDB (`settings`), never cleared
- * automatically.
+ * automatically. Only the groups: the items stay memory only, so after the panel closes
+ * the groups are still there but empty.
  */
 const postmanGroups = new Map<string, PostmanGroup>();
 const GROUPS_KEY = 'postmanGroups';
@@ -112,17 +113,20 @@ function saveGroups(): Promise<void> {
   return settingsDb.put(GROUPS_KEY, [...postmanGroups.values()]);
 }
 /**
- * R5 / R11: every item is kept — ungrouped ones too since 2.15.1 — with its edits, 💾 state and
- * last response. Written after every Postman change, debounced. (The key is older than that.)
+ * R11: the items IN a group are kept too (edits and last response included); ungrouped
+ * ones stay memory only. Written after every Postman change, debounced.
  */
-const ITEMS_KEY = 'postmanGroupItems';
+const GROUP_ITEMS_KEY = 'postmanGroupItems';
 let persistTimer: ReturnType<typeof setTimeout> | undefined;
-function schedulePersistItems(): void {
+function schedulePersistGrouped(): void {
   clearTimeout(persistTimer);
   persistTimer = setTimeout(() => {
+    const grouped = [...postman.values()].filter(
+      (i) => i.groupId !== undefined && postmanGroups.has(i.groupId),
+    );
     settingsDb
-      .put(ITEMS_KEY, [...postman.values()])
-      .catch((err) => console.error('[API Lens] saving Postman requests failed', err));
+      .put(GROUP_ITEMS_KEY, grouped)
+      .catch((err) => console.error('[API Lens] saving Postman groups failed', err));
   }, 300);
 }
 /** R10 🔑 token — kept in IndexedDB (`settings`), like saved APIs: never cleared automatically. */
@@ -197,7 +201,7 @@ async function runGroup(groupId: string, tab: number): Promise<void> {
   run.running = false;
   runStops.delete(groupId);
   if (postmanGroups.has(groupId)) await saveGroups(); // keep the variables
-  schedulePersistItems();
+  schedulePersistGrouped();
   scheduleBroadcast();
 }
 
@@ -269,11 +273,8 @@ const ready: Promise<void> = (async () => {
     postmanToken = (await settingsDb.get<PostmanToken>(TOKEN_KEY).catch(() => undefined)) ?? null;
     const groups = await settingsDb.get<PostmanGroup[]>(GROUPS_KEY).catch(() => undefined);
     for (const g of groups ?? []) postmanGroups.set(g.id, g);
-    const items = await settingsDb.get<PostmanItem[]>(ITEMS_KEY).catch(() => undefined);
-    for (const i of items ?? []) {
-      if (i.groupId && !postmanGroups.has(i.groupId)) delete i.groupId; // its group is gone
-      postman.set(i.id, i);
-    }
+    const items = await settingsDb.get<PostmanItem[]>(GROUP_ITEMS_KEY).catch(() => undefined);
+    for (const i of items ?? []) if (i.groupId && postmanGroups.has(i.groupId)) postman.set(i.id, i);
     const saved = (await chrome.storage.session.get(SESSION_KEY))[SESSION_KEY] as
       | { recording: boolean; tabId: number | null; seq: number; watchTabId?: number | null; userStopped?: boolean }
       | undefined;
@@ -336,7 +337,9 @@ async function closeAndClear(): Promise<void> {
   if (recording) await stop();
   await stopWatch(); // nobody can see or turn it off once the panel is gone
   userStopped = false; // next open records again
-  // F-011 R5: Postman requests and groups stay (IndexedDB) — only 🗑 / ✕ removes them.
+  // F-011 R5: the ungrouped Postman items are gone with the panel;
+  // R11: groups and the items in them stay (IndexedDB)
+  for (const [id, item] of postman) if (!item.groupId || !postmanGroups.has(item.groupId)) postman.delete(id);
   await clearRecords();
   await saveSession();
   scheduleBroadcast();
@@ -1106,7 +1109,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
   const changesPostman = msg.type.startsWith('POSTMAN_') && msg.type !== 'POSTMAN_GET';
   handle()
     .then((res) => {
-      if (changesPostman) schedulePersistItems();
+      if (changesPostman) schedulePersistGrouped();
       return res;
     })
     .then(sendResponse, (err) => {

@@ -521,7 +521,7 @@
     "message": "Send — sorğu aktiv brauzer tab-ının içindən gedir (saytdakı login / cookie ilə). Həmin tab-da API-ni çağıran sayt açıq olmalıdır."
   },
   "postman_help_5": {
-    "message": "Bütün API-lər (qrupsuzlar da) dəyişiklikləri ilə birlikdə saxlanılır: panel və ya brauzer bağlananda itmir. Silmək üçün 🗑 basın."
+    "message": "Qrupsuz API-lər yalnız yaddaşdadır: panel bağlananda silinir. Qrupa salınanlar daimi saxlanılır."
   },
   "postman_help_token": {
     "message": "🔑 Mövcud Tokeni əldə et (yuxarıda, API Lens başlığının ortasında) — aktiv tab-da açıq saytın tokenini tapır (qeyd olunmuş sorğuların header-i, localStorage, sessionStorage, IndexedDB, cookie), bütün sorğulara tətbiq edir və daimi saxlayır. Tokenin müddəti bitəndə düymə qırmızı olur — yenidən basın."

@@ -41,7 +41,7 @@ type DropTarget = { kind: 'before' | 'after' | 'into'; id: string } | { kind: 'u
 /**
  * F-011 "Postman" tab: requests sent here with ✈ (from "Network" / "Saxlanmışlar", always
  * possible) — edit and send again from inside the page of the active tab. The
- * list is kept in IndexedDB until the user deletes from it (R5).
+ * ungrouped list lives in memory and is gone when the panel closes.
  * 🔑 Token (R10) finds the app's token, keeps it forever and applies it to every request.
  * 📁 Groups (R11): groups first, then "Qrupsuz" items.
  */

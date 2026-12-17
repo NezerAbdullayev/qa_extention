@@ -16,7 +16,7 @@ import type { PanelMessage, RequestRecord, RequestRow, SavedApi } from '../share
  */
 type Variant = 'inline' | 'pane';
 
-/** Details of a request in the current recording ("Qeyd" tab). */
+/** Details of a request in the current recording ("Network" tab). */
 export function RequestDetail({ row, variant = 'inline' }: { row: RequestRow; variant?: Variant }) {
   const [detail, setDetail] = useState<RequestRecord | null>(null);
 

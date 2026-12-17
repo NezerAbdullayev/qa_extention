@@ -50,7 +50,7 @@ export function App() {
     );
   }, []);
   const count = state.requests.length;
-  // F-011: ✈ "Postman-a göndər" in "Qeyd" rows — always shown (Enable gates only Send).
+  // F-011: ✈ "Postman-a göndər" in "Network" rows — always shown (Enable gates only Send).
   const postmanBtn = (id: string) => <PostmanButton from="record" id={id} onToast={showToast} />;
   // F-010: State tab only for a local page (localhost / 127.0.0.1); otherwise hidden.
   // F-010: "State" tab only for a local page — the active tab, the recorded one, or the one
@@ -61,7 +61,7 @@ export function App() {
     if (!showState && tab === 'state') setTab('record');
   }, [showState, tab]);
 
-  // ✕: the unsaved "Qeyd" list is deleted (recording stops); saved APIs stay (D15).
+  // ✕: the unsaved "Network" list is deleted (recording stops); saved APIs stay (D15).
   const closePanel = async () => {
     const msg: PanelMessage = { type: 'CLEAR_RECORDING' };
     try {
@@ -71,7 +71,7 @@ export function App() {
     }
   };
 
-  // 🚫 Təmizlə: empty the "Qeyd" list only (like DevTools); recording keeps going.
+  // 🚫 Təmizlə: empty the "Network" list only (like DevTools); recording keeps going.
   const resetList = async () => {
     const msg: PanelMessage = { type: 'RESET_LIST' };
     await chrome.runtime.sendMessage(msg);
@@ -102,7 +102,7 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedRow = state.requests.find((r) => r.id === selectedId);
 
-  // F-004 in the "Qeyd" tab: compare two requests of the current recording (only these —
+  // F-004 in the "Network" tab: compare two requests of the current recording (only these —
   // the "Saxlanmışlar" tab has its own compare for saved APIs). A = checked first, B = second.
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [comparing, setComparing] = useState<[string, string] | null>(null);
@@ -142,7 +142,7 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [split, selectedId, state.requests, tab, comparing]);
 
-  // Toolbar above the "Qeyd" list: Start/Stop, clear the list, compare two checked requests.
+  // Toolbar above the "Network" list: Start/Stop, clear the list, compare two checked requests.
   const compareBar = (
     <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-1.5 text-xs">
       <RecButton recording={state.recording} onStart={start} onStop={stop} />
@@ -230,7 +230,7 @@ export function App() {
         )}
 
         {/* Which tab is being recorded — essential when the panel is in its own window.
-            Only on the "Qeyd" tab: the other tabs keep the height for their own content. */}
+            Only on the "Network" tab: the other tabs keep the height for their own content. */}
         {tab === 'record' && state.recording && state.target && (
           <p
             className="truncate border-b border-slate-200 bg-red-50/50 px-3 py-1 text-xs text-slate-600"
@@ -258,7 +258,7 @@ export function App() {
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`-mb-px border-b-2 px-3 py-1.5 ${
+              className={`-mb-px whitespace-nowrap border-b-2 px-3 py-1.5 max-[410px]:px-1.5 ${
                 tab === id
                   ? 'border-blue-600 font-semibold text-blue-700'
                   : 'border-transparent text-slate-500 hover:text-slate-800'

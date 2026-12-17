@@ -305,9 +305,9 @@ export type PanelMessage =
   | { type: 'STOP' }
   /** Open the panel in a separate window (or focus it if already open). */
   | { type: 'POP_OUT' }
-  /** ✕: stop recording and delete the unsaved "Qeyd" list (saved APIs stay). */
+  /** ✕: stop recording and delete the unsaved "Network" list (saved APIs stay). */
   | { type: 'CLEAR_RECORDING' }
-  /** 🚫 Təmizlə: empty the "Qeyd" list only; recording state and saved APIs untouched. */
+  /** 🚫 Təmizlə: empty the "Network" list only; recording state and saved APIs untouched. */
   | { type: 'RESET_LIST' }
   // ---- F-010 watcher ("State" tab) — only its own button turns it on / off
   | { type: 'START_WATCH'; tabId: number }
@@ -317,7 +317,7 @@ export type PanelMessage =
   // ---- F-011 Postman tab — only its own button enables / disables it
   | { type: 'POSTMAN_ENABLE' }
   | { type: 'POSTMAN_DISABLE' }
-  /** ✈ in "Qeyd" (request id) or "Saxlanmışlar" (saved API id). */
+  /** ✈ in "Network" (request id) or "Saxlanmışlar" (saved API id). */
   | { type: 'POSTMAN_ADD'; from: 'record' | 'saved'; id: string }
   | { type: 'POSTMAN_GET'; id: string }
   | { type: 'POSTMAN_UPDATE'; id: string; request: PostmanRequest }

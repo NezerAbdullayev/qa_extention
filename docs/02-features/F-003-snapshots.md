@@ -28,12 +28,12 @@ api-lens (IndexedDB)
 Panelin yuxarısında iki tab (Q1):
 ```
 ┌──────────────────────────────────────────┐
-│  [ Qeyd (14) ]  [ Saxlanmışlar (3) ]     │
+│  [ Network (14) ]  [ Saxlanmışlar (3) ]     │
 └──────────────────────────────────────────┘
 ```
 
 ### Saxlamaq
-1. **Qeyd** tab-ında API sətirinin sağındakı **Yadda saxla** düyməsi (çərçivəli bookmark ikonu, hover-də mavi — D13) basılır.
+1. **Network** tab-ında API sətirinin sağındakı **Yadda saxla** düyməsi (çərçivəli bookmark ikonu, hover-də mavi — D13) basılır.
 2. Popup açılır — yalnız **ad** sahəsi (Q7):
    ```
    ┌──────────── API-ni yadda saxla ────────────┐
@@ -54,7 +54,7 @@ Panelin yuxarısında iki tab (Q1):
 ☐ 482915                  GET   passports     200   04.11 10:18   ✏️ 🗑
 ```
 - Sətirə klik → detallar (F-008 ilə eyni: URL, method, status, Payload, Response — JSON ağacı).
-- Geniş ayrı pəncərədə (≥ 900px) **Qeyd tab-ı ilə eyni bölünmüş görünüş**: siyahı solda, seçilmiş API sağda tam hündürlükdə; ✕ / Esc, ↑ / ↓, dartılan ara xətt (D8).
+- Geniş ayrı pəncərədə (≥ 900px) **Network tab-ı ilə eyni bölünmüş görünüş**: siyahı solda, seçilmiş API sağda tam hündürlükdə; ✕ / Esc, ↑ / ↓, dartılan ara xətt (D8).
 - ✏️ → adı dəyiş (eyni unikallıq qaydası) · 🗑 → dərhal sil (təsdiq yoxdur; təsdiq yalnız "Hamısını sil"də).
 - ☐ seçim → 2 API seçiləndə **⇄ Müqayisə et** (F-004) — yalnız saxlanmışlar arasında.
 - **🗑 Hamısını sil** → təsdiq ("Bütün saxlanmışlar (N) silinsin?" Bəli / Xeyr) → hamısı silinir (D13).
@@ -67,7 +67,7 @@ Panelin yuxarısında iki tab (Q1):
 - [ ] Ad boşdursa (və ya yalnız boşluqdursa) → unikal təsadüfi 6 rəqəmli tam ədəd
 - [ ] Təkrar ad (böyük/kiçik hərf fərq etmir) → xəbərdarlıq, saxlanmır
 - [ ] Saxlanan: tam request + response (URL, method, status, headers, payload, body, timing) + ad + saxlama tarixi + mənbə səhifə (başlıq, URL)
-- [ ] **Qeyd** / **Saxlanmışlar** tab-ları
+- [ ] **Network** / **Saxlanmışlar** tab-ları
 - [ ] Saxlanmışlar siyahısı: ad, method, ad (DevTools Name), status, tarix
 - [ ] Saxlanmış API-ni açıb detallarına baxmaq
 - [ ] Adını dəyişmək, silmək (təsdiqsiz)

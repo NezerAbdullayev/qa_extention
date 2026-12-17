@@ -14,7 +14,7 @@ Siyahı brauzerin sağında açılan **side panel**-də göstərilir (`chrome.si
 | Tələb | Necə |
 |---|---|
 | **Açmaq** | Extension ikonuna klik → side panel açılır |
-| **Bağlamaq (düymə ilə)** | Panelin yuxarı sağ küncündə **✕ Bağla** düyməsi. Basılanda **qeyd dayanır və saxlanmamış "Qeyd" siyahısı silinir**; Saxlanmışlar qalır (D15, v2.4.8). Eyni qayda Chrome-un öz **"Close side panel"** ✕-i, toolbar ikonu və ayrı pəncərənin ✕-i üçün də (v2.4.9) |
+| **Bağlamaq (düymə ilə)** | Panelin yuxarı sağ küncündə **✕ Bağla** düyməsi. Basılanda **qeyd dayanır və saxlanmamış "Network" siyahısı silinir**; Saxlanmışlar qalır (D15, v2.4.8). Eyni qayda Chrome-un öz **"Close side panel"** ✕-i, toolbar ikonu və ayrı pəncərənin ✕-i üçün də (v2.4.9) |
 | ~~**Kiçiltmək (collapse)**~~ | **Çıxarıldı** (D16, v2.4.10): panelin ölçüsü dəyişmirdi, yalnız siyahı gizlənirdi — faydası yox idi. Yer lazım olanda: ✕, kənarı dartmaq və ya ⧉ |
 | **Böyütmək (resize, əl ilə)** | Panelin sol kənarını mouse ilə dartıb enini dəyişmək (eni Chrome özü yadda saxlayır) |
 
@@ -45,7 +45,7 @@ Panel
 
 - Pəncərənin **yeri və ölçüsü yadda qalır** → növbəti dəfə eyni monitorda, eyni ölçüdə açılır.
 - Ayrı pəncərədə **Start** son istifadə olunan **brauzer pəncərəsinin aktiv tab-ını** yazır (API Lens pəncərəsinin özünü yox).
-- Qeyd zamanı panel hansı saytın yazıldığını göstərir: `Yazılır: site.az — Səhifə başlığı` (2.11.2-dən yalnız **Qeyd** tab-ında). `● REC · N request · ⬇ HAR` sətri də 2.11.4-dən yalnız həmin tab-da görünür; başqa tab-a keçəndə qeyd **dayanmır**.
+- Qeyd zamanı panel hansı saytın yazıldığını göstərir: `Yazılır: site.az — Səhifə başlığı` (2.11.2-dən yalnız **Network** tab-ında). `● REC · N request · ⬇ HAR` sətri də 2.11.4-dən yalnız həmin tab-da görünür; başqa tab-a keçəndə qeyd **dayanmır**. (Tab-ın adı 2.11.5-ə qədər "Qeyd" idi.)
 - Siyahı, açılan qutular, bağla — hər iki rejimdə eyni işləyir; ikisi eyni anda açıq olsa da canlı yenilənir.
 
 ### Geniş pəncərədə DevTools kimi bölünmüş görünüş (test sonrası D6, 2026-11-04)
@@ -185,7 +185,7 @@ QA və developer DevTools → Network-da gördüyü adı burada da eyni görsün
 - [ ] **Side panel-də** eyni anda bir neçə qutu açıq ola bilər — yeni qutu açılanda əvvəlkilər bağlanmır (Sessiya #2, Q4)
 - [ ] **Ayrı pəncərədə** yalnız bir qutu açıq olur: başqa sətirə klik → o açılır, əvvəlki avtomatik bağlanır; yeni açılan sətir görünən yerə scroll olunur (D7)
 - [ ] Açılan qutunun hündürlüyü **məzmuna görədir, maksimum 300px** (CSS `max-height: 300px`): qısa məzmunda qutu kiçik olur, 300px-dən çox olanda qutunun daxilində scroll (Sessiya #2, Q15; test sonrası 500 → 300px, 2026-11-04)
-- [ ] **Əl ilə hündürlük** (2.5.15, hər 3 tab — Qeyd, Saxlanmışlar, State; bölünmüş görünüşə aid deyil): qutunun alt kənarını dartıb hündürlüyü dəyişmək olur (300px-dən çox da; min 60px), iki klik → yenidən 300px
+- [ ] **Əl ilə hündürlük** (2.5.15, hər 3 tab — Network, Saxlanmışlar, State; bölünmüş görünüşə aid deyil): qutunun alt kənarını dartıb hündürlüyü dəyişmək olur (300px-dən çox da; min 60px), iki klik → yenidən 300px
 - [ ] JSON **DevTools Preview kimi açılan ağac** şəklində göstərilir: yalnız kök açıq, iç-içə obyekt/massivlər bağlı + önizləmə, böyük massivlər `[0 … 99]` qruplarında (D3)
 - [ ] Açıq qutuda **JSON formasında**, alt-alta: 1) tam URL · 2) `method: …` + `status: …` · 3) Payload — göndərilən (JSON) · 4) Response — qayıdan (JSON); headers göstərilmir (Sessiya #2, Q5, 5a; D4)
 - [ ] Hər sətirin **sağ tərəfində "Yadda saxla" düyməsi** (💾) — bax: [F-003](F-003-snapshots.md)

@@ -4,7 +4,7 @@
  * The request is sent from INSIDE the page of the active tab (R1): CDP `Runtime.evaluate`
  * runs a `fetch` there, like typing it into the DevTools console. So the page's cookies /
  * session go along, the Origin is the app's own (CORS behaves as for the app itself), no
- * extra permission is needed and the request also shows up in "Qeyd" while recording.
+ * extra permission is needed and the request also shows up in "Network" while recording.
  */
 import { caseData } from '../shared/cases';
 import { requestName } from '../shared/requestName';

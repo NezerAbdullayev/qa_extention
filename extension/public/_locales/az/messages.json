@@ -83,7 +83,7 @@
     "message": "Təmizlə"
   },
   "list_reset_hint": {
-    "message": "Qeyd siyahısını təmizlə (saxlanmışlar qalır)"
+    "message": "Network siyahısını təmizlə (saxlanmışlar qalır)"
   },
   "detail_loading": {
     "message": "Yüklənir…"
@@ -144,7 +144,7 @@
     "message": "Xeyr"
   },
   "tab_record": {
-    "message": "Qeyd ($COUNT$)",
+    "message": "Network ($COUNT$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -189,7 +189,7 @@
     }
   },
   "saved_empty": {
-    "message": "Hələ saxlanmış API yoxdur. \"Qeyd\" tab-ında sətirdəki \"Yadda saxla\" düyməsini basın."
+    "message": "Hələ saxlanmış API yoxdur. \"Network\" tab-ında sətirdəki \"Yadda saxla\" düyməsini basın."
   },
   "saved_select": {
     "message": "Seç"
@@ -470,7 +470,7 @@
     "message": "Göndərmək üçün yuxarıda \"Enable\" basın"
   },
   "postman_empty": {
-    "message": "Siyahı boşdur. Qeyd və ya Saxlanmışlar-da ✈ basın."
+    "message": "Siyahı boşdur. Network və ya Saxlanmışlar-da ✈ basın."
   },
   "postman_add": {
     "message": "Postman-a göndər"
@@ -518,7 +518,7 @@
     "message": "Sorğu aktiv tab-ın içindən gedir: həmin tab-da bu API-ni çağıran sayt açıq olmalıdır (CORS / login üçün)."
   },
   "postman_help_1": {
-    "message": "Qeyd və ya Saxlanmışlar-da sətirdəki ✈ düyməsini basın — request bu siyahıya düşür (həmişə mümkündür)."
+    "message": "Network və ya Saxlanmışlar-da sətirdəki ✈ düyməsini basın — request bu siyahıya düşür (həmişə mümkündür)."
   },
   "postman_help_2": {
     "message": "Sətrə klikləyin: method, URL, header-ləri və body-ni dəyişin. Dəyişikliklər yadda qalır; \"Orijinala qaytar\" ilkin request-ə qaytarır."

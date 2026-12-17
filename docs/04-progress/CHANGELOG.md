@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.11.5] — 2026-12-17
+### Changed
+- 1-ci tab-ın adı **Qeyd → Network** (DevTools / Inspect ilə eyni); izah mətnlərində də yeni ad yazılır.
+
 ## [2.11.4] — 2026-12-17
 ### Changed
 - `● REC · N request · ⬇ HAR` sətri yalnız **Qeyd** tab-ında görünür; başqa tab-a keçəndə qeyd arxa planda davam edir.

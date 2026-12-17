@@ -39,7 +39,7 @@ const MODULE_MIME = 'application/x-apilens-module';
 type DropTarget = { kind: 'before' | 'after' | 'into'; id: string } | { kind: 'ungroup' } | null;
 
 /**
- * F-011 "Postman" tab: requests sent here with ✈ (from "Qeyd" / "Saxlanmışlar", always
+ * F-011 "Postman" tab: requests sent here with ✈ (from "Network" / "Saxlanmışlar", always
  * possible) — edit and send again from inside the page of the active tab. Its own Enable /
  * Disable button gates ONLY Send; the list lives in memory and is gone when the panel closes.
  * 🔑 Token (R10) finds the app's token, keeps it forever and applies it to every request.
@@ -77,7 +77,7 @@ export function PostmanTab({
     }, 2000);
     return () => clearTimeout(timer);
   }, [doneKey]);
-  // Wide separate window → DevTools-like split view, same as the "Qeyd" tab (D6):
+  // Wide separate window → DevTools-like split view, same as the "Network" tab (D6):
   // a clicked API opens on the right instead of under its row.
   const { split, leftWidth, startResize } = useSplitLayout();
   const [activeId, setActiveId] = useState<string | null>(null);

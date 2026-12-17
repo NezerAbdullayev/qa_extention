@@ -66,7 +66,7 @@ interface CompareItem {
   request: RequestRecord;
 }
 
-/** Loads one side: a request of the current recording ("Qeyd") or a saved API. */
+/** Loads one side: a request of the current recording ("Network") or a saved API. */
 async function loadItem(source: CompareSource, id: string): Promise<CompareItem | null> {
   if (source === 'saved') return (await send<SavedApi | null>({ type: 'GET_SAVED', id })) ?? null;
   const request = await send<RequestRecord | null>({ type: 'GET_DETAIL', id });
@@ -77,7 +77,7 @@ export type CompareSource = 'record' | 'saved';
 
 /**
  * F-004 — compares the response bodies of two APIs of the SAME tab: two requests of the
- * current recording ("Qeyd") or two saved APIs ("Saxlanmışlar").
+ * current recording ("Network") or two saved APIs ("Saxlanmışlar").
  * A = expected (first selected), B = checked.
  */
 export function CompareView({

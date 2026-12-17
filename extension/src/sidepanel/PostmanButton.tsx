@@ -2,7 +2,7 @@ import { t } from '../shared/i18n';
 import type { PanelMessage, ToastKind } from '../shared/types';
 
 /**
- * F-011 ✈ "Postman-a göndər" — in "Qeyd" and "Saxlanmışlar" rows, next to 💾 and styled the
+ * F-011 ✈ "Postman-a göndər" — in "Network" and "Saxlanmışlar" rows, next to 💾 and styled the
  * same. Always shown — the Postman tab's Enable gates only Send (R6, R7).
  * Result on screen: green toast on success, red one if it could not be added.
  */

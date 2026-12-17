@@ -53,7 +53,7 @@ export function SavedList({
     return next;
   };
 
-  // Wide separate window → DevTools-like split view, same as the "Qeyd" tab (D6).
+  // Wide separate window → DevTools-like split view, same as the "Network" tab (D6).
   const { split, leftWidth, startResize } = useSplitLayout();
   const [activeId, setActiveId] = useState<string | null>(null);
   const activeItem = split ? items.find((i) => i.id === activeId) : undefined;
@@ -158,7 +158,7 @@ export function SavedList({
           <p className="px-3 py-6 text-center text-slate-400">{t('saved_empty')}</p>
         </div>
       ) : split ? (
-        /* Wide separate window (D6): list left, details right — same as the "Qeyd" tab. */
+        /* Wide separate window (D6): list left, details right — same as the "Network" tab. */
         <div className="flex min-h-0 flex-1">
           <div
             className="min-w-0 overflow-y-auto"

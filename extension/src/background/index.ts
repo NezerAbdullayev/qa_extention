@@ -323,7 +323,7 @@ async function clearRecords(): Promise<void> {
   await db.clear();
 }
 
-/** "Təmizlə": empty the "Qeyd" list like DevTools 🚫 — recording (if on) keeps going. */
+/** "Təmizlə": empty the "Network" list like DevTools 🚫 — recording (if on) keeps going. */
 async function resetList(): Promise<void> {
   records.clear();
   extraRequestHeaders.clear();
@@ -335,7 +335,7 @@ async function resetList(): Promise<void> {
   scheduleBroadcast();
 }
 
-/** ✕ in the panel header: stop recording and delete the unsaved "Qeyd" list (D15). */
+/** ✕ in the panel header: stop recording and delete the unsaved "Network" list (D15). */
 async function closeAndClear(): Promise<void> {
   if (recording) await stop();
   await stopWatch(); // nobody can see or turn it off once the panel is gone
@@ -726,7 +726,7 @@ chrome.debugger.onDetach.addListener((source) => {
 /**
  * Every open panel (side panel or separate window) holds a port. When the last one closes —
  * however it was closed, incl. Chrome's own "Close side panel" — the recording stops and the
- * unsaved "Qeyd" list is deleted. Saved APIs stay. A short grace period keeps the data when
+ * unsaved "Network" list is deleted. Saved APIs stay. A short grace period keeps the data when
  * the panel only moves (⧉ pop out / ⇥ dock / reload): the new panel connects within it.
  */
 const CLOSE_GRACE_MS = 3000;

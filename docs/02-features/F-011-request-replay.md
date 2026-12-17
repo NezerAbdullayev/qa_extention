@@ -11,10 +11,10 @@
 
 ## UI / Axın
 0. **Göndərməni aktivləşdirmə (R6, 2.5.17-dən):** 4-cü tab-ın toolbar-ının solunda keçid düyməsi **Enable ⇄ Disable** (Enable — Record rəngi, Disable — boz). Bu düymə **yalnız Send-i** idarə edir:
-   - ✈ "Postman-a göndər" düymələri Qeyd / Saxlanmışlar-da **həmişə** görünür; siyahıya əlavə etmək, redaktə, sil, "Orijinala qaytar" həmişə işləyir,
+   - ✈ "Postman-a göndər" düymələri Network / Saxlanmışlar-da **həmişə** görünür; siyahıya əlavə etmək, redaktə, sil, "Orijinala qaytar" həmişə işləyir,
    - söndürülü ikən **Send** bloklanır (yanında "Göndərmək üçün Enable basın"), debugger-ə qoşulmur.
    Disable siyahını **silmir**. Altında açılıb-bağlanan **"İstifadə qaydası"** (State tab-ındakı kimi).
-1. **Qeyd** və **Saxlanmışlar** tab-larında hər sətirdə yeni düymə — **kağız təyyarə ikonu** (✈ "send"), 💾-nin yanında, eyni ölçü / stil; tooltip: **"Postman-a göndər"** (R7) → request **4-cü tab**-a düşür (sayğac artır, qısa toast).
+1. **Network** və **Saxlanmışlar** tab-larında hər sətirdə yeni düymə — **kağız təyyarə ikonu** (✈ "send"), 💾-nin yanında, eyni ölçü / stil; tooltip: **"Postman-a göndər"** (R7) → request **4-cü tab**-a düşür (sayğac artır, qısa toast).
 2. **4-cü tab — "Postman (N)"** (R1b) — göndərilmiş request-lərin siyahısı (F-008 kimi sətirlər: ad · method · son status).
 3. Sətrə klik → redaktə forması açılır:
    - **Method** (dropdown) + **URL** (query parametrləri URL-in içində)
@@ -24,7 +24,7 @@
 5. **Orijinala qaytar** — redaktələri silib qeyd olunmuş request-ə qayıdır (R3).
 
 ```
-Qeyd · Saxlanmışlar · State · Postman (2)
+Network · Saxlanmışlar · State · Postman (2)
 ┌──────────────────────────────────────────┐
 │ [ Disable ]  ● Aktiv                     │
 │ ▸ İstifadə qaydası                       │
@@ -64,7 +64,7 @@ Niyə belə:
 - Cookie / sessiya avtomatik gedir (saytdakı login ilə).
 - CORS yoxdur — sorğu saytın öz origin-indən gedir.
 - Yeni icazə lazım deyil (`host_permissions` yox).
-- Qeyd gedirsə, göndərilən sorğu "Qeyd" siyahısına da düşür.
+- Qeyd gedirsə, göndərilən sorğu "Network" siyahısına da düşür.
 
 Alternativ (rədd edildi): extension-un öz `fetch`-i — cookie getmir, `<all_urls>` icazəsi lazımdır, Network-də görünmür.
 
@@ -197,7 +197,7 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 
 ## Qəbul meyarları
 - [ ] ✈ düymələri Enable-dan asılı olmayaraq həmişə görünür; Disable ikən Send bloklanır, Enable → işləyir
-- [ ] Qeyd və Saxlanmışlar-da ✈ basanda request Postman tab-ına düşür (sayğac artır)
+- [ ] Network və Saxlanmışlar-da ✈ basanda request Postman tab-ına düşür (sayğac artır)
 - [ ] Postman-da sətrə klik → method, URL, header-lər, body redaktə olunur
 - [ ] Send → sorğu aktiv tab-dan (cookie ilə) gedir, status / müddət / response görünür
 - [ ] Göndərilə bilməyəndə (CORS / şəbəkə / səhv URL) xəta mətni və izah görünür
@@ -238,7 +238,7 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 | R4 | POST / PUT / DELETE təsdiqi | **Xeyr** — Send dərhal göndərir |
 | R5 | Siyahı saxlanılsın | **Qrupsuzlar — xeyr** (yaddaşda; panel bağlanması → itir, Disable silmir, 2.5.17); **qrupdakılar — bəli**, IndexedDB-də (2.5.25) |
 | R6 | Aktivləşdirmə | Tab-ın öz **Enable ⇄ Disable** düyməsi — **yalnız Send-i** aktivləşdirir; ✈ və siyahı həmişə işləyir, Disable siyahını silmir (2026-12-07, 2.5.17) |
-| R7 | Göndərmə düyməsi | **✈ kağız təyyarə** ikonu, 💾-nin yanında, tooltip "Postman-a göndər"; **Qeyd və Saxlanmışlar**-da |
+| R7 | Göndərmə düyməsi | **✈ kağız təyyarə** ikonu, 💾-nin yanında, tooltip "Postman-a göndər"; **Network və Saxlanmışlar**-da |
 | R8 | Saxlanmışlardan da göndərmək | **Bəli** |
 | R9 | Aktiv tab ilə API eyni origin olmalıdır? | **Xeyr** (koda keçəndə dəyişdi) — API çox vaxt başqa domendədir; sorğu tətbiq kimi gedir |
 | R10 | Token avtomatik götürülsün | **Bəli** — 🔑 Token düyməsi; bütün mənbələr yoxlanılır, bütün sorğulara tətbiq olunur, IndexedDB-də daimi saxlanılır (2026-12-07, 2.5.18) |
@@ -252,7 +252,7 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 ## Kod
 - `extension/src/background/postman.ts` — header süzgəci (`Cookie`, `Origin`, `Sec-*`, `:authority`…), səhifədə işləyən `fetch` (arqumentlər JSON kimi ötürülür, koda yapışdırılmır), debugger sessiyası paylaşılır / müvəqqəti qoşulur.
 - `extension/src/sidepanel/PostmanTab.tsx` — Enable / Disable, İstifadə qaydası, siyahı, redaktə forması, cavab (JsonTree, resize olunan qutu).
-- `extension/src/sidepanel/PostmanButton.tsx` — ✈ düyməsi (Qeyd + Saxlanmışlar).
+- `extension/src/sidepanel/PostmanButton.tsx` — ✈ düyməsi (Network + Saxlanmışlar).
 - `extension/src/background/postman.ts` → `scriptExpression` — R13 skript + `{{ad}}` + fetch bir `Runtime.evaluate`-də.
 - `extension/src/background/token.ts` — 🔑 token axtarışı (header / storage / IndexedDB / cookie), seçim, tətbiq.
 
@@ -260,7 +260,7 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 - ❓ Yoxdur (Enable / Disable adları istəsəniz dəyişə bilər)
 
 ### Geniş pəncərə — split görünüş (2.9.0)
-Panel ayrıca pəncərədə və en ≥ 900px olanda (D6, "Qeyd" / "Saxlanılanlar" tabları ilə eyni `useSplitLayout`): siyahı (modullar, qruplar, qrupsuz API-lər) solda qalır, API-yə klik onun formasını **sağ paneldə** açır; sətir mavi ilə seçili görünür. Ara xətt sürüşdürülür (en yadda qalır), ✕ və ya eyni sətrə ikinci klik bağlayır. Dar pəncərədə / yan paneldə forma əvvəlki kimi sətrin altında açılır.
+Panel ayrıca pəncərədə və en ≥ 900px olanda (D6, "Network" / "Saxlanılanlar" tabları ilə eyni `useSplitLayout`): siyahı (modullar, qruplar, qrupsuz API-lər) solda qalır, API-yə klik onun formasını **sağ paneldə** açır; sətir mavi ilə seçili görünür. Ara xətt sürüşdürülür (en yadda qalır), ✕ və ya eyni sətrə ikinci klik bağlayır. Dar pəncərədə / yan paneldə forma əvvəlki kimi sətrin altında açılır.
 
 ## R17 — Case qrupları (2.10.0)
 Bir API-nin bir neçə dəyəri müxtəlif variantlarla dəyişirsə (məs. `applicationType` və region), hər dəyər üçün ayrıca **case qrupu** yaradılır:

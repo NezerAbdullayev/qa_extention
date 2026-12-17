@@ -66,8 +66,8 @@ Niyə belə:
 
 Alternativ (rədd edildi): extension-un öz `fetch`-i — cookie getmir, `<all_urls>` icazəsi lazımdır, Network-də görünmür.
 
-### Məlumat — yalnız yaddaşda (R5)
-- Siyahı **background-un yaddaşında** saxlanılır (IndexedDB yox): **panel bağlananda** (✕, D15) hamısı **itir**.
+### Məlumat — IndexedDB-də (R5)
+- Bütün sorğular (**qrupsuzlar da**, 2.15.1) redaktə, 💾 vəziyyəti və son cavabla birlikdə **IndexedDB-də** saxlanılır: panel / brauzer bağlananda **itmir**. Yalnız 🗑 (və ya qrupun ✕-i) silir.
 - Hər element: orijinal request-in kopyası (`method`, `url`, `requestHeaders`, `postData`) + redaktə olunmuş versiya (R3) + son cavab.
 
 ### Məhdudiyyətlər
@@ -124,7 +124,7 @@ Toolbar-da **＋ Yeni qrup** düyməsi.
    - API-ni **Qrupsuz** başlığına atmaq → qrupdan çıxır.
    - Atılacaq yer sürükləmə zamanı işıqlanır (qrup üçün mavi xətt — üstü / altı; API üçün qrup çərçivəsi).
 
-**Saxlanma (2.5.23–2.5.25):** qruplar (ad + sıra) **və içindəki API-lər** (orijinal, redaktə, son cavab) **IndexedDB-də daimi** saxlanılır (`settings` → `postmanGroups`, `postmanGroupItems`): panel / brauzer bağlananda itmir. Panel bağlananda yalnız **Qrupsuz** API-lər silinir. Qrup ✕ ilə (təsdiqlə) silinəndə içindəki API-lər də bazadan silinir.
+**Saxlanma (2.5.23–2.5.25):** qruplar (ad + sıra) **və içindəki API-lər** (orijinal, redaktə, son cavab) **IndexedDB-də daimi** saxlanılır (`settings` → `postmanGroups`, `postmanGroupItems`): panel / brauzer bağlananda itmir. **Qrupsuz** API-lər də 2.15.1-dən eyni yerdə saxlanılır. Qrup ✕ ilə (təsdiqlə) silinəndə içindəki API-lər də bazadan silinir.
 
 **Başlıq düymələri (2.6.4):** qrup / modul başlığında say göstərilmir; yalnız ▶ (qrupda) görünür, qalan düymələr (⬇ 🔑 ＋📁 ＋ ✕) **…** arxasındadır — üzərinə gələndə (və ya klaviatura fokusunda) 0.3 san animasiya ilə açılır, siçan çəkiləndə yığılır.
 
@@ -201,7 +201,7 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 - [ ] Göndərilə bilməyəndə (CORS / şəbəkə / səhv URL) xəta mətni və izah görünür
 - [ ] Səhv JSON body → xəbərdarlıq
 - [ ] Redaktə yadda qalır; "Orijinala qaytar" ilkin request-ə qaytarır
-- [ ] Panel bağlanması → siyahı silinir; elementi tək-tək silmək olur
+- [x] Panel bağlanması → siyahı **qalır** (qrupsuzlar da); elementi tək-tək silmək olur
 - [ ] 🔑 Token: qeyd olunmuş header / localStorage / sessionStorage / IndexedDB / cookie-dən token tapılır; refresh və vaxtı bitmiş tokenlər götürülmür
 - [ ] Token bütün Postman request-lərinə, sonra əlavə olunanlara və "Orijinala qaytar"-a tətbiq olunur
 - [ ] Uğurlu → yaşıl toast; uğursuz → qırmızı toast və səbəb
@@ -235,7 +235,7 @@ Oxşar sorğuları (məs. ərizə növləri) hər dəfə ayrıca yaratmamaq üç
 | R18 | ↺ hara qaytarsın | **Son 💾 saxlanılan vəziyyətə**, ilk sorğuya yox (2026-12-17, 2.14.0) |
 | R1b | Tab-ın adı | **Postman (N)** — tanış ad, nə etdiyi dərhal aydındır |
 | R4 | POST / PUT / DELETE təsdiqi | **Xeyr** — Send dərhal göndərir |
-| R5 | Siyahı saxlanılsın | **Qrupsuzlar — xeyr** (yaddaşda; panel bağlanması → itir, 2.5.17); **qrupdakılar — bəli**, IndexedDB-də (2.5.25) |
+| R5 | Siyahı saxlanılsın | **Bəli, hamısı** — IndexedDB-də: qrupdakılar 2.5.25-dən, qrupsuzlar 2.15.1-dən (2026-12-17; əvvəl panel bağlananda itirdi) |
 | R6 | Aktivləşdirmə | Tab-ın öz **Enable ⇄ Disable** düyməsi — **yalnız Send-i** aktivləşdirir; ✈ və siyahı həmişə işləyir, Disable siyahını silmir (2026-12-07, 2.5.17). **Ləğv olundu** — düymə yoxdur, göndərmə həmişə aktivdir (2026-12-17, 2.12.0) |
 | R7 | Göndərmə düyməsi | **✈ kağız təyyarə** ikonu, 💾-nin yanında, tooltip "Postman-a göndər"; **Network və Saxlanmışlar**-da |
 | R8 | Saxlanmışlardan da göndərmək | **Bəli** |

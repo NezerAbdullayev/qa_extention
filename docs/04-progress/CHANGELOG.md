@@ -2,6 +2,13 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.18.0] — 2026-12-18
+### Added
+- F-014 Doldur: dəstin **⬇ Export / ⬆ Import**-u — həmkara fayl kimi göndərmək; import açıq olan sayta əlavə olunur. Parollar və digər gizli dəyərlər fayla düşmür.
+
+### Fixed
+- ⠿ sürükləmə bəzən sırasını dəyişmirdi (sürüklənən sətir React yenilənənə qədər unudulurdu).
+
 ## [2.17.1] — 2026-12-18
 ### Added
 - F-014 Doldur: sahələrin doldurma sırasını **⠿ ilə sürükləyib** dəyişmək (↑ da qalır).

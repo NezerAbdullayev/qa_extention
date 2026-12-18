@@ -1233,5 +1233,42 @@
   },
   "fill_drag": {
     "message": "Sürükləyin — doldurma sırasını dəyişmək"
+  },
+  "fill_export": {
+    "message": "Dəsti fayl kimi yüklə (⬇ Export) — parollar fayla düşmür"
+  },
+  "fill_exported": {
+    "message": "Dəst fayla yükləndi"
+  },
+  "fill_exported_secret": {
+    "message": "Dəst fayla yükləndi — $COUNT$ gizli dəyər (parol və s.) boş qoyuldu",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_import": {
+    "message": "Fayldan dəst əlavə et (⬆ Import) — bu sayta əlavə olunur"
+  },
+  "fill_imported": {
+    "message": "$COUNT$ dəst əlavə olundu",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_import_json": {
+    "message": "Fayl oxunmadı — JSON deyil"
+  },
+  "fill_import_format": {
+    "message": "Bu, API Lens \"Doldur\" faylı deyil"
+  },
+  "fill_import_empty": {
+    "message": "Faylda dəst yoxdur"
+  },
+  "fill_help_7": {
+    "message": "⬇ dəsti fayl kimi yükləyir (parollar boş qalır), ⬆ fayldakı dəstləri açıq olan sayta əlavə edir — həmkarla bölüşmək üçün."
   }
 }

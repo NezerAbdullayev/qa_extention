@@ -64,6 +64,12 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 - Extension formu özü göndərmir: yalnız istifadəçinin dəstə **⏭ addım** kimi əlavə etdiyi düymələri basır (D9). «Qeydiyyata al» kimi son düymə dəstə əlavə olunmamalıdır — izahda yazılır.
 - Skript saytın səhifəsində DevTools konsolu kimi işləyir (Postman / Watch ilə eyni `chrome.debugger` yolu, yeni icazə yoxdur); qısa müddət "debugging" zolağı görünə bilər.
 
+### D10 — ⬇ Export / ⬆ Import (2.18.0)
+- Dəst sətrində **⬇** seçilmiş dəsti `<ad>_<tarix>.apilens-fill.json` faylı kimi yükləyir; **⬆** fayldakı dəstləri **açıq olan sayta** əlavə edir (həmkarın hostu fərqli ola bilər — məs. test / localhost).
+- Faylda: dəstin adı, harada yaradıldığı (məlumat üçün), hər sahənin başlığı, növü, dəyəri (generatorlar olduğu kimi), axtarış əlamətləri, ⏭ addımlar.
+- **Parollar fayla düşmür:** `type=password` sahə və başlığı parol / şifrə / token / secret / PIN / CVV olan sahələrin dəyəri boş yazılır; toast neçəsinin boş qoyulduğunu deyir.
+- Ad təkrarlananda «Ad (2)»; səhv fayl → qırmızı toast, heç nə əlavə olunmur; səhv sahələr atılır, fayl yox.
+
 ### D9 — Çox addımlı forma (2.17.0)
 - Dəstdə sahələrin arasında **⏭ addım** ola bilər: 🎯 rejimində düyməyə klik (sayt klikə reaksiya vermir) → `kind: 'click'`, başlığı düymənin mətni. Eyni adlı düymə hər addımda ayrıca addımdır (birləşmir).
 - Yazma axını: addım 1-i doldurun → ⤓ → 🎯 «Növbəti» → Esc → özünüz «Növbəti» basın → addım 2-ni doldurun → ⤓ → …
@@ -73,7 +79,7 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 
 ## Mərhələlər
 1. **Bu versiya (2.16.0):** D1–D8 — seçmək, hamısını götürmək, mətn / tarix / select / açılan siyahı / checkbox, dəstlər, generatorlar.
-2. **2.17.0:** çox addımlı forma (D9) ✅. **2.17.1:** sahələrin sırasını ⠿ ilə sürükləmək ✅. **Sonra:** dəstlərin Export / Import-u.
+2. **2.17.0:** çox addımlı forma (D9) ✅. **2.17.1:** sahələrin sırasını ⠿ ilə sürükləmək ✅. **2.18.0:** dəstlərin ⬇ Export / ⬆ Import-u (D10) ✅.
 3. **Kənarda:** iframe içindəki formalar, fayl yükləmə sahəsi.
 
 ## Qəbul meyarları

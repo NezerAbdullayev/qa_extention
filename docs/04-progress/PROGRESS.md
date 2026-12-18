@@ -7,7 +7,7 @@
 ## 2026-12-18
 **Görülən işlər**
 - F-014 "Doldur" tab-ı — sahə seçmək, hamısını götürmək, dəstlər, generatorlar, doldurma (2.16.0)
-- F-014 çox addımlı forma: ⏭ addımlar, növbəti ekranı / səhifəni gözləmək (2.17.0)
+- F-014 çox addımlı forma: ⏭ addımlar, növbəti ekranı / səhifəni gözləmək (2.17.0); ⠿ sürükləmə (2.17.1); ⬇ ⬆ Export / Import (2.18.0)
 - F-013 Case-lərin avtomatik yoxlanması — spec yazıldı (case seçimi, halların kombinasiyası, halı söndürmək, gözlənilən nəticə)
 
 **Növbəti addım**

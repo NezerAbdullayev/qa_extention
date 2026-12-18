@@ -11,6 +11,8 @@ import type {
   ToastKind,
 } from '../shared/types';
 import { activeTabId } from './activeTab';
+import { download, fileStamp, safeFileName } from './download';
+import { exportFillSets, freeSetName, isSecretField, parseFillFile } from '../shared/fillFile';
 
 /**
  * F-014 "Doldur" tab: pick form fields on the page (🎯) or take every filled one (⤓), keep them
@@ -66,6 +68,9 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
   /** ⠿ drag: the row being dragged and the row under it. */
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
+  /** Also in a ref: dragover / drop may come before React has re-rendered with `drag`. */
+  const dragRef = useRef<number | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const busy = mode !== null;
 
@@ -249,6 +254,31 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
     update({ ...set, fields }, true);
   };
 
+  /** D10 ⬇: the chosen set as a file — passwords / secrets left empty. */
+  const exportSet = (set: FillSet) => {
+    download(`${safeFileName(set.name)}_${fileStamp()}.apilens-fill.json`, exportFillSets([set]));
+    const hidden = set.fields.filter((f) => isSecretField(f) && f.value !== '').length;
+    onToast(hidden ? t('fill_exported_secret', String(hidden)) : t('fill_exported'));
+  };
+
+  /** D10 ⬆: sets from a file go to the site that is open now (a colleague's host may differ). */
+  const importFile = async (file: File) => {
+    const parsed = parseFillFile(await file.text());
+    if (!parsed.ok) return onToast(t(`fill_import_${parsed.error}`), 'error');
+    if (!page?.origin) return;
+    const taken = new Set(sets.map((x) => x.name));
+    let first: string | null = null;
+    for (const x of parsed.sets) {
+      const name = freeSetName(x.name, taken);
+      taken.add(name);
+      const set: FillSet = { id: crypto.randomUUID(), name, origin: page.origin, fields: x.fields, updated: Date.now() };
+      update(set, true);
+      first ??= set.id;
+    }
+    choose(first);
+    onToast(t('fill_imported', String(parsed.sets.length)));
+  };
+
   if (!page) return null;
   if (!page.origin) {
     return <p className="px-3 py-6 text-center text-xs text-slate-400">{t('fill_unsupported')}</p>;
@@ -354,8 +384,37 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
               >
                 ＋
               </button>
+              <button
+                className={iconBtn}
+                disabled={busy}
+                title={t('fill_import')}
+                aria-label={t('fill_import')}
+                onClick={() => fileInput.current?.click()}
+              >
+                ⬆
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = ''; // the same file can be picked again
+                  if (file) void importFile(file);
+                }}
+              />
               {current && (
                 <>
+                  <button
+                    className={iconBtn}
+                    disabled={busy || current.fields.length === 0}
+                    title={t('fill_export')}
+                    aria-label={t('fill_export')}
+                    onClick={() => exportSet(current)}
+                  >
+                    ⬇
+                  </button>
                   <button
                     className={iconBtn}
                     disabled={busy}
@@ -414,14 +473,15 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
                   key={f.id}
                   // only the ⠿ handle starts a drag (so text in the inputs can still be selected)
                   onDragOver={(e) => {
-                    if (drag === null) return;
+                    if (dragRef.current === null) return;
                     e.preventDefault();
                     e.dataTransfer.dropEffect = 'move';
                     if (over !== i) setOver(i);
                   }}
                   onDrop={(e) => {
                     e.preventDefault();
-                    if (drag !== null) move(current, drag, i);
+                    if (dragRef.current !== null) move(current, dragRef.current, i);
+                    dragRef.current = null;
                     setDrag(null);
                     setOver(null);
                   }}
@@ -436,6 +496,7 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
                   <span
                     draggable={!busy}
                     onDragStart={(e) => {
+                      dragRef.current = i;
                       setDrag(i);
                       e.dataTransfer.effectAllowed = 'move';
                       e.dataTransfer.setData('text/plain', f.label);
@@ -443,6 +504,7 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
                       if (row) e.dataTransfer.setDragImage(row, 12, 12);
                     }}
                     onDragEnd={() => {
+                      dragRef.current = null;
                       setDrag(null);
                       setOver(null);
                     }}
@@ -545,7 +607,7 @@ function FillHelp() {
       </summary>
       <div className="space-y-2 px-3 pb-3 text-slate-600">
         <ol className="list-decimal space-y-1 pl-4">
-          {['fill_help_1', 'fill_help_2', 'fill_help_6', 'fill_help_3', 'fill_help_4', 'fill_help_5'].map((k) => (
+          {['fill_help_1', 'fill_help_2', 'fill_help_6', 'fill_help_3', 'fill_help_4', 'fill_help_5', 'fill_help_7'].map((k) => (
             <li key={k}>{t(k)}</li>
           ))}
         </ol>

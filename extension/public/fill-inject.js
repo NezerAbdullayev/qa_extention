@@ -9,13 +9,16 @@
  * It clicks a button only when the user added it to the set as a step (kind 'click', e.g. «Növbəti»).
  */
 (() => {
-  const VERSION = 3;
+  const VERSION = 4;
   if (window.__apiLensFill && window.__apiLensFill.version === VERSION) return;
   if (window.__apiLensFill) window.__apiLensFill.finish();
 
   /** Dropdown roots of common UI libraries, most specific first. */
   const COMBO_ROOTS = [
+    // Ant Design — any prefix (ConfigProvider prefixCls: .ant-select, .vis-select …)
     '.ant-select',
+    '[class*="-select-single"]',
+    '[class*="-select-multiple"]',
     '.MuiAutocomplete-root',
     '.MuiSelect-root',
     '.MuiInputBase-root:has(.MuiSelect-select)',
@@ -35,6 +38,7 @@
   const OPTION_SEL = [
     '[role="option"]',
     '.ant-select-item-option',
+    '[class*="-select-item-option"]',
     '.MuiAutocomplete-option',
     '.MuiMenuItem-root',
     '.p-dropdown-item',
@@ -47,7 +51,7 @@
     '.choices__item--choice',
     '[role="menuitem"]',
   ].join(',');
-  const DATE_ROOTS = '.ant-picker, .p-calendar, .react-datepicker__input-container, .MuiPickersInputBase-root, .el-date-editor';
+  const DATE_ROOTS = '.ant-picker, [class*="-picker-input"], .p-calendar, .react-datepicker__input-container, .MuiPickersInputBase-root, .el-date-editor';
   const SKIP_TYPES = new Set(['hidden', 'submit', 'button', 'reset', 'image', 'file']);
 
   const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -203,14 +207,14 @@
 
   function comboValue(c) {
     const pick = c.querySelector(
-      '.ant-select-selection-item, .MuiSelect-select, .p-dropdown-label, .react-select__single-value, .el-select__selected-item, .ng-value-label, .select2-selection__rendered, .vs__selected',
+      '.ant-select-selection-item, [class*="-select-selection-item"], .MuiSelect-select, .p-dropdown-label, .react-select__single-value, .el-select__selected-item, .ng-value-label, .select2-selection__rendered, .vs__selected',
     );
-    if (pick && !pick.matches('.p-placeholder, .ant-select-selection-placeholder')) {
+    if (pick && !pick.matches('.p-placeholder, [class*="-select-selection-placeholder"]')) {
       return norm(pick.getAttribute('title') || pick.innerText);
     }
     const input = c.matches('input') ? c : c.querySelector('input:not([type="hidden"])');
     if (input && input.value) return norm(input.value);
-    if (c.querySelector('.ant-select-selection-placeholder, .p-placeholder')) return '';
+    if (c.querySelector('[class*="-select-selection-placeholder"], .p-placeholder')) return '';
     return '';
   }
 
@@ -367,18 +371,92 @@
     );
   }
 
-  const optionText = (o) => o.getAttribute('title') || o.innerText;
+  const optionText = (o) => norm(o.getAttribute('title') || o.innerText);
   function visibleOptions() {
-    return [...document.querySelectorAll(OPTION_SEL)].filter((o) => visible(o) && !o.closest('[aria-hidden="true"]'));
+    return [...document.querySelectorAll(OPTION_SEL)].filter((o) => {
+      if (!visible(o) || o.closest('[aria-hidden="true"]')) return false;
+      const r = o.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return false;
+      return !o.parentElement || !safeClosest(o.parentElement, OPTION_SEL); // not the inner part of an option
+    });
   }
+
+  // ---- the page's own API calls: dropdown lists filled from an API (fetch / XHR)
+  /** Requests started less than this ago count as open (a long poll must not block forever). */
+  const NET_STALE_MS = 15000;
+  function net() {
+    if (window.__apiLensNet) return window.__apiLensNet;
+    const open = new Map();
+    let n = 0;
+    const state = { open, last: Date.now() };
+    const begin = () => {
+      const id = ++n;
+      open.set(id, Date.now());
+      state.last = Date.now();
+      return () => {
+        open.delete(id);
+        state.last = Date.now();
+      };
+    };
+    const origFetch = window.fetch;
+    if (typeof origFetch === 'function') {
+      window.fetch = function (...args) {
+        const end = begin();
+        try {
+          return origFetch.apply(window, args).finally(end);
+        } catch (e) {
+          end();
+          throw e;
+        }
+      };
+    }
+    const origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function (...args) {
+      const end = begin();
+      this.addEventListener('loadend', end, { once: true });
+      try {
+        return origSend.apply(this, args);
+      } catch (e) {
+        end();
+        throw e;
+      }
+    };
+    window.__apiLensNet = state;
+    return state;
+  }
+  function busy() {
+    const st = net();
+    const now = Date.now();
+    for (const [id, t0] of st.open) if (now - t0 > NET_STALE_MS) st.open.delete(id);
+    return st.open.size > 0;
+  }
+  const quietFor = () => Date.now() - net().last;
+  /** Waits until no API call has been open for `quietMs` — at most `maxMs`. */
+  async function idle(maxMs, quietMs = 250) {
+    const end = Date.now() + maxMs;
+    while (Date.now() < end && (busy() || quietFor() < quietMs)) await sleep(60);
+  }
+  /** A spinner / "loading" row in an open list. */
+  const LOADING_SEL = '[class*="-select-dropdown"] [class*="-spin"], [aria-busy="true"], .MuiAutocomplete-loading, .p-dropdown-loader, .react-select__loading-indicator';
+  const listLoading = () => [...document.querySelectorAll(LOADING_SEL)].some(visible);
+
+  /**
+   * The option to click: waits while the list is loading (API call open, spinner) — up to `ms`;
+   * gives up earlier only when nothing has been loading for a while and still no match.
+   */
   async function waitOption(value, ms) {
-    const end = Date.now() + ms;
+    const start = Date.now();
     for (;;) {
       const o = bestMatch(visibleOptions(), optionText, value);
-      if (o || Date.now() > end) return o;
+      if (o) return o;
+      const waited = Date.now() - start;
+      if (waited > ms) return null;
+      if (waited > 1200 && !busy() && quietFor() > 700 && !listLoading()) return null;
       await sleep(80);
     }
   }
+  /** What the list showed — told to the user when the value was not in it. */
+  const seenOptions = () => [...new Set(visibleOptions().map(optionText).filter(Boolean))].slice(0, 8);
 
   function closeCombo(c) {
     const input = c.querySelector('input') || c;
@@ -390,25 +468,30 @@
     if (value === '') return { status: 'ok' };
     if (lower(comboValue(c)) === lower(value)) return { status: 'ok' };
     const opener =
-      c.querySelector('.ant-select-selector, .MuiSelect-select, .p-dropdown-trigger, .react-select__value-container, .el-select__wrapper, .el-input__wrapper, .ng-select-container, .select2-selection, .vs__dropdown-toggle') ||
+      c.querySelector('[class*="-select-selector"], .MuiSelect-select, .p-dropdown-trigger, .react-select__value-container, .el-select__wrapper, .el-input__wrapper, .ng-select-container, .select2-selection, .vs__dropdown-toggle') ||
       c.querySelector('[role="combobox"], input:not([type="hidden"])') ||
       c;
+    // the previous field may have started loading this list (dependent dropdowns)
+    await idle(6000);
     clickLike(opener);
     c.querySelector('input:not([type="hidden"])')?.focus();
-    let option = await waitOption(value, 1500);
+    let option = await waitOption(value, 10000);
     const search = c.querySelector('input:not([type="hidden"]):not([readonly])');
     if (!option && search) {
-      setNative(search, value); // searchable list — long / virtual lists show only matches
-      option = await waitOption(value, 1500);
+      setNative(search, value); // searchable list — long / virtual / server-searched lists show only matches
+      await sleep(350); // the app's search debounce
+      option = await waitOption(value, 10000);
     }
     if (!option) {
+      const seen = seenOptions();
       closeCombo(c);
-      return { status: 'no_option' };
+      return { status: 'no_option', seen };
     }
     option.scrollIntoView({ block: 'nearest' });
     clickLike(option);
     await sleep(60);
     if (visibleOptions().length && lower(comboValue(c)) !== lower(value)) closeCombo(c);
+    await idle(6000); // what this choice loads (the next dropdown's list)
     return { status: 'ok' };
   }
 
@@ -486,6 +569,7 @@
 
   /** `afterStep`: the list starts right after a click step — its fields may still be appearing. */
   async function fill(fields, afterStep = false) {
+    net(); // count the page's API calls from now on
     const out = [];
     let wait = afterStep;
     for (const f of fields) {
@@ -495,7 +579,8 @@
       } catch (e) {
         out.push({ status: 'error', detail: String((e && e.message) || e) });
       }
-      await sleep(f.kind === 'combo' || f.kind === 'select' ? 250 : 40); // dependent fields load
+      // what this field started loading (dependent fields) — short when nothing is loading
+      await idle(f.kind === 'combo' || f.kind === 'select' ? 6000 : 3000, 150);
     }
     return out;
   }

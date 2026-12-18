@@ -485,7 +485,7 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
                     setDrag(null);
                     setOver(null);
                   }}
-                  className={`flex items-center gap-1.5 px-3 py-1 ${drag === i ? 'opacity-40' : ''} ${
+                  className={`flex flex-wrap items-center gap-1.5 px-3 py-1 ${drag === i ? 'opacity-40' : ''} ${
                     over === i && drag !== null && drag !== i
                       ? drag < i
                         ? 'shadow-[inset_0_-2px_0_#2563eb]'
@@ -579,6 +579,12 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
                   >
                     ✕
                   </button>
+                  {r?.status === 'no_option' && (
+                    // what the list showed — tells "loaded nothing" from "the value is spelt differently"
+                    <p className="basis-full pl-12 text-[11px] text-amber-700 dark:text-amber-400">
+                      {r.seen?.length ? t('fill_seen', r.seen.join(' · ')) : t('fill_seen_none')}
+                    </p>
+                  )}
                 </li>
               );
             })}

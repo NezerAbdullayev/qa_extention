@@ -2,6 +2,14 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.18.1] — 2026-12-18
+### Fixed
+- F-014 Doldur: **API-dən dolan dropdown-lar seçilmirdi** — variantlar 1.5 s-dən gec gələndə "tapılmadı" sayılırdı. İndi səhifənin API sorğuları bitənə qədər gözlənilir (açmazdan əvvəl, açandan sonra, seçimdən sonra); asılı dropdown-lar və serverdə axtarış da işləyir.
+- Ant Design-ın prefiksi dəyişdirilmiş layihələrdə (`vis-select`, `vis-picker` …) dropdown və tarix sahələri tanınmırdı.
+
+### Added
+- Variant tapılmayanda sətrin altında siyahıda gələn variantlar (və ya "siyahı boş qaldı") göstərilir.
+
 ## [2.18.0] — 2026-12-18
 ### Added
 - F-014 Doldur: dəstin **⬇ Export / ⬆ Import**-u — həmkara fayl kimi göndərmək; import açıq olan sayta əlavə olunur. Parollar və digər gizli dəyərlər fayla düşmür.

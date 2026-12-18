@@ -1270,5 +1270,16 @@
   },
   "fill_help_7": {
     "message": "⬇ dəsti fayl kimi yükləyir (parollar boş qalır), ⬆ fayldakı dəstləri açıq olan sayta əlavə edir — həmkarla bölüşmək üçün."
+  },
+  "fill_seen": {
+    "message": "Siyahıda bu dəyər yoxdur. Gələn variantlar: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_seen_none": {
+    "message": "Siyahı boş qaldı — variantlar yüklənmədi (asılı sahə əvvəl doldurulub? sırasını yoxlayın)"
   }
 }

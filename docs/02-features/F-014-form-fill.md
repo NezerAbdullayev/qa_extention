@@ -38,7 +38,10 @@ Hər sahə üçün saxlanılır: **başlıq** (label, `aria-label`, yaxud sahəd
 | Checkbox / radio | ☑ | `true` / `false` — lazım olanda klik |
 | Bağlı sahə | — | Toxunulmur (**⊘ bağlıdır**) |
 
-- Sahələr **siyahı sırası ilə**, aralarında qısa fasilə ilə doldurulur — asılı dropdown-lar (məs. tip → məkanın növü) yüklənməyə vaxt tapır.
+- Sahələr **siyahı sırası ilə** doldurulur.
+- **API-dən dolan siyahılar (2.18.1):** doldurma başlayanda səhifənin fetch / XHR sorğuları sayılır. Dropdown açılmazdan əvvəl, açılandan sonra və seçimdən sonra **açıq sorğu qalmayana qədər** gözlənilir (≤ 6–10 s; 15 s-dən köhnə sorğu — long poll — sayılmır). Spinner görünürsə, o da gözlənilir. Asılı dropdown (tip → məkanın növü) əvvəlkinin sorğusu bitəndən sonra açılır. Axtarışlı siyahıda dəyər yazılır, axtarış sorğusu gözlənilir.
+- **Ant Design istənilən prefikslə** tanınır (`ConfigProvider prefixCls`: `.ant-select`, `.vis-select` …; tarix — `*-picker-input`). Ant-ın görünməyən (0×0) `role=option` siyahısı nəzərə alınmır.
+- **Variant tapılmayanda** sətrin altında siyahının nə göstərdiyi yazılır: *"Gələn variantlar: …"* və ya *"Siyahı boş qaldı"* — yazılış fərqini yüklənməmə ilə qarışdırmamaq üçün.
 
 ### D5 — Dəstlər
 - Dəst = ad + sahələr (başlıq, növ, dəyər). Bir sayt üçün bir neçə dəst ola bilər («Torpaq · Siyəzən», «Daşınmaz · Bakı»).

@@ -224,6 +224,8 @@ export interface FillSet {
 export interface FillResult {
   status: 'ok' | 'missing' | 'disabled' | 'no_option' | 'error';
   detail?: string;
+  /** no_option: the options the list showed (first 8) — empty = the list stayed empty. */
+  seen?: string[];
 }
 
 /** F-014: what the "Doldur" tab knows about the active tab. */

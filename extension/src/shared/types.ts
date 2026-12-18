@@ -191,7 +191,8 @@ export interface PostmanResponse {
 }
 
 /** F-014 "Doldur": how a field is filled. */
-export type FillKind = 'text' | 'date' | 'select' | 'combo' | 'checkbox' | 'radio';
+/** 'click' = a step: press this button (e.g. «Növbəti»), then wait until the page settles. */
+export type FillKind = 'text' | 'date' | 'select' | 'combo' | 'checkbox' | 'radio' | 'click';
 
 /** F-014 D3: one form field of a set — found again by label (+ position), name, id, placeholder, CSS path. */
 export interface FillField {
@@ -204,8 +205,10 @@ export interface FillField {
   placeholder?: string;
   css?: string;
   kind: FillKind;
-  /** checkbox / radio: 'true' | 'false'; may contain generators (D6). */
+  /** checkbox / radio: 'true' | 'false'; click: ''; may contain generators (D6). */
   value: string;
+  /** A password field — shown masked, left out of ⬇ Export. */
+  secret?: boolean;
 }
 
 /** F-014 D5: named list of fields of one site. */

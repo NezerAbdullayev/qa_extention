@@ -17,10 +17,12 @@ Panelin **5-ci tab-ı — "Doldur"**: Network · Saxlanmışlar · State · Post
 - **🎯 Sahə seç** → səhifədə siçanın altındakı sahə mavi çərçivə ilə işıqlanır, başlığı yanında görünür; klik → dəstə əlavə olunur, sahənin yanında nömrə çıxır.
 - Seçim zamanı kliklər saytın özünə **çatmır** (dropdown açılmır, düymə basılmır).
 - **Esc / Enter** və ya paneldə **✓ Bitir** → seçim bitir. Sahələr **hazırkı dəyərləri ilə** götürülür.
-- Eyni sahə ikinci dəfə seçilsə, təkrar əlavə olunmur — dəyəri yenilənir.
+- Eyni sahə ikinci dəfə seçilsə, təkrar əlavə olunmur — dəyəri yenilənir. Başlığı fərqli olan iki sahə səhifədə eyni yerdə olsa da (addımlı formalarda belə olur) **fərqli** sahədir.
+- **Düyməyə** klik (məs. «Növbəti») → dəstə **⏭ addım** kimi düşür (D9).
 
 ### D2 — Hamısını götür (⤓)
-- Formadakı **dolu** bütün sahələr dəyərləri ilə birlikdə **yeni dəst** kimi götürülür (səhifədəki sıra ilə).
+- Formadakı **dolu** bütün sahələr dəyərləri ilə birlikdə götürülür (səhifədəki sıra ilə): **seçilmiş dəstin sonuna** əlavə olunur (eyni sahə — dəyəri yenilənir); dəst yoxdursa yeni dəst yaranır (2.17.0; əvvəl həmişə yeni dəst idi). Təzə dəst üçün əvvəl ＋.
+- Parol sahəsi götürülür, amma **gizli** işarələnir: paneldə `•••` görünür, ⬇ Export-a düşmür.
 - Bağlı (disabled) və yalnız oxunan mətn sahələri (məs. serverdən gələn VÖEN) götürülmür.
 
 ### D3 — Sahə necə tanınır
@@ -59,12 +61,19 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 `✓ 4 / 4 dolduruldu · 1.2 s`; hər sətirdə ✓ və ya səbəb (⚠ tapılmadı, ⊘ bağlıdır, ⚠ variant tapılmadı). Başlığa klik → sahə səhifədə göstərilir (scroll + işıqlanma).
 
 ### D8 — Təhlükəsizlik
-- Extension **heç vaxt** forma göndərmir, "Növbəti" / "Qeydiyyata al" kimi düymələri basmır — yalnız sahələri doldurur.
+- Extension formu özü göndərmir: yalnız istifadəçinin dəstə **⏭ addım** kimi əlavə etdiyi düymələri basır (D9). «Qeydiyyata al» kimi son düymə dəstə əlavə olunmamalıdır — izahda yazılır.
 - Skript saytın səhifəsində DevTools konsolu kimi işləyir (Postman / Watch ilə eyni `chrome.debugger` yolu, yeni icazə yoxdur); qısa müddət "debugging" zolağı görünə bilər.
+
+### D9 — Çox addımlı forma (2.17.0)
+- Dəstdə sahələrin arasında **⏭ addım** ola bilər: 🎯 rejimində düyməyə klik (sayt klikə reaksiya vermir) → `kind: 'click'`, başlığı düymənin mətni. Eyni adlı düymə hər addımda ayrıca addımdır (birləşmir).
+- Yazma axını: addım 1-i doldurun → ⤓ → 🎯 «Növbəti» → Esc → özünüz «Növbəti» basın → addım 2-ni doldurun → ⤓ → …
+- **▶ Doldur:** sahələr → düyməni basır → səhifə **sakitləşənə qədər** gözləyir (DOM 400 ms dəyişmir, ≤ 6 s) → növbəti addımın sahələri (görünənə qədər ≤ 4 s gözlənilir) → …
+- Addım **yeni səhifə yükləyirsə** (adi keçid, SPA deyil) — yüklənmə gözlənilir (≤ 10 s), qalan sahələr yeni səhifədə doldurulur.
+- Düymə tapılmırsa / bağlıdırsa → ⚠ / ⊘, növbəti sahələr yenə cəhd olunur.
 
 ## Mərhələlər
 1. **Bu versiya (2.16.0):** D1–D8 — seçmək, hamısını götürmək, mətn / tarix / select / açılan siyahı / checkbox, dəstlər, generatorlar.
-2. **Sonra:** çox addımlı forma (▶▶ Hamısını doldur — «Növbəti» ilə addım-addım), sahələrin sırasını sürükləmək, dəstlərin Export / Import-u.
+2. **2.17.0:** çox addımlı forma (D9) ✅. **Sonra:** sahələrin sırasını sürükləmək, dəstlərin Export / Import-u.
 3. **Kənarda:** iframe içindəki formalar, fayl yükləmə sahəsi.
 
 ## Qəbul meyarları

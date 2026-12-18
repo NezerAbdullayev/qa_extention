@@ -6,10 +6,10 @@
  *   capture()    → field[]           every filled, editable field
  *   fill(fields) → Promise<result[]> fills in list order
  *   locate(field)→ boolean           scrolls to the field and flashes it
- * It never submits a form and never clicks buttons — only fields and dropdown options.
+ * It clicks a button only when the user added it to the set as a step (kind 'click', e.g. «Növbəti»).
  */
 (() => {
-  const VERSION = 1;
+  const VERSION = 3;
   if (window.__apiLensFill && window.__apiLensFill.version === VERSION) return;
   if (window.__apiLensFill) window.__apiLensFill.finish();
 
@@ -99,6 +99,15 @@
     if (el.tagName === 'INPUT' && SKIP_TYPES.has((el.type || '').toLowerCase())) return null;
     return comboRoot(el) || el;
   }
+
+  const BUTTON_SEL = 'button, [role="button"], input[type="submit"], input[type="button"], a[href]';
+  function buttonOf(target) {
+    if (!(target instanceof Element)) return null;
+    return safeClosest(target, BUTTON_SEL);
+  }
+  const isButton = (el) => safeMatches(el, BUTTON_SEL);
+  const buttonText = (b) => cleanLabel(b.innerText || b.value || b.getAttribute('aria-label') || b.title || '');
+  const allButtons = () => [...document.querySelectorAll(BUTTON_SEL)].filter((b) => visible(b) && !comboRoot(b));
 
   function allControls() {
     const out = [];
@@ -241,6 +250,12 @@
   }
 
   function describe(c, controls) {
+    if (isButton(c)) {
+      const label = buttonText(c);
+      const list = allButtons();
+      const nth = list.slice(0, Math.max(0, list.indexOf(c))).filter((b) => buttonText(b) === label).length;
+      return { label, nth, css: cssPath(c), kind: 'click', value: '' };
+    }
     const kind = kindOf(c);
     const label = labelOf(c);
     const list = controls || allControls();
@@ -255,16 +270,29 @@
       css: cssPath(c),
       kind,
       value: valueOf(c, kind),
+      ...(input?.type === 'password' ? { secret: true } : {}),
     };
   }
 
   /** The field on the page now: by label (+ position), then name, id, placeholder, CSS path. */
   function find(f) {
+    if (f.kind === 'click') {
+      const same = allButtons().filter((b) => buttonText(b) === f.label);
+      if (same[f.nth ?? 0]) return same[f.nth ?? 0];
+      try {
+        const el = f.css && document.querySelector(f.css);
+        return el && isButton(el) && visible(el) ? el : null;
+      } catch {
+        return null;
+      }
+    }
     const controls = allControls();
     if (f.label) {
       const same = controls.filter((c) => labelOf(c) === f.label);
       if (same[f.nth ?? 0]) return same[f.nth ?? 0];
     }
+    // fallbacks must not land on another field (a form step may reuse the same place)
+    const fits = (c) => !f.label || !labelOf(c) || labelOf(c) === f.label;
     const byInput = (test) =>
       controls.find((c) => {
         const input = c.matches('input, textarea, select') ? c : c.querySelector('input, textarea, select');
@@ -272,22 +300,22 @@
       });
     if (f.name) {
       const c = byInput((i) => i.getAttribute('name') === f.name);
-      if (c) return c;
+      if (c && fits(c)) return c;
     }
     if (f.elId) {
       const el = document.getElementById(f.elId);
       const c = el && controlOf(el);
-      if (c) return c;
+      if (c && fits(c)) return c;
     }
     if (f.placeholder) {
       const c = byInput((i) => i.getAttribute('placeholder') === f.placeholder);
-      if (c) return c;
+      if (c && fits(c)) return c;
     }
     if (f.css) {
       try {
         const el = document.querySelector(f.css);
         const c = el && controlOf(el);
-        if (c) return c;
+        if (c && fits(c)) return c;
       } catch {
         // invalid selector
       }
@@ -389,9 +417,39 @@
     return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : v;
   }
 
-  async function fillOne(f) {
-    const c = find(f);
+  /** Waits for the DOM to stay still for `quietMs` (a step's next screen rendered), at most `maxMs`. */
+  async function settle(maxMs = 6000, quietMs = 400) {
+    let last = Date.now();
+    const mo = new MutationObserver(() => (last = Date.now()));
+    mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+    const start = Date.now();
+    while (Date.now() - start < maxMs && Date.now() - last < quietMs) await sleep(80);
+    mo.disconnect();
+  }
+
+  async function findWait(f, ms) {
+    const end = Date.now() + ms;
+    for (;;) {
+      const c = find(f);
+      if (c || Date.now() > end) return c;
+      await sleep(150);
+    }
+  }
+
+  async function fillOne(f, waitMs = 0) {
+    const c = await findWait(f, waitMs);
     if (!c) return { status: 'missing' };
+    if (f.kind === 'click') {
+      if (c.disabled || c.getAttribute('aria-disabled') === 'true') return { status: 'disabled' };
+      c.scrollIntoView({ block: 'center' });
+      const r = c.getBoundingClientRect();
+      const opts = { bubbles: true, cancelable: true, view: window, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+      c.dispatchEvent(new MouseEvent('mousedown', opts));
+      c.dispatchEvent(new MouseEvent('mouseup', opts));
+      c.click();
+      await settle();
+      return { status: 'ok' };
+    }
     if (disabledOf(c)) return { status: 'disabled' };
     const value = String(f.value ?? '');
     switch (f.kind) {
@@ -426,11 +484,14 @@
     }
   }
 
-  async function fill(fields) {
+  /** `afterStep`: the list starts right after a click step — its fields may still be appearing. */
+  async function fill(fields, afterStep = false) {
     const out = [];
+    let wait = afterStep;
     for (const f of fields) {
       try {
-        out.push(await fillOne(f));
+        out.push(await fillOne(f, wait ? 4000 : 0));
+        wait = f.kind === 'click';
       } catch (e) {
         out.push({ status: 'error', detail: String((e && e.message) || e) });
       }
@@ -497,14 +558,14 @@
       showBar();
 
       const onMove = (e) => {
-        const c = controlOf(e.target);
+        const c = controlOf(e.target) || buttonOf(e.target);
         if (!c) {
           hover.style.display = tip.style.display = 'none';
           return;
         }
         place(hover, c);
         const r = c.getBoundingClientRect();
-        tip.textContent = labelOf(c) || texts.noLabel;
+        tip.textContent = isButton(c) ? `⏭ ${buttonText(c)}` : labelOf(c) || texts.noLabel;
         Object.assign(tip.style, { display: 'block', left: `${r.left}px`, top: `${Math.max(0, r.top - 22)}px` });
       };
       const block = (e) => {
@@ -514,10 +575,10 @@
       };
       const onClick = (e) => {
         block(e);
-        const c = controlOf(e.target);
+        const c = controlOf(e.target) || buttonOf(e.target);
         if (!c) return;
         const f = describe(c);
-        const same = picked.findIndex((p) => p.css === f.css);
+        const same = picked.findIndex((p) => p.css === f.css && p.label === f.label);
         if (same >= 0) picked[same] = f;
         else {
           picked.push(f);

@@ -2,6 +2,17 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.17.0] — 2026-12-18
+### Added
+- F-014 Doldur: **çox addımlı forma** — 🎯 ilə «Növbəti» kimi düyməni seçmək dəstə **⏭ addım** əlavə edir; ▶ Doldur sahələri doldurur, düyməni basır, növbəti ekranı (və ya yeni səhifəni) gözləyib davam edir.
+- Parol sahələri dəstdə gizli göstərilir.
+
+### Changed
+- ⤓ Hamısını götür seçilmiş dəstə əlavə edir (addım-addım yazmaq üçün); dəst yoxdursa yenisini yaradır.
+
+### Fixed
+- Başlığı fərqli, amma səhifədə eyni yerdə olan sahələr (addımlı formalar) bir-birinin yerinə yazılmır.
+
 ## [2.16.0] — 2026-12-18
 ### Added
 - F-014 **"Doldur" tab-ı** (5-ci tab): 🎯 ilə səhifədə sahələri seçmək və ya ⤓ ilə formadakı bütün dolu sahələri götürmək; dəyərlər sayta bağlı **dəstlər** kimi daimi saxlanılır; **▶ Doldur** mətn, tarix, select, açılan siyahı (Ant Design, MUI, PrimeReact…) və checkbox sahələrini doldurur. Generatorlar: `{{random.number:4}}`, `{{random.voen}}`, `{{today}}` və s. Form göndərilmir, düymələr basılmır.

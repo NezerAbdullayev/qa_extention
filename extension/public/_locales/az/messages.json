@@ -1019,7 +1019,7 @@
     "message": "🎯 Sahə seç"
   },
   "fill_pick_title": {
-    "message": "Səhifədə doldurulacaq sahələrə klikləyin — Esc ilə bitirin"
+    "message": "Səhifədə doldurulacaq sahələrə (və ya «Növbəti» kimi düyməyə — ⏭ addım) klikləyin — Esc ilə bitirin"
   },
   "fill_pick_done": {
     "message": "✓ Bitir"
@@ -1037,7 +1037,7 @@
     "message": "⤓ Hamısını götür"
   },
   "fill_capture_title": {
-    "message": "Formadakı dolu sahələri dəyərləri ilə yeni dəst kimi götür"
+    "message": "Formadakı dolu sahələri dəyərləri ilə seçilmiş dəstə (yoxdursa — yeni dəstə) götür"
   },
   "fill_capture_empty": {
     "message": "Səhifədə dolu sahə tapılmadı"
@@ -1176,7 +1176,7 @@
     "message": "🎯 Sahə seç → səhifədə sahələrə klikləyin; Esc / Enter bitirir. Sahələr hazırkı dəyərləri ilə dəstə düşür."
   },
   "fill_help_2": {
-    "message": "Və ya formanı bir dəfə əl ilə doldurun → ⤓ Hamısını götür: dolu sahələr yeni dəst olur."
+    "message": "Və ya formanı bir dəfə əl ilə doldurun → ⤓ Hamısını götür: dolu sahələr seçilmiş dəstə əlavə olunur (dəst yoxdursa — yenisi yaranır; təzə dəst üçün əvvəl ＋)."
   },
   "fill_help_3": {
     "message": "Dəyərləri burada dəyişin — dərhal yadda qalır. Dəstlər sayta bağlıdır, panel bağlananda itmir."
@@ -1206,6 +1206,29 @@
     "message": "bugün / 3 gün sonra (dd.mm.yyyy)"
   },
   "fill_help_note": {
-    "message": "Extension formu göndərmir və düymələri basmır — yalnız sahələri doldurur."
+    "message": "Extension formu özü göndərmir — yalnız dəstə ⏭ addım kimi əlavə etdiyiniz düymələri basır. «Qeydiyyata al» kimi son düyməni dəstə əlavə etməyin."
+  },
+  "fill_kind_click": {
+    "message": "Addım — düyməni basır"
+  },
+  "fill_click_hint": {
+    "message": "düyməni basır, növbəti ekranı gözləyir"
+  },
+  "fill_captured_into": {
+    "message": "$COUNT$ sahə götürüldü, $ADDED$ yenisi «$NAME$» dəstinə əlavə olundu",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "added": {
+        "content": "$2"
+      },
+      "name": {
+        "content": "$3"
+      }
+    }
+  },
+  "fill_help_6": {
+    "message": "Çox addımlı forma: addımı doldurun → ⤓; 🎯 ilə «Növbəti» düyməsinə klikləyin (⏭ addım olur), Esc; özünüz «Növbəti» basın, növbəti addımda yenə ⤓. ▶ Doldur hamısını ardıcıl edir: sahələr → ⏭ → növbəti ekran gözlənilir → sahələr…"
   }
 }

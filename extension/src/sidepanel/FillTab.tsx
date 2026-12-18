@@ -15,6 +15,7 @@ import { activeTabId } from './activeTab';
 /**
  * F-014 "Doldur" tab: pick form fields on the page (🎯) or take every filled one (⤓), keep them
  * as named sets of the site, fill them again with ▶. Works on the active browser tab.
+ * A multi-step form: a picked button (e.g. «Növbəti») becomes a ⏭ step between the fields.
  */
 const send = <T,>(msg: PanelMessage) => chrome.runtime.sendMessage(msg) as Promise<T>;
 
@@ -25,6 +26,7 @@ const KIND_ICON: Record<FillKind, string> = {
   combo: '▾',
   checkbox: '☑',
   radio: '◉',
+  click: '⏭',
 };
 
 const RESULT: Record<FillResult['status'], { icon: string; text: string; cls: string }> = {
@@ -41,9 +43,16 @@ const iconBtn = 'shrink-0 rounded px-1 text-slate-400 hover:bg-slate-100 hover:t
 
 const currentKey = (origin: string) => `fill.current.${origin}`;
 
-/** Same field? (picked again → its value is updated instead of adding it twice) */
-const sameField = (a: FillField, b: FillField) =>
-  (!!a.css && a.css === b.css) || (a.label !== '' && a.label === b.label && a.nth === b.nth);
+/**
+ * Same field? (picked again → its value is updated instead of adding it twice). Two labels that
+ * differ are never the same field — the steps of a form often reuse the same place on the page.
+ */
+const sameField = (a: FillField, b: FillField) => {
+  // a ⏭ step is never merged: «Növbəti» of step 2 is another step than «Növbəti» of step 1
+  if (a.kind === 'click' || b.kind === 'click') return false;
+  if (a.label !== '' && b.label !== '') return a.label === b.label && a.nth === b.nth;
+  return !!a.css && a.css === b.css;
+};
 
 export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => void }) {
   const { onToast } = props;
@@ -165,6 +174,18 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
       const res = await send<FillRun<FillField[]> | null>({ type: 'FILL_CAPTURE', tabId }).catch(() => null);
       if (failed(res) || !res?.ok) return;
       if (res.value.length === 0) return onToast(t('fill_capture_empty'), 'error');
+      if (current) {
+        // the set already chosen grows — the next step of a multi-step form goes after the last one
+        const fields = [...current.fields];
+        let added = 0;
+        for (const f of res.value) {
+          const i = fields.findIndex((x) => sameField(x, f));
+          if (i >= 0) fields[i] = { ...f, id: fields[i].id };
+          else (fields.push(f), added++);
+        }
+        update({ ...current, fields }, true);
+        return onToast(t('fill_captured_into', [String(res.value.length), String(added), current.name]));
+      }
       const set = newSet(res.value);
       if (!set) return;
       update(set, true);
@@ -395,7 +416,11 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
                   >
                     {f.label || <span className="text-slate-400">{t('fill_no_label')}</span>}
                   </button>
-                  {f.kind === 'checkbox' || f.kind === 'radio' ? (
+                  {f.kind === 'click' ? (
+                    <span className="min-w-0 flex-1 truncate text-slate-400" title={t('fill_click_hint')}>
+                      {t('fill_click_hint')}
+                    </span>
+                  ) : f.kind === 'checkbox' || f.kind === 'radio' ? (
                     <span className="flex-1">
                       <input
                         type="checkbox"
@@ -416,6 +441,7 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
                     />
                   ) : (
                     <input
+                      type={f.secret ? 'password' : 'text'}
                       value={f.value}
                       onChange={(e) => setField(current, f.id, { value: e.target.value })}
                       aria-label={f.label}
@@ -472,7 +498,7 @@ function FillHelp() {
       </summary>
       <div className="space-y-2 px-3 pb-3 text-slate-600">
         <ol className="list-decimal space-y-1 pl-4">
-          {['fill_help_1', 'fill_help_2', 'fill_help_3', 'fill_help_4', 'fill_help_5'].map((k) => (
+          {['fill_help_1', 'fill_help_2', 'fill_help_6', 'fill_help_3', 'fill_help_4', 'fill_help_5'].map((k) => (
             <li key={k}>{t(k)}</li>
           ))}
         </ol>

@@ -91,11 +91,42 @@ export async function fill(
   fields: FillField[],
 ): Promise<Run<{ results: FillResult[]; ms: number }>> {
   const page = fields.map(({ id: _id, ...f }) => ({ ...f, value: resolveFillValue(f.value) }));
+  // Each click step runs on its own: if it loads a new page, the code of the old one is gone —
+  // the fields before it are already reported and the rest runs in the new page.
+  const parts: (typeof page)[] = [];
+  for (const f of page) {
+    const last = parts.at(-1);
+    if (f.kind === 'click' || !last || last[0].kind === 'click') parts.push([f]);
+    else last.push(f);
+  }
   const t0 = Date.now();
   return withDebugger(tabId, shared, async (d) => {
-    const results = await evaluate<FillResult[]>(d, await inject(`fill(${JSON.stringify(page)})`));
-    return { results: results ?? [], ms: Date.now() - t0 };
+    const results: FillResult[] = [];
+    let afterStep = false;
+    for (const part of parts) {
+      try {
+        const res = await evaluate<FillResult[]>(d, await inject(`fill(${JSON.stringify(part)}, ${afterStep})`));
+        results.push(...(res ?? []));
+      } catch (err) {
+        // the step loaded another page (context destroyed) → wait for it, go on there
+        if (part[0].kind !== 'click' || !/context|navigat|destroyed/i.test(String(err))) throw err;
+        results.push({ status: 'ok' });
+        await pageLoaded(d);
+      }
+      afterStep = part[0].kind === 'click';
+    }
+    return { results, ms: Date.now() - t0 };
   });
+}
+
+/** After a step that loaded a new page: wait (≤ 10 s) until it is ready. */
+async function pageLoaded(d: chrome.debugger.Debuggee): Promise<void> {
+  const end = Date.now() + 10_000;
+  while (Date.now() < end) {
+    await new Promise((r) => setTimeout(r, 300));
+    const state = await evaluate<string>(d, 'document.readyState').catch(() => '');
+    if (state === 'complete') return;
+  }
 }
 
 export function locate(tabId: number, shared: boolean, field: FillField): Promise<Run<boolean>> {

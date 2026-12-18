@@ -63,6 +63,9 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
   const [summary, setSummary] = useState<{ ok: number; total: number; ms: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** ⠿ drag: the row being dragged and the row under it. */
+  const [drag, setDrag] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const busy = mode !== null;
 
@@ -237,9 +240,12 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
   const setField = (set: FillSet, id: string, patch: Partial<FillField>, now = false) =>
     update({ ...set, fields: set.fields.map((f) => (f.id === id ? { ...f, ...patch } : f)) }, now);
 
-  const move = (set: FillSet, i: number) => {
+  /** Field `from` goes to the place of `to` — the order fields are filled in (↑ and ⠿ drag). */
+  const move = (set: FillSet, from: number, to: number) => {
+    if (from === to || to < 0 || to >= set.fields.length) return;
     const fields = [...set.fields];
-    [fields[i - 1], fields[i]] = [fields[i], fields[i - 1]];
+    const [f] = fields.splice(from, 1);
+    fields.splice(to, 0, f);
     update({ ...set, fields }, true);
   };
 
@@ -404,7 +410,48 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
               const r = results[f.id];
               const shown = r && RESULT[r.status];
               return (
-                <li key={f.id} className="flex items-center gap-1.5 px-3 py-1">
+                <li
+                  key={f.id}
+                  // only the ⠿ handle starts a drag (so text in the inputs can still be selected)
+                  onDragOver={(e) => {
+                    if (drag === null) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (over !== i) setOver(i);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (drag !== null) move(current, drag, i);
+                    setDrag(null);
+                    setOver(null);
+                  }}
+                  className={`flex items-center gap-1.5 px-3 py-1 ${drag === i ? 'opacity-40' : ''} ${
+                    over === i && drag !== null && drag !== i
+                      ? drag < i
+                        ? 'shadow-[inset_0_-2px_0_#2563eb]'
+                        : 'shadow-[inset_0_2px_0_#2563eb]'
+                      : ''
+                  }`}
+                >
+                  <span
+                    draggable={!busy}
+                    onDragStart={(e) => {
+                      setDrag(i);
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', f.label);
+                      const row = e.currentTarget.parentElement;
+                      if (row) e.dataTransfer.setDragImage(row, 12, 12);
+                    }}
+                    onDragEnd={() => {
+                      setDrag(null);
+                      setOver(null);
+                    }}
+                    title={t('fill_drag')}
+                    aria-hidden
+                    className={`shrink-0 select-none text-slate-300 ${busy ? '' : 'cursor-grab hover:text-slate-600 active:cursor-grabbing'}`}
+                  >
+                    ⠿
+                  </span>
                   <span className="w-5 shrink-0 text-right text-slate-400">{i + 1}</span>
                   <span className="w-4 shrink-0 text-center text-slate-400" title={t(`fill_kind_${f.kind}`)}>
                     {KIND_ICON[f.kind]}
@@ -455,7 +502,7 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
                   <button
                     className={iconBtn}
                     disabled={i === 0 || busy}
-                    onClick={() => move(current, i)}
+                    onClick={() => move(current, i, i - 1)}
                     title={t('fill_up')}
                     aria-label={t('fill_up')}
                   >

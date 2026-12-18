@@ -1182,7 +1182,7 @@
     "message": "Dəyərləri burada dəyişin — dərhal yadda qalır. Dəstlər sayta bağlıdır, panel bağlananda itmir."
   },
   "fill_help_4": {
-    "message": "▶ Doldur — sahələr siyahı sırası ilə doldurulur (asılı siyahılar üçün ↑ ilə sıranı dəyişin)."
+    "message": "▶ Doldur — sahələr siyahı sırası ilə doldurulur (asılı siyahılar üçün sıranı ⠿ ilə sürükləyin və ya ↑ basın)."
   },
   "fill_help_5": {
     "message": "Başlığa klik — sahəni səhifədə göstərir."
@@ -1230,5 +1230,8 @@
   },
   "fill_help_6": {
     "message": "Çox addımlı forma: addımı doldurun → ⤓; 🎯 ilə «Növbəti» düyməsinə klikləyin (⏭ addım olur), Esc; özünüz «Növbəti» basın, növbəti addımda yenə ⤓. ▶ Doldur hamısını ardıcıl edir: sahələr → ⏭ → növbəti ekran gözlənilir → sahələr…"
+  },
+  "fill_drag": {
+    "message": "Sürükləyin — doldurma sırasını dəyişmək"
   }
 }

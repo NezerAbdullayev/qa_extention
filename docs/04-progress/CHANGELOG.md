@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.17.1] — 2026-12-18
+### Added
+- F-014 Doldur: sahələrin doldurma sırasını **⠿ ilə sürükləyib** dəyişmək (↑ da qalır).
+
 ## [2.17.0] — 2026-12-18
 ### Added
 - F-014 Doldur: **çox addımlı forma** — 🎯 ilə «Növbəti» kimi düyməni seçmək dəstə **⏭ addım** əlavə edir; ▶ Doldur sahələri doldurur, düyməni basır, növbəti ekranı (və ya yeni səhifəni) gözləyib davam edir.

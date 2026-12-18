@@ -43,7 +43,7 @@ Hər sahə üçün saxlanılır: **başlıq** (label, `aria-label`, yaxud sahəd
 ### D5 — Dəstlər
 - Dəst = ad + sahələr (başlıq, növ, dəyər). Bir sayt üçün bir neçə dəst ola bilər («Torpaq · Siyəzən», «Daşınmaz · Bakı»).
 - Dəst **sayta (origin)** bağlıdır: yalnız həmin saytın səhifəsində görünür.
-- ＋ yeni dəst, ad dəyişmək, ⧉ kopyalamaq, 🗑 silmək (təsdiqlə). Dəyər, sahə silmə (✕) — dərhal yadda qalır.
+- ＋ yeni dəst, ad dəyişmək, ⧉ kopyalamaq, 🗑 silmək (təsdiqlə). Dəyər, sahə silmə (✕), sıra (**⠿ sürükləmə** və ya ↑, 2.17.1) — dərhal yadda qalır.
 - Dəstlər daimi saxlanılır (IndexedDB `settings` → `fillSets`), panel / brauzer bağlananda itmir.
 
 ### D6 — Generatorlar
@@ -73,7 +73,7 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 
 ## Mərhələlər
 1. **Bu versiya (2.16.0):** D1–D8 — seçmək, hamısını götürmək, mətn / tarix / select / açılan siyahı / checkbox, dəstlər, generatorlar.
-2. **2.17.0:** çox addımlı forma (D9) ✅. **Sonra:** sahələrin sırasını sürükləmək, dəstlərin Export / Import-u.
+2. **2.17.0:** çox addımlı forma (D9) ✅. **2.17.1:** sahələrin sırasını ⠿ ilə sürükləmək ✅. **Sonra:** dəstlərin Export / Import-u.
 3. **Kənarda:** iframe içindəki formalar, fayl yükləmə sahəsi.
 
 ## Qəbul meyarları

@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-18
+**Görülən işlər**
+- F-013 Case-lərin avtomatik yoxlanması — spec yazıldı (case seçimi, halların kombinasiyası, halı söndürmək, gözlənilən nəticə)
+
+**Növbəti addım**
+- F-013 açıq suallarına (S1–S6) cavab, sonra icra (2.16.0)
+
+---
+
 ## 2026-12-17
 **Görülən işlər**
 - F-011 ⬇ Export: URL, body və case-lərdəki parol / tokenlər `***` olur (2.12.2)

@@ -13,6 +13,8 @@
 | F-009 | Redux Action Tracker (action + state) | v0.2 | ❌ Əvəz olundu (F-010) | [link](F-009-redux-action-tracker.md) |
 | F-010 | State Watcher (`data-watch`, 3-cü tab) | v0.2 | 🔵 Hazırlanır | [link](F-010-state-watcher.md) |
 | F-011 | Postman — request-i redaktə edib göndərmək (4-cü tab) | v0.3 | 🔵 Hazırlanır | [link](F-011-request-replay.md) |
+| F-012 | Hər tab-ın öz paneli | — | ❌ Ləğv olundu (2.13.0 → 2.15.0) | — |
+| F-013 | Case-lərin avtomatik yoxlanması (kombinasiyalar, gözlənilən nəticə) | v0.3 | 📝 Spec | [link](F-013-case-tests.md) |
 
 Status: 💡 İdeya · ⏸️ Təxirə salınıb · 📝 Spec · 🔵 Hazırlanır · 🧪 Test · ✅ Hazır
 

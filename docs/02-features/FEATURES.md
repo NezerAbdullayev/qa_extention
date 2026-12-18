@@ -15,7 +15,7 @@
 | F-011 | Postman — request-i redaktə edib göndərmək (4-cü tab) | v0.3 | 🔵 Hazırlanır | [link](F-011-request-replay.md) |
 | F-012 | Hər tab-ın öz paneli | — | ❌ Ləğv olundu (2.13.0 → 2.15.0) | — |
 | F-013 | Case-lərin avtomatik yoxlanması (kombinasiyalar, gözlənilən nəticə) | v0.3 | 📝 Spec | [link](F-013-case-tests.md) |
-| F-014 | Formu avtomatik doldurmaq ("Doldur" — 5-ci tab) | v0.3 | 🔵 Hazırlanır | [link](F-014-form-fill.md) |
+| F-014 | Formu avtomatik doldurmaq ("Doldur" — 5-ci tab) | v0.3 | 🧪 Test | [link](F-014-form-fill.md) |
 
 Status: 💡 İdeya · ⏸️ Təxirə salınıb · 📝 Spec · 🔵 Hazırlanır · 🧪 Test · ✅ Hazır
 

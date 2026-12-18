@@ -1,6 +1,6 @@
 # F-014 — Formu avtomatik doldurmaq ("Doldur" tab-ı)
 
-**Status:** 🔵 Hazırlanır · **Mərhələ:** v0.3 · **Versiya:** 2.16.0
+**Status:** 🧪 Test · **Mərhələ:** v0.3 · **Versiya:** 2.16.0
 
 ## Niyə
 Uzun formaları (məs. "Obyektin Qeydiyyatı" — 5 addım, çoxlu dropdown) hər test üçün əl ilə doldurmaq vaxt aparır və səhvə açıqdır. Sahələri bir dəfə seçib dəyərləri saxlamaq, sonra bir kliklə doldurmaq lazımdır.
@@ -68,14 +68,14 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 3. **Kənarda:** iframe içindəki formalar, fayl yükləmə sahəsi.
 
 ## Qəbul meyarları
-- [ ] "Doldur" 5-ci tab kimi həmişə görünür
-- [ ] 🎯 ilə sahələr seçilir, səhifə klikə reaksiya vermir, Esc bitirir
-- [ ] ⤓ dolu sahələri yeni dəst kimi götürür (bağlı və readonly olmadan)
-- [ ] ▶ Doldur mətn, tarix, select, açılan siyahı, checkbox sahələrini doldurur; React formu dəyəri görür
-- [ ] Səhifə yeniləndikdən sonra da sahələr başlığa görə tapılır
+- [x] "Doldur" 5-ci tab kimi həmişə görünür
+- [x] 🎯 ilə sahələr seçilir, səhifə klikə reaksiya vermir, Esc bitirir
+- [x] ⤓ dolu sahələri yeni dəst kimi götürür (bağlı və readonly olmadan)
+- [x] ▶ Doldur mətn, tarix, select, açılan siyahı, checkbox sahələrini doldurur; React formu dəyəri görür
+- [x] Səhifə yeniləndikdən sonra da sahələr başlığa görə tapılır
 - [ ] Tapılmayan / bağlı / variantı olmayan sahə səbəbi ilə göstərilir, qalanlar doldurulur
-- [ ] Generatorlar hər dəfə yeni dəyər verir
-- [ ] Dəstlər sayta bağlıdır və daimi saxlanılır
+- [x] Generatorlar hər dəfə yeni dəyər verir
+- [x] Dəstlər sayta bağlıdır və daimi saxlanılır
 - [ ] Real layihədə ("Obyektin Qeydiyyatı") yoxlanıldı
 
 ## Texniki qeydlər

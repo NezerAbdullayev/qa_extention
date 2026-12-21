@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-21
+**Görülən işlər**
+- F-014 "Doldur" tab-ı istifadəçi qərarı ilə geri qaytarıldı (2.19.0); kod: commit-lər `bf87aa2` … `05321a1`
+
+**Növbəti addım**
+- F-013 açıq suallarına (S1–S6) cavab, sonra icra
+
+---
+
 ## 2026-12-18
 **Görülən işlər**
 - F-014 "Doldur" tab-ı — sahə seçmək, hamısını götürmək, dəstlər, generatorlar, doldurma (2.16.0)

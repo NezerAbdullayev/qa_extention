@@ -190,54 +190,6 @@ export interface PostmanResponse {
   at: number;
 }
 
-/** F-014 "Doldur": how a field is filled. */
-/** 'click' = a step: press this button (e.g. «Növbəti»), then wait until the page settles. */
-export type FillKind = 'text' | 'date' | 'select' | 'combo' | 'checkbox' | 'radio' | 'click';
-
-/** F-014 D3: one form field of a set — found again by label (+ position), name, id, placeholder, CSS path. */
-export interface FillField {
-  id: string;
-  label: string;
-  /** Position among the fields with the same label. */
-  nth: number;
-  name?: string;
-  elId?: string;
-  placeholder?: string;
-  css?: string;
-  kind: FillKind;
-  /** checkbox / radio: 'true' | 'false'; click: ''; may contain generators (D6). */
-  value: string;
-  /** A password field — shown masked, left out of ⬇ Export. */
-  secret?: boolean;
-}
-
-/** F-014 D5: named list of fields of one site. */
-export interface FillSet {
-  id: string;
-  name: string;
-  origin: string;
-  fields: FillField[];
-  updated: number;
-}
-
-/** F-014 D7: what happened to one field. */
-export interface FillResult {
-  status: 'ok' | 'missing' | 'disabled' | 'no_option' | 'error';
-  detail?: string;
-  /** no_option: the options the list showed (first 8) — empty = the list stayed empty. */
-  seen?: string[];
-}
-
-/** F-014: what the "Doldur" tab knows about the active tab. */
-export interface FillPage {
-  origin: string | null;
-  title?: string;
-  sets: FillSet[];
-}
-
-/** F-014: answer of a page action — error 'attach' = could not attach to the tab. */
-export type FillRun<T> = { ok: true; value: T } | { ok: false; error: string; attach?: boolean };
-
 /** F-011: one item of the "Postman" tab — memory only, gone on panel close (R5). */
 export interface PostmanItem {
   id: string;
@@ -371,15 +323,6 @@ export type PanelMessage =
   | { type: 'POSTMAN_DELETE'; id: string }
   /** Send from inside the page of this tab (fetch with the page's cookies, R1). */
   | { type: 'POSTMAN_SEND'; id: string; tabId: number }
-  // ---- F-014 "Doldur"
-  | { type: 'FILL_LIST'; tabId: number }
-  | { type: 'FILL_SAVE'; set: FillSet }
-  | { type: 'FILL_DELETE'; id: string }
-  | { type: 'FILL_PICK'; tabId: number; texts: { bar: string; noLabel: string } }
-  | { type: 'FILL_PICK_DONE' }
-  | { type: 'FILL_CAPTURE'; tabId: number }
-  | { type: 'FILL_RUN'; tabId: number; fields: FillField[] }
-  | { type: 'FILL_LOCATE'; tabId: number; field: FillField }
   /** R10 🔑: find the token of this tab, keep it and apply it to every Postman request. */
   | { type: 'POSTMAN_TOKEN_FETCH'; tabId: number }
   /** R11: create a group (no `id`) or rename one; `itemIds` (ungrouped items) move into it. */

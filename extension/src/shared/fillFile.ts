@@ -37,7 +37,7 @@ export function exportFillSets(sets: FillSet[]): string {
       name: s.name,
       origin: s.origin,
       ...(s.startUrl ? { startUrl: s.startUrl } : {}),
-      fields: s.fields.map(({ id: _id, ...f }) => (isSecretField(f) ? { ...f, value: '' } : f)),
+      fields: s.fields.map(({ id: _id, ...f }) => (isSecretField(f) ? { ...f, value: '', ...(f.search ? { search: '' } : {}) } : f)),
     })),
   };
   return JSON.stringify(file, null, 2);
@@ -80,6 +80,7 @@ export function parseFillFile(text: string): FillImport {
         ...(str(f.placeholder) ? { placeholder: f.placeholder } : {}),
         ...(str(f.css) ? { css: f.css } : {}),
         ...(f.secret === true ? { secret: true } : {}),
+        ...(str(f.search) ? { search: f.search } : {}),
         ...(isPath(f.url) ? { url: f.url } : {}),
         ...(str(f.tag) && /^[a-z][a-z0-9-]*$/i.test(f.tag) ? { tag: f.tag } : {}),
       });

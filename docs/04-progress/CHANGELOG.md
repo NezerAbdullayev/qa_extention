@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.21.1] — 2026-12-24
+### Fixed
+- F-014 Doldur: **serverdə axtarışlı dropdown** (rəqəm yazılır → API sorğusu → gələn variant seçilir) təkrarlananda dolmurdu — axtarışa rəqəm yox, variantın adı yazılırdı. İndi ⏺ yazılan mətni də saxlayır (🔍 sahəsi, dəyişmək olar), ▶ onu yazıb cavabı gözləyir və variantı seçir (D12).
+
 ## [2.21.0] — 2026-12-24
 ### Added
 - F-014 Doldur: **⏺ Yaz / ⏹ Bitir və saxla** (D11) — saytda edilən hər şey (sahələr, siyahı seçimləri, düymələr, kliklənən kartlar) addım-addım yazılır və yeni dəst kimi saxlanılır. Hər addımın URL-i ayrı olan formalarda da kəsilmir; dəstdə addımlar 📄 URL-ə görə ayrılır.

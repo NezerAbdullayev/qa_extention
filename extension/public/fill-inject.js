@@ -11,7 +11,7 @@
  * It clicks a button only when the user added it to the set as a step (kind 'click', e.g. «Növbəti»).
  */
 (() => {
-  const VERSION = 5;
+  const VERSION = 6;
   if (window.__apiLensFill && window.__apiLensFill.version === VERSION) return;
   if (window.__apiLensFill) window.__apiLensFill.finish();
   const here = () => location.pathname + location.search + location.hash;
@@ -55,6 +55,9 @@
     '[role="menuitem"]',
   ].join(',');
   const DATE_ROOTS = '.ant-picker, [class*="-picker-input"], .p-calendar, .react-datepicker__input-container, .MuiPickersInputBase-root, .el-date-editor';
+  /** Open parts of dropdowns / calendars: a click there is a part of the field, not a step. */
+  const POPUP_SEL =
+    '[class*="-select-dropdown"], [class*="-picker-dropdown"], .p-dropdown-panel, .p-multiselect-panel, .p-datepicker, .select2-dropdown, .MuiPickersPopper-root, .MuiDateCalendar-root, .react-datepicker, .react-datepicker-popper, .el-picker-panel, .el-select-dropdown, .flatpickr-calendar, [role="listbox"]';
   const SKIP_TYPES = new Set(['hidden', 'submit', 'button', 'reset', 'image', 'file']);
 
   const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -136,7 +139,7 @@
   }
   function clickables(tag, label) {
     if (!tag) return allButtons().filter((b) => buttonText(b) === label);
-    return [...document.getElementsByTagName(tag)].filter((b) => buttonText(b) === label && visible(b) && isPointer(b));
+    return [...document.getElementsByTagName(tag)].filter((b) => buttonText(b) === label && visible(b) && (isPointer(b) || safeMatches(b, OPTION_SEL)));
   }
   const allButtons = () => [...document.querySelectorAll(BUTTON_SEL)].filter((b) => visible(b) && !comboRoot(b));
 
@@ -466,14 +469,14 @@
    * The option to click: waits while the list is loading (API call open, spinner) — up to `ms`;
    * gives up earlier only when nothing has been loading for a while and still no match.
    */
-  async function waitOption(value, ms) {
+  async function waitOption(value, ms, minMs = 1200) {
     const start = Date.now();
     for (;;) {
       const o = bestMatch(visibleOptions(), optionText, value);
       if (o) return o;
       const waited = Date.now() - start;
       if (waited > ms) return null;
-      if (waited > 1200 && !busy() && quietFor() > 700 && !listLoading()) return null;
+      if (waited > minMs && !busy() && quietFor() > 700 && !listLoading()) return null;
       await sleep(80);
     }
   }
@@ -486,9 +489,37 @@
     input.blur?.();
   }
 
-  async function fillCombo(c, value) {
-    if (value === '') return { status: 'ok' };
-    if (lower(comboValue(c)) === lower(value)) return { status: 'ok' };
+  /** The text box a list is searched with: in the field itself or in its open part. */
+  function searchInput(c) {
+    const sel = 'input:not([type="hidden"]):not([type="checkbox"]):not([readonly])';
+    if (safeMatches(c, sel)) return c;
+    return c.querySelector(sel) || [...document.querySelectorAll(POPUP_SEL)].filter(visible).map((p) => p.querySelector(sel)).find(Boolean);
+  }
+
+  /**
+   * D12: a list searched on the server — types what the user typed, waits for the answer, then
+   * chooses `value`. No `value`, or a single result found by that very text → the first result.
+   */
+  async function searchOption(c, value, text) {
+    const input = searchInput(c);
+    if (!input) return null;
+    setNative(input, text);
+    await sleep(350); // the app's search debounce
+    if (value !== '') {
+      const found = await waitOption(value, 15000, 2500);
+      if (found) return found;
+    } else {
+      await sleep(1000); // a longer debounce
+      await idle(15000, 500);
+    }
+    const list = visibleOptions().filter((o) => o.getAttribute('aria-disabled') !== 'true');
+    if (value === '') return list[0] || null;
+    return list.length === 1 && lower(optionText(list[0])).includes(lower(text)) ? list[0] : null;
+  }
+
+  async function fillCombo(c, value, typed) {
+    if (value === '' && !typed) return { status: 'ok' };
+    if (value !== '' && lower(comboValue(c)) === lower(value)) return { status: 'ok' };
     const opener =
       c.querySelector('[class*="-select-selector"], .MuiSelect-select, .p-dropdown-trigger, .react-select__value-container, .el-select__wrapper, .el-input__wrapper, .ng-select-container, .select2-selection, .vs__dropdown-toggle') ||
       c.querySelector('[role="combobox"], input:not([type="hidden"])') ||
@@ -497,12 +528,12 @@
     await idle(6000);
     clickLike(opener);
     c.querySelector('input:not([type="hidden"])')?.focus();
-    let option = await waitOption(value, 10000);
-    const search = c.querySelector('input:not([type="hidden"]):not([readonly])');
-    if (!option && search) {
-      setNative(search, value); // searchable list — long / virtual / server-searched lists show only matches
-      await sleep(350); // the app's search debounce
+    let option;
+    if (typed) option = await searchOption(c, value, typed);
+    else {
       option = await waitOption(value, 10000);
+      // searchable list — long / virtual lists show only matches
+      if (!option) option = await searchOption(c, value, value);
     }
     if (!option) {
       const seen = seenOptions();
@@ -592,7 +623,7 @@
         return { status: 'ok' };
       }
       case 'combo':
-        return fillCombo(c, value);
+        return fillCombo(c, value, f.search);
       case 'date': {
         const iso = c.type === 'date';
         setNative(c, iso ? toIsoDate(value) : value);
@@ -602,7 +633,7 @@
       }
       default:
         setNative(c, value);
-        c.blur?.();
+        if (!f.keep) c.blur?.(); // keep: the next step clicks a suggestion that closes on blur
         return { status: 'ok' };
     }
   }
@@ -615,7 +646,7 @@
     for (const f of fields) {
       try {
         out.push(await fillOne(f, wait ? (f.url ? 8000 : 4000) : 0));
-        wait = f.kind === 'click';
+        wait = f.kind === 'click' || !!f.keep;
       } catch (e) {
         out.push({ status: 'error', detail: String((e && e.message) || e) });
       }
@@ -746,9 +777,6 @@
 
   // ---------------------------------------------------------------- ⏺ recording (D11)
 
-  /** Open parts of dropdowns / calendars: a click there is a part of the field, not a step. */
-  const POPUP_SEL =
-    '[class*="-select-dropdown"], [class*="-picker-dropdown"], .p-dropdown-panel, .p-multiselect-panel, .p-datepicker, .select2-dropdown, .MuiPickersPopper-root, .MuiDateCalendar-root, .react-datepicker, .react-datepicker-popper, .el-picker-panel, .el-select-dropdown, .flatpickr-calendar, [role="listbox"]';
   const MULTI_SEL = '[class*="-select-multiple"], .p-multiselect, .react-select__value-container--is-multi, select[multiple]';
 
   let recorder = null;
@@ -768,7 +796,7 @@
       if (active && active.c === c) return;
       check();
       const kind = kindOf(c);
-      active = { c, kind, desc: { ...describe(c), url: here() }, last: force ? null : valueOf(c, kind), resync: false };
+      active = { c, kind, desc: { ...describe(c), url: here() }, last: force ? null : valueOf(c, kind), resync: false, typed: false };
     }
     /** Sends the value of the active field if it has changed. */
     function check() {
@@ -782,7 +810,8 @@
       }
       if (now === a.last) return;
       a.last = now;
-      emitField(a, now);
+      emitField(a, now, a.picked ? { search: a.picked } : undefined);
+      a.picked = undefined;
     }
     const later = (ms) => setTimeout(() => recorder && check(), ms);
 
@@ -799,8 +828,12 @@
       else later(200);
     };
     let typing;
+    /** What the user typed into the list's search box (D12) — '' when nothing. */
+    const searchText = () => (active.typed ? String(searchInput(active.c)?.value ?? '').trim() : '');
     const onInput = (e) => {
-      if (!e.isTrusted || inPopup(e.target)) return;
+      if (!e.isTrusted) return;
+      if (active && active.kind === 'combo' && (inPopup(e.target) || active.c.contains(e.target))) active.typed = true;
+      if (inPopup(e.target)) return;
       const c = controlOf(e.target);
       if (!c) return;
       const kind = kindOf(c);
@@ -822,7 +855,14 @@
     const onKey = (e) => {
       if (!e.isTrusted || !active) return;
       if (e.key === 'Enter' && active.kind === 'text') check(); // may submit the form
-      else if (e.key === 'Enter' || e.key === 'Tab') later(200); // choice made with the keyboard
+      else if (e.key === 'Enter' || e.key === 'Tab') {
+        // choice made with the keyboard
+        if (active.kind === 'combo' && e.key === 'Enter') {
+          active.picked = searchText() || undefined;
+          active.typed = false;
+        }
+        later(200);
+      }
     };
     const onClick = (e) => {
       if (!e.isTrusted || !(e.target instanceof Element)) return;
@@ -831,14 +871,18 @@
       if (option && option.getAttribute('role') !== 'menuitem' && active && active.kind === 'combo') {
         if (option.getAttribute('aria-disabled') === 'true') return;
         const multi = safeMatches(active.c, MULTI_SEL) || !!active.c.querySelector(MULTI_SEL);
-        emitField(active, optionText(option), multi ? { multi: true } : undefined);
+        const search = searchText();
+        emitField(active, optionText(option), { ...(multi ? { multi: true } : {}), ...(search ? { search } : {}) });
+        active.typed = false;
         active.resync = true; // the field may show the choice with other words
         return void later(250);
       }
-      if (inPopup(t)) return void later(200);
+      // suggestions under a plain text field (role=option …) → a step of its own
+      const suggestion = option && active && active.kind === 'text' ? option : null;
+      if (!suggestion && inPopup(t)) return void later(200);
       const c = controlOf(t);
       if (c && !isButton(c)) return void (kindOf(c) === 'date' && later(200));
-      const own = buttonOf(t);
+      const own = suggestion || buttonOf(t);
       // a <label>: its checkbox / file field reports itself
       if (!own && t.closest('label')?.control) return;
       const b = own || pointerOf(t);

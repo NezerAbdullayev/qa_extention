@@ -213,6 +213,8 @@ export interface FillField {
   secret?: boolean;
   /** D11 ⏺: path of the page it was done on — steps with their own URLs are told apart. */
   url?: string;
+  /** D12: combo — typed into its search box before `value` is chosen; may contain generators. */
+  search?: string;
   /** D11 ⏺: a clicked element that is not a button / link (card, row …) — its tag name. */
   tag?: string;
 }

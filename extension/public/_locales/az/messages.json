@@ -1335,5 +1335,14 @@
   },
   "fill_help_8": {
     "message": "Ən asan yol — ⏺ Yaz: saytda bütün addımları özünüz keçin (hər addımın URL-i ayrı ola bilər), sonra ⏹ Bitir və saxla. ▶ Doldur başlanğıc səhifəni açır və hamısını eyni sıra ilə təkrarlayır. Artıq addımı ✕ ilə silin."
+  },
+  "fill_search": {
+    "message": "🔍 axtarış"
+  },
+  "fill_search_title": {
+    "message": "Siyahının axtarışına yazılan mətn (məs. VÖEN) — API-nin cavabı gözlənilir, sonra sağdakı variant seçilir. Sağdakı boşdursa, ilk nəticə seçilir."
+  },
+  "fill_search_first": {
+    "message": "ilk nəticə"
   }
 }

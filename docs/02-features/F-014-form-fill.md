@@ -90,6 +90,13 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 - Son «Göndər» düyməsi basılsa, o da yazılır və hər ▶-da **real basılır** — panel yazma zamanı xəbərdarlıq edir.
 - Yazılmır: yeni brauzer tab-ında açılan səhifə, iframe, fayl yükləmə, düyməsiz Enter, brauzerin geri düyməsi / əl ilə yazılan URL.
 
+### D12 — Serverdə axtarışlı siyahı (2.21.1)
+- ⏺ variantla birlikdə **axtarışa yazılan mətni** də saxlayır; sətirdə iki sahə olur: 🔍 axtarış → variant. Axtarışda generator da işləyir.
+- ▶: siyahını açır → axtarış mətnini yazır → API cavabını gözləyir (≤ 15 s) → variantı mətnə görə seçir.
+- Variant boşdursa — ilk nəticə. Variant tapılmayıb, amma tək nəticə var və içində axtarış mətni keçir — o seçilir. Qalan hallarda ⚠.
+- Variantı tapılmayan köhnə sətirdə də 🔍 sahəsi çıxır — mətni əl ilə yazmaq olar.
+- Adi mətn sahəsinin altında çıxan təkliflər: mətn + təklifə klik ayrıca addımdır; sahə fokusda saxlanılır ki, siyahı bağlanmasın.
+
 ## Mərhələlər
 1. **Bu versiya (2.16.0):** D1–D8 — seçmək, hamısını götürmək, mətn / tarix / select / açılan siyahı / checkbox, dəstlər, generatorlar.
 2. **2.17.0:** çox addımlı forma (D9) ✅. **2.17.1:** sahələrin sırasını ⠿ ilə sürükləmək ✅. **2.18.0:** dəstlərin ⬇ Export / ⬆ Import-u (D10) ✅.

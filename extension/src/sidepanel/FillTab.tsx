@@ -618,14 +618,29 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
                       className="min-w-0 flex-1 resize-y rounded border border-slate-300 bg-transparent px-1.5 py-0.5 font-mono focus:border-blue-500 focus:outline-none"
                     />
                   ) : (
+                    <>
+                    {f.kind === 'combo' && (f.search !== undefined || r?.status === 'no_option') && (
+                      // D12: typed into the list's search box first
+                      <input
+                        value={f.search ?? ''}
+                        onChange={(e) => setField(current, f.id, { search: e.target.value })}
+                        placeholder={t('fill_search')}
+                        title={t('fill_search_title')}
+                        aria-label={`${f.label} — ${t('fill_search')}`}
+                        spellCheck={false}
+                        className="w-0 min-w-0 flex-1 rounded border border-blue-300 bg-transparent px-1.5 py-0.5 font-mono focus:border-blue-500 focus:outline-none"
+                      />
+                    )}
                     <input
                       type={f.secret ? 'password' : 'text'}
                       value={f.value}
+                      placeholder={f.search ? t('fill_search_first') : undefined}
                       onChange={(e) => setField(current, f.id, { value: e.target.value })}
                       aria-label={f.label}
                       spellCheck={false}
                       className="min-w-0 flex-1 rounded border border-slate-300 bg-transparent px-1.5 py-0.5 font-mono focus:border-blue-500 focus:outline-none"
                     />
+                    </>
                   )}
                   <span className={`w-4 shrink-0 text-center ${shown?.cls ?? ''}`} title={shown ? `${t(shown.text)}${r?.detail ? ` — ${r.detail}` : ''}` : ''}>
                     {shown?.icon ?? ''}
@@ -703,7 +718,7 @@ function RecSteps({ fields }: { fields: FillField[] }) {
           </span>
           <span className="w-[38%] shrink-0 truncate">{f.label || t('fill_no_label')}</span>
           <span className="min-w-0 flex-1 truncate font-mono text-slate-500">
-            {f.secret ? t('fill_rec_secret') : f.kind === 'click' ? '' : f.value}
+            {f.secret ? t('fill_rec_secret') : f.kind === 'click' ? '' : f.search ? `🔍 ${f.search} → ${f.value}` : f.value}
           </span>
         </li>
       ))}

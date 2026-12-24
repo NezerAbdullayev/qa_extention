@@ -95,7 +95,10 @@ export async function fill(
   const page = fields.map(({ id: _id, ...f }, i) => {
     const next = fields[i + 1]?.url;
     const nav = f.kind === 'click' && !!f.url && !!next && next !== f.url;
-    return { ...f, value: resolveFillValue(f.value), nav };
+    // `keep`: a suggestion of this text field is clicked next → the field must stay focused (D12)
+    const keep = f.kind === 'text' && !!f.url && !!fields[i + 1]?.tag;
+    const search = f.search ? resolveFillValue(f.search) : undefined;
+    return { ...f, value: resolveFillValue(f.value), search, nav, keep };
   });
   // Each click step runs on its own: if it loads a new page, the code of the old one is gone —
   // the fields before it are already reported and the rest runs in the new page.

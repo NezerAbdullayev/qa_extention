@@ -1011,5 +1011,275 @@
   },
   "postman_body_empty": {
     "message": "Body boşdur"
+  },
+  "tab_fill": {
+    "message": "Doldur"
+  },
+  "fill_pick": {
+    "message": "🎯 Sahə seç"
+  },
+  "fill_pick_title": {
+    "message": "Səhifədə doldurulacaq sahələrə (və ya «Növbəti» kimi düyməyə — ⏭ addım) klikləyin — Esc ilə bitirin"
+  },
+  "fill_pick_done": {
+    "message": "✓ Bitir"
+  },
+  "fill_picking": {
+    "message": "Səhifədə sahələrə klikləyin (sayt klikə reaksiya vermir) · Esc / Enter və ya ✓ Bitir — seçimi bitirir."
+  },
+  "fill_page_bar": {
+    "message": "API Lens: doldurulacaq sahələrə klikləyin · Esc — bitir"
+  },
+  "fill_no_label": {
+    "message": "(başlıqsız)"
+  },
+  "fill_capture": {
+    "message": "⤓ Hamısını götür"
+  },
+  "fill_capture_title": {
+    "message": "Formadakı dolu sahələri dəyərləri ilə seçilmiş dəstə (yoxdursa — yeni dəstə) götür"
+  },
+  "fill_capture_empty": {
+    "message": "Səhifədə dolu sahə tapılmadı"
+  },
+  "fill_captured": {
+    "message": "$COUNT$ sahə yeni dəstə götürüldü",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_run": {
+    "message": "▶ Doldur"
+  },
+  "fill_running": {
+    "message": "Doldurulur…"
+  },
+  "fill_summary": {
+    "message": "$OK$ / $TOTAL$ dolduruldu · $SEC$ s",
+    "placeholders": {
+      "ok": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      },
+      "sec": {
+        "content": "$3"
+      }
+    }
+  },
+  "fill_set": {
+    "message": "Dəst:"
+  },
+  "fill_set_default": {
+    "message": "Dəst $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_set_name": {
+    "message": "Dəstin adı — dəyişmək üçün yazın"
+  },
+  "fill_set_new": {
+    "message": "Yeni dəst"
+  },
+  "fill_set_copy": {
+    "message": "Dəsti kopyala"
+  },
+  "fill_set_copy_name": {
+    "message": "$NAME$ (kopya)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_set_delete": {
+    "message": "Dəsti sil"
+  },
+  "fill_set_delete_confirm": {
+    "message": "«$NAME$» dəsti silinsin?",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_no_sets": {
+    "message": "Bu sayt üçün dəst yoxdur"
+  },
+  "fill_empty": {
+    "message": "Sahə yoxdur. 🎯 Sahə seç ilə səhifədə sahələrə klikləyin, ya da formanı bir dəfə doldurub ⤓ Hamısını götür basın."
+  },
+  "fill_unsupported": {
+    "message": "Bu səhifədə işləmir — aktiv tab-da saytın özünü açın (http / https)."
+  },
+  "fill_locate": {
+    "message": "səhifədə göstər"
+  },
+  "fill_not_found_page": {
+    "message": "Sahə səhifədə tapılmadı"
+  },
+  "fill_up": {
+    "message": "Yuxarı (doldurma sırası)"
+  },
+  "fill_remove": {
+    "message": "Sahəni dəstdən sil"
+  },
+  "fill_res_ok": {
+    "message": "Dolduruldu"
+  },
+  "fill_res_missing": {
+    "message": "Sahə səhifədə tapılmadı"
+  },
+  "fill_res_disabled": {
+    "message": "Sahə bağlıdır — toxunulmadı"
+  },
+  "fill_res_no_option": {
+    "message": "Siyahıda bu variant tapılmadı"
+  },
+  "fill_res_error": {
+    "message": "Xəta"
+  },
+  "fill_error_attach": {
+    "message": "Səhifəyə qoşulmaq olmadı — bu tab-da DevTools açıqdırsa bağlayın."
+  },
+  "fill_error_failed": {
+    "message": "Alınmadı — səhifəni yeniləyib yenidən cəhd edin."
+  },
+  "fill_kind_text": {
+    "message": "Mətn"
+  },
+  "fill_kind_date": {
+    "message": "Tarix"
+  },
+  "fill_kind_select": {
+    "message": "Siyahı"
+  },
+  "fill_kind_combo": {
+    "message": "Açılan siyahı"
+  },
+  "fill_kind_checkbox": {
+    "message": "Checkbox"
+  },
+  "fill_kind_radio": {
+    "message": "Radio"
+  },
+  "fill_help_title": {
+    "message": "İstifadə qaydası"
+  },
+  "fill_help_1": {
+    "message": "🎯 Sahə seç → səhifədə sahələrə klikləyin; Esc / Enter bitirir. Sahələr hazırkı dəyərləri ilə dəstə düşür."
+  },
+  "fill_help_2": {
+    "message": "Və ya formanı bir dəfə əl ilə doldurun → ⤓ Hamısını götür: dolu sahələr seçilmiş dəstə əlavə olunur (dəst yoxdursa — yenisi yaranır; təzə dəst üçün əvvəl ＋)."
+  },
+  "fill_help_3": {
+    "message": "Dəyərləri burada dəyişin — dərhal yadda qalır. Dəstlər sayta bağlıdır, panel bağlananda itmir."
+  },
+  "fill_help_4": {
+    "message": "▶ Doldur — sahələr siyahı sırası ilə doldurulur (asılı siyahılar üçün sıranı ⠿ ilə sürükləyin və ya ↑ basın)."
+  },
+  "fill_help_5": {
+    "message": "Başlığa klik — sahəni səhifədə göstərir."
+  },
+  "fill_help_gen": {
+    "message": "Generatorlar — hər doldurmada yeni dəyər:"
+  },
+  "fill_gen_number": {
+    "message": "təsadüfi 4 rəqəm"
+  },
+  "fill_gen_voen": {
+    "message": "10 rəqəm (VÖEN)"
+  },
+  "fill_gen_text": {
+    "message": "6 hərf"
+  },
+  "fill_gen_pick": {
+    "message": "siyahıdan biri"
+  },
+  "fill_gen_today": {
+    "message": "bugün / 3 gün sonra (dd.mm.yyyy)"
+  },
+  "fill_help_note": {
+    "message": "Extension formu özü göndərmir — yalnız dəstə ⏭ addım kimi əlavə etdiyiniz düymələri basır. «Qeydiyyata al» kimi son düyməni dəstə əlavə etməyin."
+  },
+  "fill_kind_click": {
+    "message": "Addım — düyməni basır"
+  },
+  "fill_click_hint": {
+    "message": "düyməni basır, növbəti ekranı gözləyir"
+  },
+  "fill_captured_into": {
+    "message": "$COUNT$ sahə götürüldü, $ADDED$ yenisi «$NAME$» dəstinə əlavə olundu",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "added": {
+        "content": "$2"
+      },
+      "name": {
+        "content": "$3"
+      }
+    }
+  },
+  "fill_help_6": {
+    "message": "Çox addımlı forma: addımı doldurun → ⤓; 🎯 ilə «Növbəti» düyməsinə klikləyin (⏭ addım olur), Esc; özünüz «Növbəti» basın, növbəti addımda yenə ⤓. ▶ Doldur hamısını ardıcıl edir: sahələr → ⏭ → növbəti ekran gözlənilir → sahələr…"
+  },
+  "fill_drag": {
+    "message": "Sürükləyin — doldurma sırasını dəyişmək"
+  },
+  "fill_export": {
+    "message": "Dəsti fayl kimi yüklə (⬇ Export) — parollar fayla düşmür"
+  },
+  "fill_exported": {
+    "message": "Dəst fayla yükləndi"
+  },
+  "fill_exported_secret": {
+    "message": "Dəst fayla yükləndi — $COUNT$ gizli dəyər (parol və s.) boş qoyuldu",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_import": {
+    "message": "Fayldan dəst əlavə et (⬆ Import) — bu sayta əlavə olunur"
+  },
+  "fill_imported": {
+    "message": "$COUNT$ dəst əlavə olundu",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_import_json": {
+    "message": "Fayl oxunmadı — JSON deyil"
+  },
+  "fill_import_format": {
+    "message": "Bu, API Lens \"Doldur\" faylı deyil"
+  },
+  "fill_import_empty": {
+    "message": "Faylda dəst yoxdur"
+  },
+  "fill_help_7": {
+    "message": "⬇ dəsti fayl kimi yükləyir (parollar boş qalır), ⬆ fayldakı dəstləri açıq olan sayta əlavə edir — həmkarla bölüşmək üçün."
+  },
+  "fill_seen": {
+    "message": "Siyahıda bu dəyər yoxdur. Gələn variantlar: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_seen_none": {
+    "message": "Siyahı boş qaldı — variantlar yüklənmədi (asılı sahə əvvəl doldurulub? sırasını yoxlayın)"
   }
 }

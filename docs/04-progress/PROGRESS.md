@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-24
+**Görülən işlər**
+- F-014 "Doldur" tab-ı istifadəçi qərarı ilə bərpa olundu (2.20.0)
+
+**Növbəti addım**
+- F-014-ü real formada ("Obyektin Qeydiyyatı") yoxlamaq
+
+---
+
 ## 2026-12-21
 **Görülən işlər**
 - F-014 "Doldur" tab-ı istifadəçi qərarı ilə geri qaytarıldı (2.19.0); kod: commit-lər `bf87aa2` … `05321a1`

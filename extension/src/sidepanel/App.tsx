@@ -10,6 +10,7 @@ import { useRecorder } from './useRecorder';
 import { NameDialog } from './NameDialog';
 import { SavedList } from './SavedList';
 import { WatchTab } from './WatchTab';
+import { FillTab } from './FillTab';
 import { PostmanTab, TokenButton } from './PostmanTab';
 import { PostmanButton } from './PostmanButton';
 import { isLocalUrl } from '../shared/isLocalUrl';
@@ -36,7 +37,7 @@ export function App() {
   usePanelPresence(); // panel closed in any way → unsaved recording is cleared (D15)
 
   // F-003: tabs, save dialog, toast notification.
-  const [tab, setTab] = useState<'record' | 'saved' | 'state' | 'postman'>('record');
+  const [tab, setTab] = useState<'record' | 'saved' | 'state' | 'postman' | 'fill'>('record');
   const [saving, setSaving] = useState<RequestRow | null>(null);
   // Toasts stack (newest at the bottom), each one disappears on its own timer.
   const [toasts, setToasts] = useState<{ id: number; text: string; kind?: ToastKind }[]>([]);
@@ -246,11 +247,11 @@ export function App() {
           </p>
         )}
 
-        {/* Tabs (F-003, Session #3 Q1; F-010): current recording | saved APIs | data-watch state */}
+        {/* Tabs (F-003, Session #3 Q1; F-010, F-011, F-014): Network | Saxlanmışlar | State | Postman | Doldur */}
         <nav className="flex border-b border-slate-200 px-2 text-xs" role="tablist">
           {(showState
-            ? (['record', 'saved', 'state', 'postman'] as const)
-            : (['record', 'saved', 'postman'] as const)
+            ? (['record', 'saved', 'state', 'postman', 'fill'] as const)
+            : (['record', 'saved', 'postman', 'fill'] as const)
           ).map((id) => (
             <button
               key={id}
@@ -269,12 +270,18 @@ export function App() {
                   ? t('tab_saved', String(saved.items.length))
                   : id === 'state'
                     ? t('tab_state', String(state.watched.length))
-                    : t('tab_postman', String(state.postman.length))}
+                    : id === 'postman'
+                      ? t('tab_postman', String(state.postman.length))
+                      : t('tab_fill')}
             </button>
           ))}
         </nav>
 
-        {tab === 'postman' ? (
+        {tab === 'fill' ? (
+          <main className="min-h-0 flex-1">
+            <FillTab onToast={showToast} />
+          </main>
+        ) : tab === 'postman' ? (
           <main className="min-h-0 flex-1">
             <PostmanTab
               rows={state.postman}

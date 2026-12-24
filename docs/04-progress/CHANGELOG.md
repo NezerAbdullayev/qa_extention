@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.20.0] — 2026-12-24
+### Added
+- **F-014 "Doldur" tab-ı istifadəçi qərarı ilə geri qaytarıldı** — 2.18.1-dəki halı ilə (sahə seçmək / doldurmaq, dəstlər, ⏭ addımlar, ⠿ sürükləmə, ⬇ ⬆ Export / Import, API gözləməsi). Panel yenə 5 tab-dır.
+
 ## [2.19.0] — 2026-12-21
 ### Removed
 - **F-014 "Doldur" tab-ı (2.16.0–2.18.1) istifadəçi qərarı ilə ləğv olundu** — tab, sahə seçmək / doldurmaq, dəstlər, ⏭ addımlar, ⠿ sürükləmə, ⬇ ⬆ Export / Import, API gözləməsi ilə birlikdə. Panel yenə 4 tab-dır (Network · Saxlanmışlar · State · Postman). Kod: commit-lər `bf87aa2` … `05321a1`.

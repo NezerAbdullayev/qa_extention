@@ -41,6 +41,8 @@ import { applyToken, findToken } from './token';
 import { exportGroup, freeName, parseGroupFile } from './share';
 import { PANEL_PORT, toRow } from '../shared/types';
 import { isLocalUrl } from '../shared/isLocalUrl';
+import * as fill from './fill';
+import type { FillPage } from '../shared/types';
 
 const CDP_VERSION = '1.3';
 const RECORDED_TYPES = new Set(['XHR', 'Fetch']);
@@ -479,6 +481,11 @@ async function stop(): Promise<void> {
  * Title + URL of the recorded tab. Uses chrome.debugger.getTargets(), so no extra
  * "tabs" permission is needed.
  */
+/** The recorder or the watcher holds this tab's debugger session → reuse it. */
+function holdsTab(id: number): boolean {
+  return (recording && tabId === id) || watchTabId === id;
+}
+
 async function describeTab(id: number): Promise<RecorderState['target']> {
   try {
     const t = (await chrome.debugger.getTargets()).find((x) => x.tabId === id);
@@ -1065,6 +1072,30 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         scheduleBroadcast();
         return response;
       }
+
+      // ---- F-014 "Doldur" (the recorder's / watcher's debugger session is reused, if any)
+      case 'FILL_LIST': {
+        const page = await describeTab(msg.tabId);
+        const origin = fill.originOf(page?.url);
+        return { origin, title: page?.title, sets: origin ? await fill.listSets(origin) : [] } satisfies FillPage;
+      }
+      case 'FILL_SAVE':
+        await fill.saveSet(msg.set);
+        return null;
+      case 'FILL_DELETE':
+        await fill.deleteSet(msg.id);
+        return null;
+      case 'FILL_PICK':
+        return fill.pick(msg.tabId, holdsTab(msg.tabId), msg.texts);
+      case 'FILL_PICK_DONE':
+        await fill.finishPick();
+        return null;
+      case 'FILL_CAPTURE':
+        return fill.capture(msg.tabId, holdsTab(msg.tabId));
+      case 'FILL_RUN':
+        return fill.fill(msg.tabId, holdsTab(msg.tabId), msg.fields);
+      case 'FILL_LOCATE':
+        return fill.locate(msg.tabId, holdsTab(msg.tabId), msg.field);
 
       // ---- F-002 HAR export (masked, F-005)
       case 'EXPORT_HAR': {

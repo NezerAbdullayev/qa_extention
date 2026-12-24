@@ -2,6 +2,15 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.21.0] — 2026-12-24
+### Added
+- F-014 Doldur: **⏺ Yaz / ⏹ Bitir və saxla** (D11) — saytda edilən hər şey (sahələr, siyahı seçimləri, düymələr, kliklənən kartlar) addım-addım yazılır və yeni dəst kimi saxlanılır. Hər addımın URL-i ayrı olan formalarda da kəsilmir; dəstdə addımlar 📄 URL-ə görə ayrılır.
+- ▶ Doldur yazılmış dəstdə əvvəl başlanğıc səhifəni açır, URL dəyişən addımda növbəti səhifəni gözləyir; açılmasa orada dayanır və səbəbi göstərir.
+
+### Changed
+- 🎯 ilə `role="tab"` və `role="menuitem"` elementləri də ⏭ addım kimi seçilir; yalnız ikonu olan düymənin adı ikondan götürülür.
+- Parolu boş olan sətir doldurulmur ("Parol yazılmayıb") — əvvəl sahəni boşaldırdı.
+
 ## [2.20.0] — 2026-12-24
 ### Added
 - **F-014 "Doldur" tab-ı istifadəçi qərarı ilə geri qaytarıldı** — 2.18.1-dəki halı ilə (sahə seçmək / doldurmaq, dəstlər, ⏭ addımlar, ⠿ sürükləmə, ⬇ ⬆ Export / Import, API gözləməsi). Panel yenə 5 tab-dır.

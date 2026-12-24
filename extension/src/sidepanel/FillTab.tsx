@@ -4,6 +4,7 @@ import type {
   FillField,
   FillKind,
   FillPage,
+  FillRec,
   FillResult,
   FillRun,
   FillSet,
@@ -18,6 +19,7 @@ import { exportFillSets, freeSetName, isSecretField, parseFillFile } from '../sh
  * F-014 "Doldur" tab: pick form fields on the page (🎯) or take every filled one (⤓), keep them
  * as named sets of the site, fill them again with ▶. Works on the active browser tab.
  * A multi-step form: a picked button (e.g. «Növbəti») becomes a ⏭ step between the fields.
+ * ⏺ (D11) writes everything done on the page down, over all its URLs; ⏹ keeps it as a new set.
  */
 const send = <T,>(msg: PanelMessage) => chrome.runtime.sendMessage(msg) as Promise<T>;
 
@@ -36,6 +38,8 @@ const RESULT: Record<FillResult['status'], { icon: string; text: string; cls: st
   missing: { icon: '⚠', text: 'fill_res_missing', cls: 'text-amber-600' },
   disabled: { icon: '⊘', text: 'fill_res_disabled', cls: 'text-slate-400' },
   no_option: { icon: '⚠', text: 'fill_res_no_option', cls: 'text-amber-600' },
+  no_nav: { icon: '✗', text: 'fill_res_no_nav', cls: 'text-red-600' },
+  no_secret: { icon: '⚠', text: 'fill_res_no_secret', cls: 'text-amber-600' },
   error: { icon: '✗', text: 'fill_res_error', cls: 'text-red-600' },
 };
 
@@ -56,11 +60,11 @@ const sameField = (a: FillField, b: FillField) => {
   return !!a.css && a.css === b.css;
 };
 
-export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => void }) {
-  const { onToast } = props;
+export function FillTab(props: { rec: FillRec | null; onToast: (text: string, kind?: ToastKind) => void }) {
+  const { rec, onToast } = props;
   const [page, setPage] = useState<FillPage | null>(null);
   const [currentId, setCurrentId] = useState<string | null>(null);
-  const [mode, setMode] = useState<'pick' | 'capture' | 'run' | null>(null);
+  const [mode, setMode] = useState<'pick' | 'capture' | 'run' | 'rec' | null>(null);
   const [results, setResults] = useState<Record<string, FillResult>>({});
   const [summary, setSummary] = useState<{ ok: number; total: number; ms: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +76,7 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
   const dragRef = useRef<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const busy = mode !== null;
+  const busy = mode !== null || rec !== null;
 
   const reload = useCallback(async () => {
     const tabId = await activeTabId().catch(() => undefined);
@@ -102,6 +106,14 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
       chrome.windows.onFocusChanged.removeListener(onEvent);
     };
   }, [reload]);
+
+  // ⏺ ended (also by itself: tab closed, debugging cancelled) → its set is in the list
+  const recOn = rec !== null;
+  const wasOn = useRef(recOn);
+  useEffect(() => {
+    if (wasOn.current && !recOn) void reload();
+    wasOn.current = recOn;
+  }, [recOn, reload]);
 
   const sets = page?.sets ?? [];
   const current = sets.find((s) => s.id === currentId) ?? null;
@@ -142,6 +154,38 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
     if (res?.ok) return false;
     setError(!res ? t('fill_error_failed') : res.attach ? t('fill_error_attach') : res.error);
     return true;
+  };
+
+  /** D11 ⏺ */
+  const startRec = async () => {
+    const tabId = await activeTabId().catch(() => undefined);
+    if (tabId === undefined) return;
+    setError(null);
+    setResults({});
+    setSummary(null);
+    setMode('rec');
+    const p = (n: number) => String(n).padStart(2, '0');
+    const d = new Date();
+    const name = t('fill_rec_name', `${p(d.getDate())}.${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`);
+    try {
+      failed(await send<FillRun<null> | null>({ type: 'FILL_REC_START', tabId, name }).catch(() => null));
+    } finally {
+      setMode(null);
+    }
+  };
+
+  /** D11 ⏹: the background has saved the set — choose it. */
+  const stopRec = async () => {
+    setMode('rec');
+    try {
+      const set = await send<FillSet | null>({ type: 'FILL_REC_STOP' }).catch(() => null);
+      if (!set) return onToast(t('fill_rec_empty'), 'error');
+      localStorage.setItem(currentKey(set.origin), set.id);
+      await reload();
+      onToast(t('fill_rec_saved', [String(set.fields.length), set.name]), 'success');
+    } finally {
+      setMode(null);
+    }
   };
 
   const pick = async () => {
@@ -216,6 +260,7 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
         type: 'FILL_RUN',
         tabId,
         fields: current.fields,
+        startUrl: current.startUrl,
       }).catch(() => null);
       if (failed(res) || !res?.ok) return;
       const map: Record<string, FillResult> = {};
@@ -271,7 +316,7 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
     for (const x of parsed.sets) {
       const name = freeSetName(x.name, taken);
       taken.add(name);
-      const set: FillSet = { id: crypto.randomUUID(), name, origin: page.origin, fields: x.fields, updated: Date.now() };
+      const set: FillSet = { id: crypto.randomUUID(), name, origin: page.origin, startUrl: x.startUrl, fields: x.fields, updated: Date.now() };
       update(set, true);
       first ??= set.id;
     }
@@ -288,6 +333,19 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
     <div className="flex h-full flex-col text-xs">
       {/* toolbar: pick / take all · run */}
       <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 px-3 py-1.5">
+        {rec ? (
+          <button
+            onClick={stopRec}
+            disabled={mode !== null}
+            className="shrink-0 rounded border border-red-700 bg-red-600 px-2 py-1 font-medium text-white hover:bg-red-700 disabled:opacity-40"
+          >
+            {t('fill_rec_stop')}
+          </button>
+        ) : (
+          <button onClick={startRec} disabled={busy} title={t('fill_rec_title')} className={btn}>
+            {t('fill_rec')}
+          </button>
+        )}
         {mode === 'pick' ? (
           <button
             onClick={() => void send({ type: 'FILL_PICK_DONE' })}
@@ -316,6 +374,12 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
       </div>
       {mode === 'pick' && (
         <p className="border-b border-blue-200 bg-blue-50 px-3 py-1.5 text-blue-800">{t('fill_picking')}</p>
+      )}
+      {rec && (
+        <p className="border-b border-red-200 bg-red-50 px-3 py-1.5 text-red-700 dark:text-red-200">
+          <span className="mr-1 inline-block h-2 w-2 animate-pulse rounded-full bg-red-500" />
+          {t('fill_recording', String(rec.fields.length))}
+        </p>
       )}
       <FillHelp />
       {error && <p className="border-b border-red-200 bg-red-50 px-3 py-1.5 text-red-700">{error}</p>}
@@ -426,6 +490,7 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
                         t('fill_set_copy_name', current.name),
                       );
                       if (!copy) return;
+                      copy.startUrl = current.startUrl;
                       update(copy, true);
                       choose(copy.id);
                     }}
@@ -461,13 +526,16 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
 
       {/* fields */}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {!current || current.fields.length === 0 ? (
+        {rec ? (
+          <RecSteps fields={rec.fields} />
+        ) : !current || current.fields.length === 0 ? (
           <p className="px-3 py-6 text-center text-slate-400">{t('fill_empty')}</p>
         ) : (
           <ol className="divide-y divide-slate-100">
             {current.fields.map((f, i) => {
               const r = results[f.id];
               const shown = r && RESULT[r.status];
+              const newPage = !!f.url && f.url !== current.fields[i - 1]?.url;
               return (
                 <li
                   key={f.id}
@@ -493,6 +561,7 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
                       : ''
                   }`}
                 >
+                  {newPage && <PageLine url={f.url!} />}
                   <span
                     draggable={!busy}
                     onDragStart={(e) => {
@@ -579,6 +648,9 @@ export function FillTab(props: { onToast: (text: string, kind?: ToastKind) => vo
                   >
                     ✕
                   </button>
+                  {(r?.status === 'no_nav' || r?.status === 'no_secret') && (
+                    <p className="basis-full pl-12 text-[11px] text-amber-700 dark:text-amber-400">{t(RESULT[r.status].text)}</p>
+                  )}
                   {r?.status === 'no_option' && (
                     // what the list showed — tells "loaded nothing" from "the value is spelt differently"
                     <p className="basis-full pl-12 text-[11px] text-amber-700 dark:text-amber-400">
@@ -603,6 +675,43 @@ const HELP_GENERATORS: [string, string][] = [
   ['{{today}}  {{today:+3}}', 'fill_gen_today'],
 ];
 
+/** D11: the rows below were done on this URL. */
+function PageLine({ url }: { url: string }) {
+  return (
+    <p className="basis-full truncate pt-0.5 font-mono text-[11px] text-blue-700 dark:text-blue-400" title={url}>
+      📄 {url}
+    </p>
+  );
+}
+
+/** D11: what ⏺ has written down so far — read only, the newest one in view. */
+function RecSteps({ fields }: { fields: FillField[] }) {
+  const end = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    // braces: newer Chrome returns a Promise here, which React would take for a cleanup function
+    end.current?.scrollIntoView({ block: 'nearest' });
+  }, [fields.length]);
+  if (fields.length === 0) return <p className="px-3 py-6 text-center text-slate-400">{t('fill_rec_wait')}</p>;
+  return (
+    <ol className="divide-y divide-slate-100">
+      {fields.map((f, i) => (
+        <li key={f.id} className="flex flex-wrap items-center gap-1.5 px-3 py-1">
+          {f.url && f.url !== fields[i - 1]?.url && <PageLine url={f.url} />}
+          <span className="w-5 shrink-0 text-right text-slate-400">{i + 1}</span>
+          <span className="w-4 shrink-0 text-center text-slate-400" title={t(`fill_kind_${f.kind}`)}>
+            {KIND_ICON[f.kind]}
+          </span>
+          <span className="w-[38%] shrink-0 truncate">{f.label || t('fill_no_label')}</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-slate-500">
+            {f.secret ? t('fill_rec_secret') : f.kind === 'click' ? '' : f.value}
+          </span>
+        </li>
+      ))}
+      <li ref={end} />
+    </ol>
+  );
+}
+
 /** Collapsible usage guide under the toolbar — closed by default (like State / Postman). */
 function FillHelp() {
   return (
@@ -613,7 +722,7 @@ function FillHelp() {
       </summary>
       <div className="space-y-2 px-3 pb-3 text-slate-600">
         <ol className="list-decimal space-y-1 pl-4">
-          {['fill_help_1', 'fill_help_2', 'fill_help_6', 'fill_help_3', 'fill_help_4', 'fill_help_5', 'fill_help_7'].map((k) => (
+          {['fill_help_8', 'fill_help_1', 'fill_help_2', 'fill_help_6', 'fill_help_3', 'fill_help_4', 'fill_help_5', 'fill_help_7'].map((k) => (
             <li key={k}>{t(k)}</li>
           ))}
         </ol>

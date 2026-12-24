@@ -89,8 +89,14 @@ export async function fill(
   tabId: number,
   shared: boolean,
   fields: FillField[],
+  startUrl?: string,
 ): Promise<Run<{ results: FillResult[]; ms: number }>> {
-  const page = fields.map(({ id: _id, ...f }) => ({ ...f, value: resolveFillValue(f.value) }));
+  // `nav`: the next field was recorded on another URL → this button has to open it (D11)
+  const page = fields.map(({ id: _id, ...f }, i) => {
+    const next = fields[i + 1]?.url;
+    const nav = f.kind === 'click' && !!f.url && !!next && next !== f.url;
+    return { ...f, value: resolveFillValue(f.value), nav };
+  });
   // Each click step runs on its own: if it loads a new page, the code of the old one is gone —
   // the fields before it are already reported and the rest runs in the new page.
   const parts: (typeof page)[] = [];
@@ -103,10 +109,22 @@ export async function fill(
   return withDebugger(tabId, shared, async (d) => {
     const results: FillResult[] = [];
     let afterStep = false;
+    if (startUrl) {
+      const at = await evaluate<{ origin: string; path: string }>(
+        d,
+        '({ origin: location.origin, path: location.pathname + location.search + location.hash })',
+      );
+      if (at.path !== startUrl) {
+        await chrome.debugger.sendCommand(d, 'Page.navigate', { url: at.origin + startUrl });
+        await pageLoaded(d);
+      }
+      afterStep = true; // the first field may still be appearing
+    }
     for (const part of parts) {
       try {
         const res = await evaluate<FillResult[]>(d, await inject(`fill(${JSON.stringify(part)}, ${afterStep})`));
         results.push(...(res ?? []));
+        if (res?.at(-1)?.status === 'no_nav') break; // the next page never came — nothing to fill
       } catch (err) {
         // the step loaded another page (context destroyed) → wait for it, go on there
         if (part[0].kind !== 'click' || !/context|navigat|destroyed/i.test(String(err))) throw err;

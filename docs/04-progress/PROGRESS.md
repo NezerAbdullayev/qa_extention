@@ -7,6 +7,7 @@
 ## 2026-12-24
 **Görülən işlər**
 - F-014 "Doldur" tab-ı istifadəçi qərarı ilə bərpa olundu (2.20.0)
+- F-014 D11: ⏺ Yaz — edilənlərin addım-addım yazılması, ayrı URL-li addımlar (2.21.0); ayrı URL-li 5 addımlı test saytında real Chrome-da yoxlanıldı
 
 **Növbəti addım**
 - F-014-ü real formada ("Obyektin Qeydiyyatı") yoxlamaq

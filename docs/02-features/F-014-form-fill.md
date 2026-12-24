@@ -64,7 +64,7 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 `✓ 4 / 4 dolduruldu · 1.2 s`; hər sətirdə ✓ və ya səbəb (⚠ tapılmadı, ⊘ bağlıdır, ⚠ variant tapılmadı). Başlığa klik → sahə səhifədə göstərilir (scroll + işıqlanma).
 
 ### D8 — Təhlükəsizlik
-- Extension formu özü göndərmir: yalnız istifadəçinin dəstə **⏭ addım** kimi əlavə etdiyi düymələri basır (D9). «Qeydiyyata al» kimi son düymə dəstə əlavə olunmamalıdır — izahda yazılır.
+- Extension formu özü göndərmir: yalnız dəstdəki **⏭ addım** düymələrini basır — istifadəçinin seçdiyi (D9) və ya ⏺ yazarkən özünün basdığı (D11). «Qeydiyyata al» kimi son düymə dəstə əlavə olunmamalıdır — izahda yazılır.
 - Skript saytın səhifəsində DevTools konsolu kimi işləyir (Postman / Watch ilə eyni `chrome.debugger` yolu, yeni icazə yoxdur); qısa müddət "debugging" zolağı görünə bilər.
 
 ### D10 — ⬇ Export / ⬆ Import (2.18.0)
@@ -80,6 +80,16 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 - Addım **yeni səhifə yükləyirsə** (adi keçid, SPA deyil) — yüklənmə gözlənilir (≤ 10 s), qalan sahələr yeni səhifədə doldurulur.
 - Düymə tapılmırsa / bağlıdırsa → ⚠ / ⊘, növbəti sahələr yenə cəhd olunur.
 
+### D11 — ⏺ Yaz (2.21.0)
+- **⏺ Yaz** → istifadəçi saytda adi qaydada işləyir → **⏹ Bitir və saxla** → edilənlər yeni dəst olur («Yazı 24.12 10:30»). Panel yazılan addımları canlı göstərir.
+- Yazılır: mətn / tarix / siyahı / checkbox dəyərləri (sahədən çıxanda son dəyər), düymə, link, `role=tab`, menyu bəndi və "əl" kursorlu elementlər (kart, sətir). Yalnız istifadəçinin özünün hərəkətləri (`isTrusted`).
+- **Hər addımın URL-i ayrı ola bilər:** yazma eyni brauzer tab-ında həm SPA keçidində, həm tam yüklənmədə davam edir. Hər addımın URL-i saxlanılır (📄 sətri).
+- **▶ Doldur** yazılmış dəstdə: başlanğıc URL-də deyilsə, ora keçir. Növbəti addımın URL-i fərqlidirsə, düymədən sonra URL-in **dəyişməsi** gözlənilir (URL-in özü yoxlanılmır — içində qeydin nömrəsi ola bilər): açıq API sorğusu olduqca ≤ 20 s, sorğu yoxdursa 5 s. Dəyişməsə → ✗ «növbəti səhifə açılmadı», orada dayanır.
+- **Parol yazılmır:** sətir boş yaranır; istifadəçi özü yazmasa, ▶ həmin sahəni keçir.
+- Tab / panel bağlansa və ya "debugging" zolağında Cancel basılsa, o vaxta qədər yazılan saxlanılır.
+- Son «Göndər» düyməsi basılsa, o da yazılır və hər ▶-da **real basılır** — panel yazma zamanı xəbərdarlıq edir.
+- Yazılmır: yeni brauzer tab-ında açılan səhifə, iframe, fayl yükləmə, düyməsiz Enter, brauzerin geri düyməsi / əl ilə yazılan URL.
+
 ## Mərhələlər
 1. **Bu versiya (2.16.0):** D1–D8 — seçmək, hamısını götürmək, mətn / tarix / select / açılan siyahı / checkbox, dəstlər, generatorlar.
 2. **2.17.0:** çox addımlı forma (D9) ✅. **2.17.1:** sahələrin sırasını ⠿ ilə sürükləmək ✅. **2.18.0:** dəstlərin ⬇ Export / ⬆ Import-u (D10) ✅.
@@ -94,6 +104,7 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 - [ ] Tapılmayan / bağlı / variantı olmayan sahə səbəbi ilə göstərilir, qalanlar doldurulur
 - [x] Generatorlar hər dəfə yeni dəyər verir
 - [x] Dəstlər sayta bağlıdır və daimi saxlanılır
+- [x] ⏺ ayrı URL-li 5 addımı bir dəst kimi yazır, ▶ eyni sorğuları təkrarlayır (test saytı)
 - [ ] Real layihədə ("Obyektin Qeydiyyatı") yoxlanıldı
 
 ## Texniki qeydlər
@@ -101,6 +112,8 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 - `shared/fillValues.ts` — generatorlar.
 - `sidepanel/FillTab.tsx` — tab-ın UI-ı.
 - Tiplər: `FillField`, `FillSet`, `FillResult` (`shared/types.ts`).
+
+- `background/fillRec.ts` — ⏺: `Page.addScriptToEvaluateOnNewDocument` + `Runtime.addBinding` (State Watcher kimi); səhifədə `record()` / `stopRecord()`.
 
 ## Açıq suallar
 - ❓ Layihədəki formanın UI kitabxanası (Ant Design / MUI / …) — açılan siyahılar real formada yoxlanmalıdır.

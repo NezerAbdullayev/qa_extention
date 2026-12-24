@@ -8,6 +8,7 @@ const INITIAL: RecorderState = {
   requests: [],
   watched: [],
   watchActive: false,
+  fillRec: null,
   postman: [],
   postmanToken: null,
   postmanGroups: [],

@@ -6,12 +6,15 @@
  *   capture()    → field[]           every filled, editable field
  *   fill(fields) → Promise<result[]> fills in list order
  *   locate(field)→ boolean           scrolls to the field and flashes it
+ *   record()                         ⏺ sends every thing the user does to __apiLensFillEmit (D11)
+ *   stopRecord() → field[]           ⏹ ends it; returns what was not sent yet
  * It clicks a button only when the user added it to the set as a step (kind 'click', e.g. «Növbəti»).
  */
 (() => {
-  const VERSION = 4;
+  const VERSION = 5;
   if (window.__apiLensFill && window.__apiLensFill.version === VERSION) return;
   if (window.__apiLensFill) window.__apiLensFill.finish();
+  const here = () => location.pathname + location.search + location.hash;
 
   /** Dropdown roots of common UI libraries, most specific first. */
   const COMBO_ROOTS = [
@@ -104,13 +107,37 @@
     return comboRoot(el) || el;
   }
 
-  const BUTTON_SEL = 'button, [role="button"], input[type="submit"], input[type="button"], a[href]';
+  const BUTTON_SEL =
+    'button, [role="button"], input[type="submit"], input[type="button"], a[href], [role="tab"], [role="menuitem"]';
   function buttonOf(target) {
     if (!(target instanceof Element)) return null;
     return safeClosest(target, BUTTON_SEL);
   }
   const isButton = (el) => safeMatches(el, BUTTON_SEL);
-  const buttonText = (b) => cleanLabel(b.innerText || b.value || b.getAttribute('aria-label') || b.title || '');
+  function buttonText(b) {
+    const own = cleanLabel(b.innerText || b.value || b.getAttribute('aria-label') || b.title || '');
+    if (own) return own;
+    const icon = b.querySelector('[aria-label], [title], img[alt]'); // icon-only button
+    return icon ? cleanLabel(icon.getAttribute('aria-label') || icon.getAttribute('title') || icon.getAttribute('alt')) : '';
+  }
+  const isPointer = (el) => getComputedStyle(el).cursor === 'pointer';
+  /** A clickable thing that is not a button (card, table row, <div onClick>): the outermost "hand cursor" element. */
+  function pointerOf(target) {
+    let el = target;
+    if (!(el instanceof Element) || !isPointer(el)) return null;
+    while (el.parentElement && el.parentElement !== document.body && isPointer(el.parentElement)) el = el.parentElement;
+    return el === document.body || el === document.documentElement ? null : el;
+  }
+  function describeClick(b) {
+    const label = buttonText(b);
+    const tag = isButton(b) ? undefined : b.tagName.toLowerCase();
+    const list = clickables(tag, label);
+    return { label, nth: Math.max(0, list.indexOf(b)), css: cssPath(b), kind: 'click', value: '', ...(tag ? { tag } : {}) };
+  }
+  function clickables(tag, label) {
+    if (!tag) return allButtons().filter((b) => buttonText(b) === label);
+    return [...document.getElementsByTagName(tag)].filter((b) => buttonText(b) === label && visible(b) && isPointer(b));
+  }
   const allButtons = () => [...document.querySelectorAll(BUTTON_SEL)].filter((b) => visible(b) && !comboRoot(b));
 
   function allControls() {
@@ -254,12 +281,7 @@
   }
 
   function describe(c, controls) {
-    if (isButton(c)) {
-      const label = buttonText(c);
-      const list = allButtons();
-      const nth = list.slice(0, Math.max(0, list.indexOf(c))).filter((b) => buttonText(b) === label).length;
-      return { label, nth, css: cssPath(c), kind: 'click', value: '' };
-    }
+    if (isButton(c)) return describeClick(c);
     const kind = kindOf(c);
     const label = labelOf(c);
     const list = controls || allControls();
@@ -281,11 +303,11 @@
   /** The field on the page now: by label (+ position), then name, id, placeholder, CSS path. */
   function find(f) {
     if (f.kind === 'click') {
-      const same = allButtons().filter((b) => buttonText(b) === f.label);
+      const same = clickables(f.tag, f.label);
       if (same[f.nth ?? 0]) return same[f.nth ?? 0];
       try {
         const el = f.css && document.querySelector(f.css);
-        return el && isButton(el) && visible(el) ? el : null;
+        return el && (f.tag ? el.tagName.toLowerCase() === f.tag : isButton(el)) && visible(el) ? el : null;
       } catch {
         return null;
       }
@@ -520,16 +542,34 @@
   }
 
   async function fillOne(f, waitMs = 0) {
-    const c = await findWait(f, waitMs);
+    if (f.secret && !f.value) return { status: 'no_secret' }; // ⏺ does not write passwords down
+    // recorded (D11): what earlier fields bring up / unlock is waited for
+    let c = await findWait(f, f.url ? Math.max(waitMs, 2500) : waitMs);
     if (!c) return { status: 'missing' };
+    for (let i = 0; f.url && i < 20 && c.isConnected && disabledOf(c); i++) {
+      await sleep(150);
+      c = find(f) || c;
+    }
     if (f.kind === 'click') {
       if (c.disabled || c.getAttribute('aria-disabled') === 'true') return { status: 'disabled' };
       c.scrollIntoView({ block: 'center' });
       const r = c.getBoundingClientRect();
       const opts = { bubbles: true, cancelable: true, view: window, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+      const before = here();
       c.dispatchEvent(new MouseEvent('mousedown', opts));
       c.dispatchEvent(new MouseEvent('mouseup', opts));
-      c.click();
+      if (c.click) c.click();
+      else c.dispatchEvent(new MouseEvent('click', opts));
+      if (f.nav) {
+        // the next step has its own URL: wait for it (first the API call of this step)
+        const end = Date.now() + 20000;
+        let still = Date.now();
+        while (here() === before) {
+          if (busy()) still = Date.now();
+          if (Date.now() > end || Date.now() - still > 5000) return { status: 'no_nav' };
+          await sleep(80);
+        }
+      }
       await settle();
       return { status: 'ok' };
     }
@@ -574,7 +614,7 @@
     let wait = afterStep;
     for (const f of fields) {
       try {
-        out.push(await fillOne(f, wait ? 4000 : 0));
+        out.push(await fillOne(f, wait ? (f.url ? 8000 : 4000) : 0));
         wait = f.kind === 'click';
       } catch (e) {
         out.push({ status: 'error', detail: String((e && e.message) || e) });
@@ -704,7 +744,139 @@
     });
   }
 
+  // ---------------------------------------------------------------- ⏺ recording (D11)
+
+  /** Open parts of dropdowns / calendars: a click there is a part of the field, not a step. */
+  const POPUP_SEL =
+    '[class*="-select-dropdown"], [class*="-picker-dropdown"], .p-dropdown-panel, .p-multiselect-panel, .p-datepicker, .select2-dropdown, .MuiPickersPopper-root, .MuiDateCalendar-root, .react-datepicker, .react-datepicker-popper, .el-picker-panel, .el-select-dropdown, .flatpickr-calendar, [role="listbox"]';
+  const MULTI_SEL = '[class*="-select-multiple"], .p-multiselect, .react-select__value-container--is-multi, select[multiple]';
+
+  let recorder = null;
+
+  function record() {
+    if (recorder) return;
+    /** The field being worked on: described when entered (its label may change once filled). */
+    let active = null;
+    let queue = null; // set by stopRecord: collect instead of send
+    const emit = (f) => {
+      if (queue) queue.push(f);
+      else if (typeof window.__apiLensFillEmit === 'function') window.__apiLensFillEmit(JSON.stringify(f));
+    };
+    const emitField = (a, value, extra) => emit({ ...a.desc, value: a.desc.secret ? '' : value, ...extra });
+
+    function enter(c, force) {
+      if (active && active.c === c) return;
+      check();
+      const kind = kindOf(c);
+      active = { c, kind, desc: { ...describe(c), url: here() }, last: force ? null : valueOf(c, kind), resync: false };
+    }
+    /** Sends the value of the active field if it has changed. */
+    function check() {
+      const a = active;
+      if (!a || !a.c.isConnected) return;
+      const now = valueOf(a.c, a.kind);
+      if (a.resync) {
+        a.resync = false;
+        a.last = now;
+        return;
+      }
+      if (now === a.last) return;
+      a.last = now;
+      emitField(a, now);
+    }
+    const later = (ms) => setTimeout(() => recorder && check(), ms);
+
+    const inPopup = (t) => t instanceof Element && !!safeClosest(t, POPUP_SEL);
+
+    const onFocus = (e) => {
+      if (inPopup(e.target)) return;
+      const c = controlOf(e.target);
+      if (c) enter(c);
+    };
+    const onBlur = () => {
+      // text: right now (the page may be leaving); lists and calendars write their value a bit later
+      if (active && active.kind === 'text') check();
+      else later(200);
+    };
+    let typing;
+    const onInput = (e) => {
+      if (!e.isTrusted || inPopup(e.target)) return;
+      const c = controlOf(e.target);
+      if (!c) return;
+      const kind = kindOf(c);
+      if (kind === 'combo' || kind === 'checkbox' || kind === 'radio' || kind === 'select') return; // search text / onChange
+      if (!active || active.c !== c) enter(c, true);
+      clearTimeout(typing);
+      typing = later(400);
+    };
+    const onChange = (e) => {
+      if (!e.isTrusted || inPopup(e.target)) return;
+      const c = controlOf(e.target);
+      if (!c) return;
+      const kind = kindOf(c);
+      if (kind !== 'checkbox' && kind !== 'radio' && kind !== 'select') return;
+      check();
+      active = null;
+      emit({ ...describe(c), url: here() });
+    };
+    const onKey = (e) => {
+      if (!e.isTrusted || !active) return;
+      if (e.key === 'Enter' && active.kind === 'text') check(); // may submit the form
+      else if (e.key === 'Enter' || e.key === 'Tab') later(200); // choice made with the keyboard
+    };
+    const onClick = (e) => {
+      if (!e.isTrusted || !(e.target instanceof Element)) return;
+      const t = e.target;
+      const option = safeClosest(t, OPTION_SEL);
+      if (option && option.getAttribute('role') !== 'menuitem' && active && active.kind === 'combo') {
+        if (option.getAttribute('aria-disabled') === 'true') return;
+        const multi = safeMatches(active.c, MULTI_SEL) || !!active.c.querySelector(MULTI_SEL);
+        emitField(active, optionText(option), multi ? { multi: true } : undefined);
+        active.resync = true; // the field may show the choice with other words
+        return void later(250);
+      }
+      if (inPopup(t)) return void later(200);
+      const c = controlOf(t);
+      if (c && !isButton(c)) return void (kindOf(c) === 'date' && later(200));
+      const own = buttonOf(t);
+      // a <label>: its checkbox / file field reports itself
+      if (!own && t.closest('label')?.control) return;
+      const b = own || pointerOf(t);
+      if (!b) return;
+      check(); // the value typed just before goes first
+      active = null;
+      emit({ ...describeClick(b), url: here() });
+    };
+    const onHide = () => check();
+
+    const events = [
+      ['focusin', onFocus],
+      ['focusout', onBlur],
+      ['input', onInput],
+      ['change', onChange],
+      ['keydown', onKey],
+      ['click', onClick],
+      ['pagehide', onHide],
+    ];
+    for (const [type, fn] of events) window.addEventListener(type, fn, true);
+    const now = document.activeElement && controlOf(document.activeElement);
+    if (now) enter(now);
+
+    recorder = {
+      end() {
+        queue = [];
+        check();
+        for (const [type, fn] of events) window.removeEventListener(type, fn, true);
+        clearTimeout(typing);
+        recorder = null;
+        return queue;
+      },
+    };
+  }
+
   window.__apiLensFill = {
+    record,
+    stopRecord: () => (recorder ? recorder.end() : []),
     version: VERSION,
     pick,
     finish: () => picking && picking.end(),

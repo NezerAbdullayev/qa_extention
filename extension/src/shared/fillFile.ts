@@ -16,6 +16,7 @@ interface FileSet {
   name: string;
   /** Where it was made — informative only; an import goes to the site that is open now. */
   origin: string;
+  startUrl?: string;
   fields: FileField[];
 }
 interface FillFile {
@@ -35,6 +36,7 @@ export function exportFillSets(sets: FillSet[]): string {
     sets: sets.map((s) => ({
       name: s.name,
       origin: s.origin,
+      ...(s.startUrl ? { startUrl: s.startUrl } : {}),
       fields: s.fields.map(({ id: _id, ...f }) => (isSecretField(f) ? { ...f, value: '' } : f)),
     })),
   };
@@ -42,10 +44,12 @@ export function exportFillSets(sets: FillSet[]): string {
 }
 
 export type FillImport =
-  | { ok: true; sets: { name: string; fields: FillField[] }[] }
+  | { ok: true; sets: { name: string; startUrl?: string; fields: FillField[] }[] }
   | { ok: false; error: 'json' | 'format' | 'empty' };
 
 const str = (v: unknown): v is string => typeof v === 'string';
+/** A path of the open site only — a file must not send ▶ to another site ("//host"). */
+const isPath = (v: unknown): v is string => str(v) && /^\/(?![/\\])/.test(v);
 
 /** Reads a file; bad fields are dropped (not the whole file), new ids are given. */
 export function parseFillFile(text: string): FillImport {
@@ -57,7 +61,7 @@ export function parseFillFile(text: string): FillImport {
   }
   const file = data as Partial<FillFile> | null;
   if (!file || file.format !== FILL_FILE_FORMAT || !Array.isArray(file.sets)) return { ok: false, error: 'format' };
-  const sets: { name: string; fields: FillField[] }[] = [];
+  const sets: { name: string; startUrl?: string; fields: FillField[] }[] = [];
   for (const raw of file.sets as unknown[]) {
     const s = raw as Partial<FileSet> | null;
     if (!s || !Array.isArray(s.fields)) continue;
@@ -76,9 +80,11 @@ export function parseFillFile(text: string): FillImport {
         ...(str(f.placeholder) ? { placeholder: f.placeholder } : {}),
         ...(str(f.css) ? { css: f.css } : {}),
         ...(f.secret === true ? { secret: true } : {}),
+        ...(isPath(f.url) ? { url: f.url } : {}),
+        ...(str(f.tag) && /^[a-z][a-z0-9-]*$/i.test(f.tag) ? { tag: f.tag } : {}),
       });
     }
-    sets.push({ name: str(s.name) && s.name.trim() ? s.name.trim().slice(0, 100) : 'Import', fields });
+    sets.push({ name: str(s.name) && s.name.trim() ? s.name.trim().slice(0, 100) : 'Import', ...(isPath(s.startUrl) ? { startUrl: s.startUrl } : {}), fields });
   }
   return sets.length ? { ok: true, sets } : { ok: false, error: 'empty' };
 }

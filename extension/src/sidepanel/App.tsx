@@ -279,7 +279,7 @@ export function App() {
 
         {tab === 'fill' ? (
           <main className="min-h-0 flex-1">
-            <FillTab onToast={showToast} />
+            <FillTab rec={state.fillRec} onToast={showToast} />
           </main>
         ) : tab === 'postman' ? (
           <main className="min-h-0 flex-1">

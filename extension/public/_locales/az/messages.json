@@ -1113,7 +1113,7 @@
     "message": "Bu sayt üçün dəst yoxdur"
   },
   "fill_empty": {
-    "message": "Sahə yoxdur. 🎯 Sahə seç ilə səhifədə sahələrə klikləyin, ya da formanı bir dəfə doldurub ⤓ Hamısını götür basın."
+    "message": "Sahə yoxdur. ⏺ Yaz basıb saytda addımları keçin; ya da 🎯 Sahə seç / ⤓ Hamısını götür istifadə edin."
   },
   "fill_unsupported": {
     "message": "Bu səhifədə işləmir — aktiv tab-da saytın özünü açın (http / https)."
@@ -1206,7 +1206,7 @@
     "message": "bugün / 3 gün sonra (dd.mm.yyyy)"
   },
   "fill_help_note": {
-    "message": "Extension formu özü göndərmir — yalnız dəstə ⏭ addım kimi əlavə etdiyiniz düymələri basır. «Qeydiyyata al» kimi son düyməni dəstə əlavə etməyin."
+    "message": "▶ Doldur dəstdəki bütün ⏭ düymələri real basır. ⏺ ilə yazanda «Qeydiyyata al» kimi son düyməni basmazdan əvvəl ⏹ edin və ya sonra onu dəstdən ✕ ilə silin — yoxsa hər dəfə yeni qeyd yaranacaq."
   },
   "fill_kind_click": {
     "message": "Addım — düyməni basır"
@@ -1281,5 +1281,59 @@
   },
   "fill_seen_none": {
     "message": "Siyahı boş qaldı — variantlar yüklənmədi (asılı sahə əvvəl doldurulub? sırasını yoxlayın)"
+  },
+  "fill_rec": {
+    "message": "⏺ Yaz"
+  },
+  "fill_rec_stop": {
+    "message": "⏹ Bitir və saxla"
+  },
+  "fill_rec_title": {
+    "message": "Səhifədə etdiklərinizi addım-addım yazır (sahələr, seçimlər, düymələr) — URL dəyişəndə də davam edir"
+  },
+  "fill_recording": {
+    "message": "Yazılır · $COUNT$ addım. Saytda adi qaydada işləyin. «Göndər» kimi son düyməni bassanız, o da yazılır və hər ▶ Doldur-da basılır.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_rec_wait": {
+    "message": "Hələ addım yoxdur — saytda sahə doldurun və ya düyməyə basın."
+  },
+  "fill_rec_secret": {
+    "message": "••• (parol yazılmır)"
+  },
+  "fill_rec_name": {
+    "message": "Yazı $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_rec_empty": {
+    "message": "Heç bir addım yazılmadı"
+  },
+  "fill_rec_saved": {
+    "message": "$COUNT$ addım «$NAME$» dəstinə saxlanıldı",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "fill_res_no_nav": {
+    "message": "Düymə basıldı, amma növbəti səhifə açılmadı — dayandı. Səhifədəki xəta mesajına baxın."
+  },
+  "fill_res_no_secret": {
+    "message": "Parol yazılmayıb — bu sətrə özünüz yazın"
+  },
+  "fill_help_8": {
+    "message": "Ən asan yol — ⏺ Yaz: saytda bütün addımları özünüz keçin (hər addımın URL-i ayrı ola bilər), sonra ⏹ Bitir və saxla. ▶ Doldur başlanğıc səhifəni açır və hamısını eyni sıra ilə təkrarlayır. Artıq addımı ✕ ilə silin."
   }
 }

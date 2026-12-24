@@ -56,6 +56,8 @@ export interface RecorderState {
   watched: WatchItem[];
   /** F-010: the watcher is on (turned on / off only by the "State" tab's button). */
   watchActive: boolean;
+  /** F-014 D11: ⏺ is on (null = off). */
+  fillRec: FillRec | null;
   /** F-011: requests sent to the "Postman" tab (memory only). */
   postman: PostmanRow[];
   /** F-011 R10: token taken with 🔑 (kept in IndexedDB, never cleared automatically). */
@@ -207,8 +209,12 @@ export interface FillField {
   kind: FillKind;
   /** checkbox / radio: 'true' | 'false'; click: ''; may contain generators (D6). */
   value: string;
-  /** A password field — shown masked, left out of ⬇ Export. */
+  /** A password field — shown masked, left out of ⬇ Export, never written down by ⏺. */
   secret?: boolean;
+  /** D11 ⏺: path of the page it was done on — steps with their own URLs are told apart. */
+  url?: string;
+  /** D11 ⏺: a clicked element that is not a button / link (card, row …) — its tag name. */
+  tag?: string;
 }
 
 /** F-014 D5: named list of fields of one site. */
@@ -218,11 +224,20 @@ export interface FillSet {
   origin: string;
   fields: FillField[];
   updated: number;
+  /** D11 ⏺: path the recording began on — ▶ goes there first. */
+  startUrl?: string;
+}
+
+/** F-014 D11 ⏺: a recording going on (what has been done so far). */
+export interface FillRec {
+  tabId: number;
+  fields: FillField[];
 }
 
 /** F-014 D7: what happened to one field. */
 export interface FillResult {
-  status: 'ok' | 'missing' | 'disabled' | 'no_option' | 'error';
+  /** no_nav: the button did not open the next page (▶ stops there); no_secret: password not written. */
+  status: 'ok' | 'missing' | 'disabled' | 'no_option' | 'no_nav' | 'no_secret' | 'error';
   detail?: string;
   /** no_option: the options the list showed (first 8) — empty = the list stayed empty. */
   seen?: string[];
@@ -378,7 +393,10 @@ export type PanelMessage =
   | { type: 'FILL_PICK'; tabId: number; texts: { bar: string; noLabel: string } }
   | { type: 'FILL_PICK_DONE' }
   | { type: 'FILL_CAPTURE'; tabId: number }
-  | { type: 'FILL_RUN'; tabId: number; fields: FillField[] }
+  | { type: 'FILL_RUN'; tabId: number; fields: FillField[]; startUrl?: string }
+  /** D11 ⏺ / ⏹ — the stopped recording is kept as a set by the background. */
+  | { type: 'FILL_REC_START'; tabId: number; name: string }
+  | { type: 'FILL_REC_STOP' }
   | { type: 'FILL_LOCATE'; tabId: number; field: FillField }
   /** R10 🔑: find the token of this tab, keep it and apply it to every Postman request. */
   | { type: 'POSTMAN_TOKEN_FETCH'; tabId: number }

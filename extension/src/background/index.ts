@@ -42,7 +42,8 @@ import { exportGroup, freeName, parseGroupFile } from './share';
 import { PANEL_PORT, toRow } from '../shared/types';
 import { isLocalUrl } from '../shared/isLocalUrl';
 import * as fill from './fill';
-import type { FillPage } from '../shared/types';
+import { REC_BINDING, onRecChange, onRecMessage, recState, recTab, restoreRec, startRec, stopRec } from './fillRec';
+import type { FillPage, FillRun, FillSet } from '../shared/types';
 
 const CDP_VERSION = '1.3';
 const RECORDED_TYPES = new Set(['XHR', 'Fetch']);
@@ -169,7 +170,7 @@ async function runGroup(groupId: string, tab: number): Promise<void> {
   postmanRuns.set(groupId, run);
   runStops.delete(groupId);
   scheduleBroadcast();
-  const shared = (recording && tabId === tab) || watchTabId === tab;
+  const shared = holdsTab(tab);
   const res = await withDebugger(tab, shared, async (debuggee) => {
     for (const [i, item] of items.entries()) {
       const step = run.steps[i];
@@ -224,6 +225,7 @@ function snapshot(): RecorderState {
     target,
     requests: [...records.values()].map(toRow),
     watchActive: watchTabId !== null,
+    fillRec: recState(),
     postmanToken,
     postman: [...postman.values()].map((i) => ({
       id: i.id,
@@ -304,6 +306,7 @@ const ready: Promise<void> = (async () => {
         await saveSession();
       }
     }
+    await restoreRec();
   } catch (err) {
     console.error('[API Lens] restore failed', err);
   }
@@ -336,6 +339,7 @@ async function resetList(): Promise<void> {
 
 /** ✕ in the panel header: stop recording and delete the unsaved "Network" list (D15). */
 async function closeAndClear(): Promise<void> {
+  await stopFillRec(); // what was done so far is kept as a set
   if (recording) await stop();
   await stopWatch(); // nobody can see or turn it off once the panel is gone
   userStopped = false; // next open records again
@@ -355,8 +359,8 @@ async function start(targetTab: number): Promise<void> {
   userStopped = false;
 
   try {
-    // The watcher may already hold the debugger session of this tab.
-    if (watchTabId !== targetTab) await chrome.debugger.attach({ tabId: targetTab }, CDP_VERSION);
+    // The watcher / ⏺ may already hold the debugger session of this tab.
+    if (!holdsTab(targetTab)) await chrome.debugger.attach({ tabId: targetTab }, CDP_VERSION);
     await chrome.debugger.sendCommand({ tabId: targetTab }, 'Network.enable', {
       maxPostDataSize: BODY_LIMIT,
     });
@@ -395,7 +399,7 @@ async function startWatch(id: number): Promise<{ ok: boolean; error?: string }> 
   if (watchTabId !== null) return { ok: true };
   if (!(await isLocalTab(id))) return { ok: false, error: 'not_local' };
   const debuggee = { tabId: id };
-  const shared = recording && tabId === id;
+  const shared = holdsTab(id);
   try {
     if (!shared) await chrome.debugger.attach(debuggee, CDP_VERSION);
     const source = await (await fetch(chrome.runtime.getURL('watch-inject.js'))).text();
@@ -443,7 +447,7 @@ async function stopWatch(): Promise<void> {
     // tab closed / already detached
   }
   watchScriptId = undefined;
-  if (!(recording && tabId === id)) await chrome.debugger.detach(debuggee).catch(() => {});
+  if (!holdsTab(id)) await chrome.debugger.detach(debuggee).catch(() => {});
   await saveSession();
   scheduleBroadcast();
 }
@@ -467,7 +471,7 @@ async function stop(): Promise<void> {
   tabId = null;
   await saveSession();
   // The watcher keeps running on its own — keep the session if it uses this tab.
-  if (attached !== null && attached !== watchTabId) {
+  if (attached !== null && !holdsTab(attached)) {
     try {
       await chrome.debugger.detach({ tabId: attached });
     } catch {
@@ -481,9 +485,39 @@ async function stop(): Promise<void> {
  * Title + URL of the recorded tab. Uses chrome.debugger.getTargets(), so no extra
  * "tabs" permission is needed.
  */
-/** The recorder or the watcher holds this tab's debugger session → reuse it. */
+/** The recorder, the watcher or ⏺ holds this tab's debugger session → reuse it. */
 function holdsTab(id: number): boolean {
-  return (recording && tabId === id) || watchTabId === id;
+  return (recording && tabId === id) || watchTabId === id || recTab() === id;
+}
+
+// ---------------------------------------------------------------- F-014 D11 ⏺ recording of steps
+
+onRecChange(scheduleBroadcast);
+
+async function startFillRec(id: number, name: string): Promise<FillRun<null>> {
+  if (recTab() !== null) return { ok: true, value: null };
+  const debuggee = { tabId: id };
+  const shared = holdsTab(id);
+  try {
+    if (!shared) await chrome.debugger.attach(debuggee, CDP_VERSION);
+  } catch (err) {
+    return { ok: false, error: String(err), attach: true };
+  }
+  try {
+    await startRec(id, (await describeTab(id))?.url ?? '', name);
+    return { ok: true, value: null };
+  } catch (err) {
+    if (!holdsTab(id)) await chrome.debugger.detach(debuggee).catch(() => {});
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+async function stopFillRec(): Promise<FillSet | null> {
+  const id = recTab();
+  if (id === null) return null;
+  const set = await stopRec();
+  if (!holdsTab(id)) await chrome.debugger.detach({ tabId: id }).catch(() => {});
+  return set;
 }
 
 async function describeTab(id: number): Promise<RecorderState['target']> {
@@ -588,6 +622,13 @@ function elapsedMs(record: RequestRecord, timestamp: number): number {
 }
 
 function onCdpEvent(source: chrome.debugger.Debuggee, method: string, params?: object): void {
+  // F-014 D11 ⏺ — `ready`: the event itself may have woken the service worker up.
+  if (method === 'Runtime.bindingCalled' && (params as CdpParams).name === REC_BINDING) {
+    void ready.then(() => {
+      if (source.tabId === recTab()) onRecMessage((params as CdpParams).payload);
+    });
+    return;
+  }
   // F-010 watcher events — independent of recording.
   if (watchTabId !== null && source.tabId === watchTabId) {
     if (method === 'Runtime.bindingCalled') {
@@ -708,6 +749,9 @@ function onCdpEvent(source: chrome.debugger.Debuggee, method: string, params?: o
 chrome.debugger.onEvent.addListener(onCdpEvent);
 
 chrome.debugger.onDetach.addListener((source) => {
+  void ready.then(() => {
+    if (source.tabId !== undefined && source.tabId === recTab()) void stopRec(false);
+  });
   if (source.tabId === watchTabId) {
     watchTabId = null;
     watchScriptId = undefined;
@@ -851,7 +895,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         scheduleBroadcast();
         return null;
       case 'POSTMAN_TOKEN_FETCH': {
-        const shared = (recording && tabId === msg.tabId) || watchTabId === msg.tabId;
+        const shared = holdsTab(msg.tabId);
         const found = await findToken(msg.tabId, shared, [...records.values()], target?.url);
         if (!found.ok) return found satisfies PostmanTokenResult;
         postmanToken = found.token;
@@ -1060,7 +1104,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         const item = postman.get(msg.id);
         if (!item) return null;
         // Reuse the recorder's / watcher's debugger session of this tab, if any.
-        const shared = (recording && tabId === msg.tabId) || watchTabId === msg.tabId;
+        const shared = holdsTab(msg.tabId);
         // R13: a grouped item uses (and updates) its group's variables
         const group = item.groupId ? postmanGroups.get(item.groupId) : undefined;
         const { response, vars } = await sendInTab(msg.tabId, item, group?.vars ?? {}, shared);
@@ -1093,7 +1137,11 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       case 'FILL_CAPTURE':
         return fill.capture(msg.tabId, holdsTab(msg.tabId));
       case 'FILL_RUN':
-        return fill.fill(msg.tabId, holdsTab(msg.tabId), msg.fields);
+        return fill.fill(msg.tabId, holdsTab(msg.tabId), msg.fields, msg.startUrl);
+      case 'FILL_REC_START':
+        return startFillRec(msg.tabId, msg.name);
+      case 'FILL_REC_STOP':
+        return stopFillRec();
       case 'FILL_LOCATE':
         return fill.locate(msg.tabId, holdsTab(msg.tabId), msg.field);
 

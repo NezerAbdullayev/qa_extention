@@ -1344,5 +1344,8 @@
   },
   "fill_search_first": {
     "message": "ilk nəticə"
+  },
+  "fill_error_ids": {
+    "message": "Dəst konkret müraciətin səhifəsində yazılıb, açıq səhifənin URL-ində isə müraciətin nömrəsi yoxdur. Doldurmaq istədiyiniz müraciəti açın, sonra ▶ Doldur basın."
   }
 }

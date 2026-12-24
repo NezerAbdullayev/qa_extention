@@ -4,6 +4,7 @@
  */
 import { settingsDb } from './db';
 import { evaluate, withDebugger } from './postman';
+import { fillStart } from '../shared/fillUrl';
 import { resolveFillValue } from '../shared/fillValues';
 import type { FillField, FillResult, FillSet } from '../shared/types';
 
@@ -117,8 +118,11 @@ export async function fill(
         d,
         '({ origin: location.origin, path: location.pathname + location.search + location.hash })',
       );
-      if (at.path !== startUrl) {
-        await chrome.debugger.sendCommand(d, 'Page.navigate', { url: at.origin + startUrl });
+      // D13: the step of the recording, but of the application that is open now
+      const start = fillStart(startUrl, at.path);
+      if (start === 'need_ids') throw new Error(start);
+      if (start !== 'stay') {
+        await chrome.debugger.sendCommand(d, 'Page.navigate', { url: at.origin + start.go });
         await pageLoaded(d);
       }
       afterStep = true; // the first field may still be appearing

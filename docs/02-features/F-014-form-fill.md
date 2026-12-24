@@ -97,6 +97,13 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 - Variantı tapılmayan köhnə sətirdə də 🔍 sahəsi çıxır — mətni əl ilə yazmaq olar.
 - Adi mətn sahəsinin altında çıxan təkliflər: mətn + təklifə klik ayrıca addımdır; sahə fokusda saxlanılır ki, siyahı bağlanmasın.
 
+### D13 — Hər müraciətin öz nömrəsi (2.21.2)
+- URL-dəki nömrələr (`?task-id=…&reg-number=…`, `/application/123/…`, uuid) dəstə bağlı deyil: ▶ onları **açıq olan səhifədən** götürür, dəstdən yalnız addımın yolunu (`…/general-provisions`) və addım parametrini (`step`, `tab`, `page`).
+- Yeni müraciətin həmin addımı açıqdırsa — səhifə yenilənmir, elə orada başlayır. Başqa addımı açıqdırsa — həmin müraciətin başlanğıc addımına keçir.
+- Açıq səhifədə nömrə yoxdursa (məs. siyahı səhifəsi) — keçid edilmir, xəta göstərilir.
+- Yazma müraciət yaradan səhifədən başlayıbsa, başlanğıc URL-də nömrə olmur — ▶ hər dəfə yeni müraciət yaradır və yeni nömrə ilə davam edir.
+- Kod: `shared/fillUrl.ts`.
+
 ## Mərhələlər
 1. **Bu versiya (2.16.0):** D1–D8 — seçmək, hamısını götürmək, mətn / tarix / select / açılan siyahı / checkbox, dəstlər, generatorlar.
 2. **2.17.0:** çox addımlı forma (D9) ✅. **2.17.1:** sahələrin sırasını ⠿ ilə sürükləmək ✅. **2.18.0:** dəstlərin ⬇ Export / ⬆ Import-u (D10) ✅.

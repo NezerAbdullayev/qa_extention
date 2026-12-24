@@ -2,6 +2,13 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.21.2] — 2026-12-24
+### Fixed
+- F-014 Doldur: ⏺ ilə yazılmış dəst başqa müraciətdə **köhnə müraciətin URL-inə** (`task-id`, `reg-number`) qayıdırdı. İndi addımın yolu dəstdən, nömrələr açıq olan səhifədən götürülür; nömrə açıq səhifədə yoxdursa, heç yerə keçmir və müraciəti açmağı xahiş edir (D13).
+
+### Changed
+- 📄 sətri yolun sonunu göstərir (nömrələrsiz); tam URL — üzərinə gələndə.
+
 ## [2.21.1] — 2026-12-24
 ### Fixed
 - F-014 Doldur: **serverdə axtarışlı dropdown** (rəqəm yazılır → API sorğusu → gələn variant seçilir) təkrarlananda dolmurdu — axtarışa rəqəm yox, variantın adı yazılırdı. İndi ⏺ yazılan mətni də saxlayır (🔍 sahəsi, dəyişmək olar), ▶ onu yazıb cavabı gözləyir və variantı seçir (D12).

@@ -152,7 +152,7 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
 
   const failed = (res: FillRun<unknown> | null) => {
     if (res?.ok) return false;
-    setError(!res ? t('fill_error_failed') : res.attach ? t('fill_error_attach') : res.error);
+    setError(!res ? t('fill_error_failed') : res.attach ? t('fill_error_attach') : res.error.includes('need_ids') ? t('fill_error_ids') : res.error);
     return true;
   };
 
@@ -692,9 +692,12 @@ const HELP_GENERATORS: [string, string][] = [
 
 /** D11: the rows below were done on this URL. */
 function PageLine({ url }: { url: string }) {
+  // the end of the path tells the step; the query is mostly numbers of the application (D13)
+  const parts = url.replace(/\?[^#]*/, '').split('/').filter(Boolean);
+  const short = parts.length > 2 ? `…/${parts.slice(-2).join('/')}` : `/${parts.join('/')}`;
   return (
     <p className="basis-full truncate pt-0.5 font-mono text-[11px] text-blue-700 dark:text-blue-400" title={url}>
-      📄 {url}
+      📄 {short}
     </p>
   );
 }

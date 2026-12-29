@@ -1,4 +1,4 @@
-# F-014 — Formu avtomatik doldurmaq ("Doldur" tab-ı)
+# F-014 — Formu avtomatik doldurmaq ("Avto-doldurma" tab-ı)
 
 **Status:** 🧪 Test · **Mərhələ:** v0.3 · **Versiya:** 2.16.0
 
@@ -9,7 +9,7 @@ Uzun formaları (məs. "Obyektin Qeydiyyatı" — 5 addım, çoxlu dropdown) hə
 > **QA** kimi, **formanın sahələrini seçib test dəyərləri ilə dəst kimi saxlamaq və bir kliklə doldurmaq** istəyirəm ki, **eyni formanı hər dəfə əl ilə doldurmayım**.
 
 ## Yeri
-Panelin **5-ci tab-ı — "Doldur"**: Network · Saxlanmışlar · State · Postman · **Doldur**. Həmişə görünür (State kimi yalnız local səhifədə yox). Brauzerin **aktiv tab-ı** ilə işləyir (Postman-ın Send-i kimi).
+Panelin **5-ci tab-ı — "Avto-doldurma"**: Network · Saxlanmışlar · State · Postman · **Avto-doldurma**. Həmişə görünür (State kimi yalnız local səhifədə yox). Brauzerin **aktiv tab-ı** ilə işləyir (Postman-ın Send-i kimi).
 
 ## Qaydalar
 
@@ -118,7 +118,7 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 3. **Kənarda:** iframe içindəki formalar, fayl yükləmə sahəsi.
 
 ## Qəbul meyarları
-- [x] "Doldur" 5-ci tab kimi həmişə görünür
+- [x] "Avto-doldurma" 5-ci tab kimi həmişə görünür
 - [x] 🎯 ilə sahələr seçilir, səhifə klikə reaksiya vermir, Esc bitirir
 - [x] ⤓ dolu sahələri yeni dəst kimi götürür (bağlı və readonly olmadan)
 - [x] ▶ Doldur mətn, tarix, select, açılan siyahı, checkbox sahələrini doldurur; React formu dəyəri görür

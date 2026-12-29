@@ -1,5 +1,5 @@
 /**
- * F-014 "Doldur" — runs INSIDE the page (Runtime.evaluate, like DevTools console input).
+ * F-014 "Avto-doldurma" — runs INSIDE the page (Runtime.evaluate, like DevTools console input).
  * window.__apiLensFill:
  *   pick(texts)  → Promise<field[]>  hover highlights, click adds, Esc / Enter / finish() ends
  *   finish()                         ends pick()

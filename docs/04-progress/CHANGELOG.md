@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.21.4] — 2026-12-29
+### Changed
+- F-014: "Doldur" tab-ının adı **"Avto-doldurma"** oldu; ▶ Doldur düyməsi eyni qalır. Dar paneldə sığmayan tab növbəti sətrə keçir.
+
 ## [2.21.3] — 2026-12-29
 ### Fixed
 - F-014 Doldur: klikləyəndə içində **öz sahələri açılan** sahə («Ünvan» → Bina, Blok, Mənzil …) oxunmurdu və doldurulmurdu. İndi ⤓, 🎯 və ⏺ içəridəki sahələri götürür («Ünvan › Bina»), ▶ paneli özü açıb doldurur və bağlayır (D14). Bu sahələr olan köhnə dəstlər yenidən yazılmalıdır.

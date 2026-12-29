@@ -16,7 +16,7 @@ import { download, fileStamp, safeFileName } from './download';
 import { exportFillSets, freeSetName, isSecretField, parseFillFile, samePanel } from '../shared/fillFile';
 
 /**
- * F-014 "Doldur" tab: pick form fields on the page (🎯) or take every filled one (⤓), keep them
+ * F-014 "Avto-doldurma" tab: pick form fields on the page (🎯) or take every filled one (⤓), keep them
  * as named sets of the site, fill them again with ▶. Works on the active browser tab.
  * A multi-step form: a picked button (e.g. «Növbəti») becomes a ⏭ step between the fields.
  * ⏺ (D11) writes everything done on the page down, over all its URLs; ⏹ keeps it as a new set.

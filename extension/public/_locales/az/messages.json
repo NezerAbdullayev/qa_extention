@@ -1013,7 +1013,7 @@
     "message": "Body boşdur"
   },
   "tab_fill": {
-    "message": "Doldur"
+    "message": "Avto-doldurma"
   },
   "fill_pick": {
     "message": "🎯 Sahə seç"
@@ -1263,7 +1263,7 @@
     "message": "Fayl oxunmadı — JSON deyil"
   },
   "fill_import_format": {
-    "message": "Bu, API Lens \"Doldur\" faylı deyil"
+    "message": "Bu, API Lens \"Avto-doldurma\" faylı deyil"
   },
   "fill_import_empty": {
     "message": "Faylda dəst yoxdur"

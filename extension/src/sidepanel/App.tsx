@@ -247,8 +247,8 @@ export function App() {
           </p>
         )}
 
-        {/* Tabs (F-003, Session #3 Q1; F-010, F-011, F-014): Network | Saxlanmışlar | State | Postman | Doldur */}
-        <nav className="flex border-b border-slate-200 px-2 text-xs" role="tablist">
+        {/* Tabs (F-003, Session #3 Q1; F-010, F-011, F-014): Network | Saxlanmışlar | State | Postman | Avto-doldurma */}
+        <nav className="flex flex-wrap border-b border-slate-200 px-2 text-xs" role="tablist">
           {(showState
             ? (['record', 'saved', 'state', 'postman', 'fill'] as const)
             : (['record', 'saved', 'postman', 'fill'] as const)

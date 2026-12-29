@@ -1,5 +1,5 @@
 /**
- * F-014 D6: generators inside a "Doldur" value — worked out again on every fill.
+ * F-014 D6: generators inside an "Avto-doldurma" value — worked out again on every fill.
  *   {{random.number:4}}  {{random.voen}}  {{random.text:6}}  {{random.pick:a|b}}
  *   {{today}}  {{today:+3}}  {{today:-1}}
  * Unknown {{…}} stays as written.

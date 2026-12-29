@@ -212,6 +212,37 @@ export function App() {
       </header>
 
       <>
+        {/* Tabs (F-003, Session #3 Q1; F-010, F-011, F-014): Network | Saxlanmışlar | State | Postman | Avto-doldurma.
+            Always right under the header, so they never move when the tab changes. */}
+        <nav className="flex flex-wrap border-b border-slate-200 px-2 text-xs" role="tablist">
+          {(showState
+            ? (['record', 'saved', 'state', 'postman', 'fill'] as const)
+            : (['record', 'saved', 'postman', 'fill'] as const)
+          ).map((id) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className={`-mb-px whitespace-nowrap border-b-2 px-3 py-1.5 max-[410px]:px-1.5 ${
+                tab === id
+                  ? 'border-blue-600 font-semibold text-blue-700'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              {id === 'record'
+                ? t('tab_record', String(count))
+                : id === 'saved'
+                  ? t('tab_saved', String(saved.items.length))
+                  : id === 'state'
+                    ? t('tab_state', String(state.watched.length))
+                    : id === 'postman'
+                      ? t('tab_postman', String(state.postman.length))
+                      : t('tab_fill')}
+            </button>
+          ))}
+        </nav>
+
         {/* Recording status + HAR: only on the first tab; recording itself goes on in the others. */}
         {tab === 'record' && (
           <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2">
@@ -246,36 +277,6 @@ export function App() {
             {t('rec_error_attach', state.error)}
           </p>
         )}
-
-        {/* Tabs (F-003, Session #3 Q1; F-010, F-011, F-014): Network | Saxlanmışlar | State | Postman | Avto-doldurma */}
-        <nav className="flex flex-wrap border-b border-slate-200 px-2 text-xs" role="tablist">
-          {(showState
-            ? (['record', 'saved', 'state', 'postman', 'fill'] as const)
-            : (['record', 'saved', 'postman', 'fill'] as const)
-          ).map((id) => (
-            <button
-              key={id}
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              className={`-mb-px whitespace-nowrap border-b-2 px-3 py-1.5 max-[410px]:px-1.5 ${
-                tab === id
-                  ? 'border-blue-600 font-semibold text-blue-700'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              {id === 'record'
-                ? t('tab_record', String(count))
-                : id === 'saved'
-                  ? t('tab_saved', String(saved.items.length))
-                  : id === 'state'
-                    ? t('tab_state', String(state.watched.length))
-                    : id === 'postman'
-                      ? t('tab_postman', String(state.postman.length))
-                      : t('tab_fill')}
-            </button>
-          ))}
-        </nav>
 
         {tab === 'fill' ? (
           <main className="min-h-0 flex-1">

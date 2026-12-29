@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.21.5] — 2026-12-29
+### Fixed
+- Tab-lar başlığın altında sabit qaldı: REC sətri və "Yazılır: …" indi tab-ların **altındadır** — Network-ə qayıdanda tab-lar aşağı düşmür.
+
 ## [2.21.4] — 2026-12-29
 ### Changed
 - F-014: "Doldur" tab-ının adı **"Avto-doldurma"** oldu; ▶ Doldur düyməsi eyni qalır. Dar paneldə sığmayan tab növbəti sətrə keçir.

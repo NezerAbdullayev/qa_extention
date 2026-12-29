@@ -1037,7 +1037,7 @@
     "message": "⤓ Hamısını götür"
   },
   "fill_capture_title": {
-    "message": "Formadakı dolu sahələri dəyərləri ilə seçilmiş dəstə (yoxdursa — yeni dəstə) götür"
+    "message": "Formadakı dolu sahələri dəyərləri ilə bu dəstə əlavə edir"
   },
   "fill_capture_empty": {
     "message": "Səhifədə dolu sahə tapılmadı"
@@ -1176,7 +1176,7 @@
     "message": "🎯 Sahə seç → səhifədə sahələrə klikləyin; Esc / Enter bitirir. Sahələr hazırkı dəyərləri ilə dəstə düşür."
   },
   "fill_help_2": {
-    "message": "Və ya formanı bir dəfə əl ilə doldurun → ⤓ Hamısını götür: dolu sahələr seçilmiş dəstə əlavə olunur (dəst yoxdursa — yenisi yaranır; təzə dəst üçün əvvəl ＋)."
+    "message": "Və ya formanı bir dəfə əl ilə doldurun → ⤓ Hamısını götür: siyahıda basanda yeni dəst yaranır, açıq dəstdə basanda sahələr ona əlavə olunur."
   },
   "fill_help_3": {
     "message": "Dəyərləri burada dəyişin — dərhal yadda qalır. Dəstlər sayta bağlıdır, panel bağlananda itmir."
@@ -1347,5 +1347,124 @@
   },
   "fill_error_ids": {
     "message": "Dəst konkret müraciətin səhifəsində yazılıb, açıq səhifənin URL-ində isə müraciətin nömrəsi yoxdur. Doldurmaq istədiyiniz müraciəti açın, sonra ▶ Doldur basın."
+  },
+  "fill_new_set": {
+    "message": "＋ Dəst"
+  },
+  "fill_new_folder": {
+    "message": "📁 Qovluq"
+  },
+  "fill_import_short": {
+    "message": "⬆ Import"
+  },
+  "fill_new_set_title": {
+    "message": "Boş dəst yaradır — sahələri sonra 🎯 və ya ⤓ ilə əlavə edin"
+  },
+  "fill_capture_new_title": {
+    "message": "Formadakı dolu sahələri dəyərləri ilə yeni dəstə götürür"
+  },
+  "fill_find": {
+    "message": "Dəst axtar…"
+  },
+  "fill_find_none": {
+    "message": "Bu adda dəst tapılmadı"
+  },
+  "fill_meta": {
+    "message": "$STEPS$ addım",
+    "placeholders": {
+      "steps": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_meta_pages": {
+    "message": "$STEPS$ addım · $PAGES$ səhifə",
+    "placeholders": {
+      "steps": {
+        "content": "$1"
+      },
+      "pages": {
+        "content": "$2"
+      }
+    }
+  },
+  "fill_open": {
+    "message": "Dəsti aç"
+  },
+  "fill_back": {
+    "message": "Dəstlərə qayıt"
+  },
+  "fill_run_set": {
+    "message": "«$NAME$» dəstini doldur",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "fill_folder": {
+    "message": "Qovluq"
+  },
+  "fill_folder_none": {
+    "message": "Qovluqsuz"
+  },
+  "fill_folder_new": {
+    "message": "Yeni qovluq"
+  },
+  "fill_folder_edit": {
+    "message": "Qovluğu redaktə et / dəst əlavə et"
+  },
+  "fill_folder_delete": {
+    "message": "Qovluğu içindəki dəstlərlə birlikdə sil"
+  },
+  "fill_folder_delete_confirm": {
+    "message": "«$NAME$» və içindəki $COUNT$ dəst silinsin?",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "fill_folder_empty": {
+    "message": "Qovluq boşdur — dəsti bura sürükləyin və ya ＋ ilə yenisini yaradın."
+  },
+  "fill_folder_add": {
+    "message": "Bu qovluqda yeni dəst"
+  },
+  "fill_folder_export": {
+    "message": "Qovluğun bütün dəstlərini bir fayla yüklə (⬇ Export) — parollar fayla düşmür"
+  },
+  "fill_folder_name": {
+    "message": "Qovluğun adı"
+  },
+  "fill_folder_name_placeholder": {
+    "message": "məs. Obyekt qeydiyyatı, Neqativ testlər…"
+  },
+  "fill_folder_pick": {
+    "message": "Qovluqda olmayan dəstlərdən seçin"
+  },
+  "fill_folder_pick_empty": {
+    "message": "Qovluqda olmayan dəst yoxdur."
+  },
+  "fill_folder_hint": {
+    "message": "Heç nə seçməsəniz də qovluq yaranır."
+  },
+  "fill_folder_error_empty": {
+    "message": "Qovluğun adını yazın."
+  },
+  "fill_folder_error_duplicate": {
+    "message": "Bu adda qovluq artıq var."
+  },
+  "fill_library_empty": {
+    "message": "Bu sayt üçün hələ dəst yoxdur."
+  },
+  "fill_library_empty_hint": {
+    "message": "⏺ Yaz basıb saytda addımları özünüz keçin və ya doldurduğunuz formanı ⤓ ilə götürün."
+  },
+  "fill_help_9": {
+    "message": "📁 Qovluq: dəstləri qruplaşdırır. Dəsti qovluğa sürükləyin və ya açıb qovluğu siyahıdan seçin. Dəstin adına klik onu açır, ▶ dərhal doldurur."
   }
 }

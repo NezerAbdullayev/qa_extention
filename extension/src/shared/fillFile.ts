@@ -17,6 +17,8 @@ interface FileSet {
   /** Where it was made — informative only; an import goes to the site that is open now. */
   origin: string;
   startUrl?: string;
+  /** D15: name of the folder it was in. */
+  folder?: string;
   fields: FileField[];
 }
 interface FillFile {
@@ -32,7 +34,7 @@ export const isSecretField = (f: Pick<FillField, 'secret' | 'label'>) => !!f.sec
 export const samePanel = (a: Pick<FillField, 'open'>, b: Pick<FillField, 'open'>) =>
   a.open?.label === b.open?.label && a.open?.nth === b.open?.nth;
 
-export function exportFillSets(sets: FillSet[]): string {
+export function exportFillSets(sets: FillSet[], folder?: string): string {
   const file: FillFile = {
     format: FILL_FILE_FORMAT,
     version: FILE_VERSION,
@@ -41,14 +43,22 @@ export function exportFillSets(sets: FillSet[]): string {
       name: s.name,
       origin: s.origin,
       ...(s.startUrl ? { startUrl: s.startUrl } : {}),
+      ...(folder ? { folder } : {}),
       fields: s.fields.map(({ id: _id, ...f }) => (isSecretField(f) ? { ...f, value: '', ...(f.search ? { search: '' } : {}) } : f)),
     })),
   };
   return JSON.stringify(file, null, 2);
 }
 
+interface ImportedSet {
+  name: string;
+  startUrl?: string;
+  folder?: string;
+  fields: FillField[];
+}
+
 export type FillImport =
-  | { ok: true; sets: { name: string; startUrl?: string; fields: FillField[] }[] }
+  | { ok: true; sets: ImportedSet[] }
   | { ok: false; error: 'json' | 'format' | 'empty' };
 
 const str = (v: unknown): v is string => typeof v === 'string';
@@ -72,7 +82,7 @@ export function parseFillFile(text: string): FillImport {
   }
   const file = data as Partial<FillFile> | null;
   if (!file || file.format !== FILL_FILE_FORMAT || !Array.isArray(file.sets)) return { ok: false, error: 'format' };
-  const sets: { name: string; startUrl?: string; fields: FillField[] }[] = [];
+  const sets: ImportedSet[] = [];
   for (const raw of file.sets as unknown[]) {
     const s = raw as Partial<FileSet> | null;
     if (!s || !Array.isArray(s.fields)) continue;
@@ -98,7 +108,7 @@ export function parseFillFile(text: string): FillImport {
         ...(open ? { open } : {}),
       });
     }
-    sets.push({ name: str(s.name) && s.name.trim() ? s.name.trim().slice(0, 100) : 'Import', ...(isPath(s.startUrl) ? { startUrl: s.startUrl } : {}), fields });
+    sets.push({ name: str(s.name) && s.name.trim() ? s.name.trim().slice(0, 100) : 'Import', ...(isPath(s.startUrl) ? { startUrl: s.startUrl } : {}), ...(str(s.folder) && s.folder.trim() ? { folder: s.folder.trim().slice(0, 80) } : {}), fields });
   }
   return sets.length ? { ok: true, sets } : { ok: false, error: 'empty' };
 }

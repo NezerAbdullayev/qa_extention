@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { t } from '../shared/i18n';
 import type {
   FillField,
+  FillFolderResult,
   FillKind,
   FillPage,
   FillRec,
@@ -12,12 +13,14 @@ import type {
   ToastKind,
 } from '../shared/types';
 import { activeTabId } from './activeTab';
+import { Confirm, FillLibrary, type FillSummary } from './FillLibrary';
 import { download, fileStamp, safeFileName } from './download';
 import { exportFillSets, freeSetName, isSecretField, parseFillFile, samePanel } from '../shared/fillFile';
 
 /**
  * F-014 "Avto-doldurma" tab: pick form fields on the page (🎯) or take every filled one (⤓), keep them
  * as named sets of the site, fill them again with ▶. Works on the active browser tab.
+ * Two views (D15): the sets in folders (FillLibrary) and one opened set with its steps.
  * A multi-step form: a picked button (e.g. «Növbəti») becomes a ⏭ step between the fields.
  * ⏺ (D11) writes everything done on the page down, over all its URLs; ⏹ keeps it as a new set.
  */
@@ -46,11 +49,11 @@ const RESULT: Record<FillResult['status'], { icon: string; text: string; cls: st
 const btn =
   'shrink-0 rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white disabled:pointer-events-none disabled:opacity-40';
 const iconBtn = 'shrink-0 rounded px-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30';
+/** Buttons of a step — seen only when it is pointed at or focused. */
+const stepBtn = `${iconBtn.replace('disabled:opacity-30', 'disabled:invisible')} opacity-0 focus:opacity-100 group-hover/step:opacity-100`;
 
 /** D14: «Ünvan › Bina» — a field inside a dropdown panel. */
 const labelText = (f: FillField) => [f.open?.label, f.label].filter(Boolean).join(' › ');
-
-const currentKey = (origin: string) => `fill.current.${origin}`;
 
 /**
  * Same field? (picked again → its value is updated instead of adding it twice). Two labels that
@@ -70,7 +73,9 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [mode, setMode] = useState<'pick' | 'capture' | 'run' | 'rec' | null>(null);
   const [results, setResults] = useState<Record<string, FillResult>>({});
-  const [summary, setSummary] = useState<{ ok: number; total: number; ms: number } | null>(null);
+  /** Last ▶ of each set. */
+  const [summaries, setSummaries] = useState<Record<string, FillSummary>>({});
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   /** ⠿ drag: the row being dragged and the row under it. */
@@ -79,20 +84,25 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
   /** Also in a ref: dragover / drop may come before React has re-rendered with `drag`. */
   const dragRef = useRef<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const saveTimers = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; save: () => Promise<unknown> }>());
   const busy = mode !== null || rec !== null;
 
-  const reload = useCallback(async () => {
-    const tabId = await activeTabId().catch(() => undefined);
-    if (tabId === undefined) return setPage({ origin: null, sets: [] });
-    const next = await send<FillPage | null>({ type: 'FILL_LIST', tabId }).catch(() => null);
-    setPage(next ?? { origin: null, sets: [] });
-    if (next?.origin) {
-      const remembered = localStorage.getItem(currentKey(next.origin));
-      const ids = next.sets.map((s) => s.id);
-      setCurrentId(remembered && ids.includes(remembered) ? remembered : (ids[0] ?? null));
-    } else setCurrentId(null);
+  /** Writes what is still waiting for its timer. */
+  const flush = useCallback(async () => {
+    const waiting = [...saveTimers.current.values()];
+    for (const w of waiting) clearTimeout(w.timer);
+    await Promise.all(waiting.map((w) => w.save()));
   }, []);
+
+  const reload = useCallback(async () => {
+    await flush();
+    const none: FillPage = { origin: null, sets: [], folders: [] };
+    const tabId = await activeTabId().catch(() => undefined);
+    const next = tabId === undefined ? none : ((await send<FillPage | null>({ type: 'FILL_LIST', tabId }).catch(() => null)) ?? none);
+    setPage(next);
+    // another site → its list
+    setCurrentId((id) => (next.sets.some((s) => s.id === id) ? id : null));
+  }, [flush]);
 
   // another tab / page → its sets
   useEffect(() => {
@@ -122,28 +132,55 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
   const sets = page?.sets ?? [];
   const current = sets.find((s) => s.id === currentId) ?? null;
 
+  /** Opens a set; null = back to the list. */
   const choose = (id: string | null) => {
+    void flush();
     setCurrentId(id);
-    setResults({});
-    setSummary(null);
     setConfirmDelete(false);
-    if (page?.origin) {
-      if (id) localStorage.setItem(currentKey(page.origin), id);
-      else localStorage.removeItem(currentKey(page.origin));
-    }
+    setError(null);
   };
 
   /** Change a set in the list; written to IndexedDB shortly after (typing stays smooth). */
   const update = (set: FillSet, now = false) => {
     setPage((p) => p && { ...p, sets: p.sets.some((s) => s.id === set.id) ? p.sets.map((s) => (s.id === set.id ? set : s)) : [...p.sets, set] });
     const timers = saveTimers.current;
-    clearTimeout(timers.get(set.id));
+    clearTimeout(timers.get(set.id)?.timer);
     const save = () => {
       timers.delete(set.id);
-      void send({ type: 'FILL_SAVE', set });
+      return send({ type: 'FILL_SAVE', set }).catch(() => null);
     };
-    if (now) save();
-    else timers.set(set.id, setTimeout(save, 400));
+    if (now) return save();
+    timers.set(set.id, { timer: setTimeout(save, 400), save });
+    return Promise.resolve(null);
+  };
+
+  const remove = (set: FillSet) => {
+    clearTimeout(saveTimers.current.get(set.id)?.timer); // a late save would bring it back
+    saveTimers.current.delete(set.id);
+    void send({ type: 'FILL_DELETE', id: set.id });
+    setPage((p) => p && { ...p, sets: p.sets.filter((s) => s.id !== set.id) });
+    if (currentId === set.id) choose(null);
+  };
+
+  const copy = async (src: FillSet) => {
+    const set = newSet(
+      src.fields.map((f) => ({ ...f, id: crypto.randomUUID() })),
+      t('fill_set_copy_name', src.name),
+    );
+    if (set) await update({ ...set, startUrl: src.startUrl, folderId: src.folderId }, true);
+  };
+
+  const addEmpty = (folderId?: string) => {
+    const set = newSet();
+    if (!set) return;
+    void update({ ...set, folderId }, true);
+    choose(set.id);
+  };
+
+  const moveTo = async (set: FillSet, folderId: string | null) => {
+    await flush();
+    await send({ type: 'FILL_MOVE', id: set.id, folderId, beforeId: null }).catch(() => null);
+    await reload();
   };
 
   const newSet = (fields: FillField[] = [], name?: string): FillSet | null => {
@@ -165,8 +202,6 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
     const tabId = await activeTabId().catch(() => undefined);
     if (tabId === undefined) return;
     setError(null);
-    setResults({});
-    setSummary(null);
     setMode('rec');
     const p = (n: number) => String(n).padStart(2, '0');
     const d = new Date();
@@ -184,8 +219,8 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
     try {
       const set = await send<FillSet | null>({ type: 'FILL_REC_STOP' }).catch(() => null);
       if (!set) return onToast(t('fill_rec_empty'), 'error');
-      localStorage.setItem(currentKey(set.origin), set.id);
       await reload();
+      choose(set.id);
       onToast(t('fill_rec_saved', [String(set.fields.length), set.name]), 'success');
     } finally {
       setMode(null);
@@ -252,12 +287,12 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
     }
   };
 
-  const run = async () => {
+  const run = async (current: FillSet) => {
     const tabId = await activeTabId().catch(() => undefined);
-    if (tabId === undefined || !current?.fields.length) return;
-    setError(null);
+    if (tabId === undefined || !current.fields.length) return;
+    choose(current.id); // its steps show the results
     setResults({});
-    setSummary(null);
+    setSummaries(({ [current.id]: _old, ...rest }) => rest);
     setMode('run');
     try {
       const res = await send<FillRun<{ results: FillResult[]; ms: number }> | null>({
@@ -273,11 +308,12 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
         if (r) map[f.id] = r;
       });
       setResults(map);
-      setSummary({
+      const summary = {
         ok: res.value.results.filter((r) => r.status === 'ok').length,
         total: current.fields.length,
         ms: res.value.ms,
-      });
+      };
+      setSummaries((all) => ({ ...all, [current.id]: summary }));
     } finally {
       setMode(null);
     }
@@ -303,10 +339,10 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
     update({ ...set, fields }, true);
   };
 
-  /** D10 ⬇: the chosen set as a file — passwords / secrets left empty. */
-  const exportSet = (set: FillSet) => {
-    download(`${safeFileName(set.name)}_${fileStamp()}.apilens-fill.json`, exportFillSets([set]));
-    const hidden = set.fields.filter((f) => isSecretField(f) && f.value !== '').length;
+  /** D10 ⬇: sets as a file — passwords / secrets left empty. `folder`: the whole folder (D15). */
+  const exportSets = (list: FillSet[], name: string, folder?: string) => {
+    download(`${safeFileName(name)}_${fileStamp()}.apilens-fill.json`, exportFillSets(list, folder));
+    const hidden = list.flatMap((s) => s.fields).filter((f) => isSecretField(f) && f.value !== '').length;
     onToast(hidden ? t('fill_exported_secret', String(hidden)) : t('fill_exported'));
   };
 
@@ -315,16 +351,30 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
     const parsed = parseFillFile(await file.text());
     if (!parsed.ok) return onToast(t(`fill_import_${parsed.error}`), 'error');
     if (!page?.origin) return;
+    const { origin } = page;
     const taken = new Set(sets.map((x) => x.name));
-    let first: string | null = null;
+    /** Folder name → its id: the folder of that name, or a new one. */
+    const folderIds = new Map(page.folders.map((f) => [f.name.toLocaleLowerCase(), f.id]));
     for (const x of parsed.sets) {
+      const key = x.folder?.toLocaleLowerCase();
+      if (x.folder && key && !folderIds.has(key)) {
+        const res = await send<FillFolderResult | null>({ type: 'FILL_FOLDER_SAVE', origin, name: x.folder, setIds: [] }).catch(() => null);
+        if (res?.ok) folderIds.set(key, res.id);
+      }
       const name = freeSetName(x.name, taken);
       taken.add(name);
-      const set: FillSet = { id: crypto.randomUUID(), name, origin: page.origin, startUrl: x.startUrl, fields: x.fields, updated: Date.now() };
-      update(set, true);
-      first ??= set.id;
+      const set: FillSet = {
+        id: crypto.randomUUID(),
+        name,
+        origin,
+        startUrl: x.startUrl,
+        folderId: key ? folderIds.get(key) : undefined,
+        fields: x.fields,
+        updated: Date.now(),
+      };
+      await send({ type: 'FILL_SAVE', set });
     }
-    choose(first);
+    await reload();
     onToast(t('fill_imported', String(parsed.sets.length)));
   };
 
@@ -333,194 +383,194 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
     return <p className="px-3 py-6 text-center text-xs text-slate-400">{t('fill_unsupported')}</p>;
   }
 
+  const summary = current && summaries[current.id];
+  const recButton = rec ? (
+    <button
+      onClick={stopRec}
+      disabled={mode !== null}
+      className="shrink-0 rounded border border-red-700 bg-red-600 px-2 py-1 font-medium text-white hover:bg-red-700 disabled:opacity-40"
+    >
+      {t('fill_rec_stop')}
+    </button>
+  ) : (
+    <button
+      onClick={startRec}
+      disabled={busy}
+      title={t('fill_rec_title')}
+      className="shrink-0 rounded border border-red-300 px-2 py-1 font-medium text-red-700 transition-colors hover:border-red-600 hover:bg-red-600 hover:text-white disabled:pointer-events-none disabled:opacity-40"
+    >
+      {t('fill_rec')}
+    </button>
+  );
+  const pickDone = (
+    <button
+      onClick={() => void send({ type: 'FILL_PICK_DONE' })}
+      className="shrink-0 rounded border border-blue-700 bg-blue-600 px-2 py-1 font-medium text-white hover:bg-blue-700"
+    >
+      {t('fill_pick_done')}
+    </button>
+  );
+  const errorLine = error && <p className="border-b border-red-200 bg-red-50 px-3 py-1.5 text-red-700">{error}</p>;
+
+  if (rec) {
+    return (
+      <div className="flex h-full flex-col text-xs">
+        <div className="flex items-start gap-2 border-b border-red-200 bg-red-50 px-3 py-2 text-red-700 dark:text-red-200">
+          <span className="mt-1 h-2 w-2 shrink-0 animate-pulse rounded-full bg-red-500" />
+          <p className="min-w-0 flex-1">{t('fill_recording', String(rec.fields.length))}</p>
+          {recButton}
+        </div>
+        {errorLine}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <RecSteps fields={rec.fields} />
+        </div>
+      </div>
+    );
+  }
+
+  if (!current) {
+    return (
+      <div className="flex h-full flex-col text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 px-3 py-1.5">
+          {recButton}
+          {/* 🎯 still on in another tab */}
+          {mode === 'pick' && pickDone}
+          <button onClick={capture} disabled={busy} title={t('fill_capture_new_title')} className={btn}>
+            {t('fill_capture')}
+          </button>
+          <span className="ml-auto flex flex-wrap gap-1.5">
+            <button onClick={() => addEmpty()} disabled={busy} title={t('fill_new_set_title')} className={btn}>
+              {t('fill_new_set')}
+            </button>
+            <button onClick={() => setCreating(true)} disabled={busy} title={t('fill_folder_new')} className={btn}>
+              {t('fill_new_folder')}
+            </button>
+            <button onClick={() => fileInput.current?.click()} disabled={busy} title={t('fill_import')} className={btn}>
+              {t('fill_import_short')}
+            </button>
+          </span>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = ''; // the same file can be picked again
+              if (file) void importFile(file);
+            }}
+          />
+        </div>
+        <FillHelp />
+        {errorLine}
+        <FillLibrary
+          key={page.origin}
+          origin={page.origin}
+          sets={sets}
+          folders={page.folders}
+          busy={busy}
+          summaries={summaries}
+          onOpen={(s) => choose(s.id)}
+          onRun={(s) => void run(s)}
+          onNew={addEmpty}
+          onCopy={(s) => void copy(s)}
+          onExport={exportSets}
+          onDelete={remove}
+          onChanged={reload}
+          creating={creating}
+          onCreated={() => setCreating(false)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full flex-col text-xs">
-      {/* toolbar: pick / take all · run */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 px-3 py-1.5">
-        {rec ? (
-          <button
-            onClick={stopRec}
-            disabled={mode !== null}
-            className="shrink-0 rounded border border-red-700 bg-red-600 px-2 py-1 font-medium text-white hover:bg-red-700 disabled:opacity-40"
-          >
-            {t('fill_rec_stop')}
-          </button>
-        ) : (
-          <button onClick={startRec} disabled={busy} title={t('fill_rec_title')} className={btn}>
-            {t('fill_rec')}
-          </button>
-        )}
-        {mode === 'pick' ? (
-          <button
-            onClick={() => void send({ type: 'FILL_PICK_DONE' })}
-            className="shrink-0 rounded border border-blue-700 bg-blue-600 px-2 py-1 font-medium text-white hover:bg-blue-700"
-          >
-            {t('fill_pick_done')}
-          </button>
-        ) : (
-          <button onClick={pick} disabled={busy} title={t('fill_pick_title')} className={btn}>
-            {t('fill_pick')}
-          </button>
-        )}
-        <button onClick={capture} disabled={busy} title={t('fill_capture_title')} className={btn}>
-          {t('fill_capture')}
-        </button>
-        <span className="min-w-0 flex-1 truncate text-right text-slate-400" title={page.origin}>
-          {new URL(page.origin).host}
-        </span>
+      {/* the opened set: name · ▶ */}
+      <div className="flex items-center gap-1.5 px-2 pt-2">
         <button
-          onClick={run}
-          disabled={busy || !current?.fields.length}
-          className="shrink-0 rounded border border-[oklch(0.18_0.08_263.35)] bg-[oklch(0.27_0.11_263.35)] px-3 py-1 font-medium text-white hover:bg-[oklch(0.4_0.17_263.22)] disabled:opacity-40"
+          onClick={() => choose(null)}
+          disabled={busy}
+          title={t('fill_back')}
+          aria-label={t('fill_back')}
+          className="shrink-0 rounded px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30"
+        >
+          ←
+        </button>
+        <input
+          value={current.name}
+          onChange={(e) => update({ ...current, name: e.target.value })}
+          onBlur={(e) => !e.target.value.trim() && update({ ...current, name: t('fill_set_default', '1') }, true)}
+          aria-label={t('fill_set_name')}
+          title={t('fill_set_name')}
+          className="min-w-0 flex-1 truncate rounded border border-transparent bg-transparent px-1 py-0.5 text-sm font-semibold hover:border-slate-300 focus:border-blue-500 focus:outline-none"
+        />
+        <button
+          onClick={() => void run(current)}
+          disabled={busy || !current.fields.length}
+          className="shrink-0 rounded-md bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-500 disabled:opacity-40"
         >
           {mode === 'run' ? t('fill_running') : t('fill_run')}
         </button>
       </div>
-      {mode === 'pick' && (
-        <p className="border-b border-blue-200 bg-blue-50 px-3 py-1.5 text-blue-800">{t('fill_picking')}</p>
-      )}
-      {rec && (
-        <p className="border-b border-red-200 bg-red-50 px-3 py-1.5 text-red-700 dark:text-red-200">
-          <span className="mr-1 inline-block h-2 w-2 animate-pulse rounded-full bg-red-500" />
-          {t('fill_recording', String(rec.fields.length))}
-        </p>
-      )}
-      <FillHelp />
-      {error && <p className="border-b border-red-200 bg-red-50 px-3 py-1.5 text-red-700">{error}</p>}
-
-      {/* sets of this site */}
-      <div className="flex items-center gap-1.5 border-b border-slate-200 px-3 py-1.5">
-        {confirmDelete && current ? (
-          <>
-            <span className="min-w-0 flex-1 truncate">{t('fill_set_delete_confirm', current.name)}</span>
-            <button
-              className="rounded border border-red-300 px-2 py-0.5 text-red-700 hover:bg-red-600 hover:text-white"
-              onClick={() => {
-                void send({ type: 'FILL_DELETE', id: current.id });
-                const rest = sets.filter((s) => s.id !== current.id);
-                setPage({ ...page, sets: rest });
-                choose(rest[0]?.id ?? null);
-              }}
-            >
-              {t('common_yes')}
+      {confirmDelete ? (
+        <div className="mt-1.5 border-b border-slate-200">
+          <Confirm text={t('fill_set_delete_confirm', current.name)} onYes={() => remove(current)} onNo={() => setConfirmDelete(false)} />
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 px-3 py-1.5">
+          {mode === 'pick' ? (
+            pickDone
+          ) : (
+            <button onClick={pick} disabled={busy} title={t('fill_pick_title')} className={btn}>
+              {t('fill_pick')}
             </button>
-            <button className="rounded border border-slate-300 px-2 py-0.5" onClick={() => setConfirmDelete(false)}>
-              {t('common_no')}
-            </button>
-          </>
-        ) : (
-          <>
-            <span className="shrink-0 text-slate-500">{t('fill_set')}</span>
-            {sets.length > 0 ? (
+          )}
+          <button onClick={capture} disabled={busy} title={t('fill_capture_title')} className={btn}>
+            {t('fill_capture')}
+          </button>
+          <span className="ml-auto flex min-w-0 items-center gap-0.5">
+            {page.folders.length > 0 && (
               <select
-                value={currentId ?? ''}
-                onChange={(e) => choose(e.target.value || null)}
+                value={page.folders.some((f) => f.id === current.folderId) ? current.folderId : ''}
+                onChange={(e) => void moveTo(current, e.target.value || null)}
                 disabled={busy}
-                className="min-w-0 max-w-[40%] rounded border border-slate-300 bg-transparent px-1 py-0.5"
+                title={t('fill_folder')}
+                aria-label={t('fill_folder')}
+                className="min-w-0 max-w-36 truncate rounded border border-slate-300 bg-transparent px-1 py-1 text-slate-600"
               >
-                {sets.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.fields.length})
+                <option value="">{t('fill_folder_none')}</option>
+                {page.folders.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    📁 {f.name}
                   </option>
                 ))}
               </select>
-            ) : (
-              <span className="text-slate-400">{t('fill_no_sets')}</span>
             )}
-            {current && (
-              <input
-                value={current.name}
-                onChange={(e) => update({ ...current, name: e.target.value })}
-                onBlur={(e) => !e.target.value.trim() && update({ ...current, name: t('fill_set_default', '1') }, true)}
-                aria-label={t('fill_set_name')}
-                title={t('fill_set_name')}
-                className="min-w-0 flex-1 rounded border border-transparent px-1 py-0.5 hover:border-slate-300 focus:border-blue-500 focus:outline-none"
-              />
-            )}
-            <span className="ml-auto flex shrink-0 gap-0.5">
-              <button
-                className={iconBtn}
-                disabled={busy}
-                title={t('fill_set_new')}
-                aria-label={t('fill_set_new')}
-                onClick={() => {
-                  const set = newSet();
-                  if (!set) return;
-                  update(set, true);
-                  choose(set.id);
-                }}
-              >
-                ＋
-              </button>
-              <button
-                className={iconBtn}
-                disabled={busy}
-                title={t('fill_import')}
-                aria-label={t('fill_import')}
-                onClick={() => fileInput.current?.click()}
-              >
-                ⬆
-              </button>
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".json,application/json"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = ''; // the same file can be picked again
-                  if (file) void importFile(file);
-                }}
-              />
-              {current && (
-                <>
-                  <button
-                    className={iconBtn}
-                    disabled={busy || current.fields.length === 0}
-                    title={t('fill_export')}
-                    aria-label={t('fill_export')}
-                    onClick={() => exportSet(current)}
-                  >
-                    ⬇
-                  </button>
-                  <button
-                    className={iconBtn}
-                    disabled={busy}
-                    title={t('fill_set_copy')}
-                    aria-label={t('fill_set_copy')}
-                    onClick={() => {
-                      const copy = newSet(
-                        current.fields.map((f) => ({ ...f, id: crypto.randomUUID() })),
-                        t('fill_set_copy_name', current.name),
-                      );
-                      if (!copy) return;
-                      copy.startUrl = current.startUrl;
-                      update(copy, true);
-                      choose(copy.id);
-                    }}
-                  >
-                    ⧉
-                  </button>
-                  <button
-                    className={iconBtn}
-                    disabled={busy}
-                    title={t('fill_set_delete')}
-                    aria-label={t('fill_set_delete')}
-                    onClick={() => setConfirmDelete(true)}
-                  >
-                    🗑
-                  </button>
-                </>
-              )}
-            </span>
-          </>
-        )}
-      </div>
+            <button
+              className={iconBtn}
+              disabled={busy || current.fields.length === 0}
+              title={t('fill_export')}
+              aria-label={t('fill_export')}
+              onClick={() => exportSets([current], current.name)}
+            >
+              ⬇
+            </button>
+            <button className={iconBtn} disabled={busy} title={t('fill_set_delete')} aria-label={t('fill_set_delete')} onClick={() => setConfirmDelete(true)}>
+              🗑
+            </button>
+          </span>
+        </div>
+      )}
+      {mode === 'pick' && (
+        <p className="border-b border-blue-200 bg-blue-50 px-3 py-1.5 text-blue-800">{t('fill_picking')}</p>
+      )}
+      {errorLine}
 
       {summary && (
         <p
           className={`border-b border-slate-200 px-3 py-1.5 font-medium ${
-            summary.ok === summary.total ? 'text-green-700 dark:text-green-400' : 'text-amber-700'
+            summary.ok === summary.total ? 'bg-green-500/10 text-green-700 dark:text-green-400' : 'bg-amber-500/10 text-amber-700'
           }`}
         >
           {summary.ok === summary.total ? '✓ ' : '⚠ '}
@@ -530,9 +580,7 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
 
       {/* fields */}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {rec ? (
-          <RecSteps fields={rec.fields} />
-        ) : !current || current.fields.length === 0 ? (
+        {current.fields.length === 0 ? (
           <p className="px-3 py-6 text-center text-slate-400">{t('fill_empty')}</p>
         ) : (
           <ol className="divide-y divide-slate-100">
@@ -557,7 +605,7 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
                     setDrag(null);
                     setOver(null);
                   }}
-                  className={`flex flex-wrap items-center gap-1.5 px-3 py-1 ${drag === i ? 'opacity-40' : ''} ${
+                  className={`group/step flex flex-wrap items-center gap-1.5 py-1 pr-2 pl-1 hover:bg-slate-50 ${drag === i ? 'opacity-40' : ''} ${
                     over === i && drag !== null && drag !== i
                       ? drag < i
                         ? 'shadow-[inset_0_-2px_0_#2563eb]'
@@ -583,11 +631,16 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
                     }}
                     title={t('fill_drag')}
                     aria-hidden
-                    className={`shrink-0 select-none text-slate-300 ${busy ? '' : 'cursor-grab hover:text-slate-600 active:cursor-grabbing'}`}
+                    className={`shrink-0 select-none text-slate-300 opacity-0 group-hover/step:opacity-100 ${busy ? '' : 'cursor-grab hover:text-slate-600 active:cursor-grabbing'}`}
                   >
                     ⠿
                   </span>
-                  <span className="w-5 shrink-0 text-right text-slate-400">{i + 1}</span>
+                  <span
+                    className={`w-5 shrink-0 text-right ${shown?.cls ?? 'text-slate-400'}`}
+                    title={shown ? `${t(shown.text)}${r?.detail ? ` — ${r.detail}` : ''}` : undefined}
+                  >
+                    {shown?.icon ?? i + 1}
+                  </span>
                   <span className="w-4 shrink-0 text-center text-slate-400" title={t(`fill_kind_${f.kind}`)}>
                     {KIND_ICON[f.kind]}
                   </span>
@@ -619,7 +672,7 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
                       onChange={(e) => setField(current, f.id, { value: e.target.value })}
                       aria-label={f.label}
                       spellCheck={false}
-                      className="min-w-0 flex-1 resize-y rounded border border-slate-300 bg-transparent px-1.5 py-0.5 font-mono focus:border-blue-500 focus:outline-none"
+                      className="min-w-0 flex-1 resize-y rounded border border-slate-200 bg-transparent px-1.5 py-0.5 font-mono hover:border-slate-400 focus:border-blue-500 focus:outline-none"
                     />
                   ) : (
                     <>
@@ -642,15 +695,12 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
                       onChange={(e) => setField(current, f.id, { value: e.target.value })}
                       aria-label={f.label}
                       spellCheck={false}
-                      className="min-w-0 flex-1 rounded border border-slate-300 bg-transparent px-1.5 py-0.5 font-mono focus:border-blue-500 focus:outline-none"
+                      className="min-w-0 flex-1 rounded border border-slate-200 bg-transparent px-1.5 py-0.5 font-mono hover:border-slate-400 focus:border-blue-500 focus:outline-none"
                     />
                     </>
                   )}
-                  <span className={`w-4 shrink-0 text-center ${shown?.cls ?? ''}`} title={shown ? `${t(shown.text)}${r?.detail ? ` — ${r.detail}` : ''}` : ''}>
-                    {shown?.icon ?? ''}
-                  </span>
                   <button
-                    className={iconBtn}
+                    className={stepBtn}
                     disabled={i === 0 || busy}
                     onClick={() => move(current, i, i - 1)}
                     title={t('fill_up')}
@@ -659,7 +709,7 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
                     ↑
                   </button>
                   <button
-                    className={iconBtn}
+                    className={stepBtn}
                     disabled={busy}
                     onClick={() => update({ ...current, fields: current.fields.filter((x) => x.id !== f.id) }, true)}
                     title={t('fill_remove')}
@@ -744,7 +794,7 @@ function FillHelp() {
       </summary>
       <div className="space-y-2 px-3 pb-3 text-slate-600">
         <ol className="list-decimal space-y-1 pl-4">
-          {['fill_help_8', 'fill_help_1', 'fill_help_2', 'fill_help_6', 'fill_help_3', 'fill_help_4', 'fill_help_5', 'fill_help_7'].map((k) => (
+          {['fill_help_8', 'fill_help_1', 'fill_help_2', 'fill_help_6', 'fill_help_3', 'fill_help_4', 'fill_help_5', 'fill_help_9', 'fill_help_7'].map((k) => (
             <li key={k}>{t(k)}</li>
           ))}
         </ol>

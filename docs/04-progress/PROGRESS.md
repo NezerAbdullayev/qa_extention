@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-29
+**Görülən işlər**
+- F-014 D14: panel içindəki sahələr («Ünvan › Bina») — real formada ("Obyektin Qeydiyyatı", addım 3) yoxlanıldı (2.21.3)
+- Tab adı "Avto-doldurma", tab-lar başlığın altında sabit (2.21.4, 2.21.5)
+- F-014 D15: dəst qovluqları və yeni görünüş (2.22.0)
+
+**Növbəti addım**
+- F-014-ün bütün axınını (⏺ → ▶, 5 addım) real formada yoxlamaq
+
+---
+
 ## 2026-12-24
 **Görülən işlər**
 - F-014 "Doldur" tab-ı istifadəçi qərarı ilə bərpa olundu (2.20.0)

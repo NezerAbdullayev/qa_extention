@@ -2,6 +2,17 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.22.0] — 2026-12-29
+### Added
+- F-014 Avto-doldurma: **📁 qovluqlar** (D15) — bir qovluqda bir neçə dəst; sürükləməklə və ya dəstin içindəki siyahıdan köçürülür. Qovluq bütöv Export olunur, Import qovluğu bərpa edir.
+- Dəst siyahısında hər dəstin öz ▶ düyməsi, son nəticəsi (✓ 7/7) və 6 dəstdən sonra axtarış.
+
+### Changed
+- Tab iki görünüşə bölündü: dəstlərin siyahısı və açılmış dəst (addımlar bütün hündürlükdə). ↑ / ✕ / ⠿ yalnız sətrin üzərinə gələndə görünür, nəticə addım nömrəsinin yerində göstərilir.
+
+### Fixed
+- Bir faylda bir neçə dəst Import ediləndə bəzisi itə bilərdi — yazmalar indi növbə ilə gedir.
+
 ## [2.21.5] — 2026-12-29
 ### Fixed
 - Tab-lar başlığın altında sabit qaldı: REC sətri və "Yazılır: …" indi tab-ların **altındadır** — Network-ə qayıdanda tab-lar aşağı düşmür.

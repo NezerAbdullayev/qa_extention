@@ -6,9 +6,10 @@ import { settingsDb } from './db';
 import { evaluate, withDebugger } from './postman';
 import { fillStart } from '../shared/fillUrl';
 import { resolveFillValue } from '../shared/fillValues';
-import type { FillField, FillResult, FillSet } from '../shared/types';
+import type { FillField, FillFolder, FillFolderResult, FillResult, FillSet } from '../shared/types';
 
 const SETS_KEY = 'fillSets';
+const FOLDERS_KEY = 'fillFolders';
 
 let source: Promise<string> | undefined;
 function inject(call: string): Promise<string> {
@@ -31,25 +32,91 @@ export function originOf(url: string | undefined): string | null {
   }
 }
 
-async function allSets(): Promise<FillSet[]> {
-  return (await settingsDb.get<FillSet[]>(SETS_KEY).catch(() => undefined)) ?? [];
+/** One change at a time: each reads the whole list and writes it back (an import saves many at once). */
+let queue: Promise<unknown> = Promise.resolve();
+function locked<T>(fn: () => Promise<T>): Promise<T> {
+  const run = queue.then(fn);
+  queue = run.catch(() => {});
+  return run;
 }
 
-export async function listSets(origin: string): Promise<FillSet[]> {
-  return (await allSets()).filter((s) => s.origin === origin);
+// a failed read throws — writing back "nothing" would delete every set
+const allSets = async () => (await settingsDb.get<FillSet[]>(SETS_KEY)) ?? [];
+const allFolders = async () => (await settingsDb.get<FillFolder[]>(FOLDERS_KEY)) ?? [];
+
+export function listSets(origin: string): Promise<{ sets: FillSet[]; folders: FillFolder[] }> {
+  return locked(async () => ({
+    sets: (await allSets()).filter((s) => s.origin === origin),
+    folders: (await allFolders()).filter((f) => f.origin === origin),
+  }));
 }
 
-export async function saveSet(set: FillSet): Promise<void> {
-  const sets = await allSets();
-  const i = sets.findIndex((s) => s.id === set.id);
-  const next = { ...set, updated: Date.now() };
-  if (i >= 0) sets[i] = next;
-  else sets.push(next);
-  await settingsDb.put(SETS_KEY, sets);
+export function saveSet(set: FillSet): Promise<void> {
+  return locked(async () => {
+    const sets = await allSets();
+    const i = sets.findIndex((s) => s.id === set.id);
+    // the panel may still hold the set as it was before it was moved
+    if (i >= 0) sets[i] = { ...set, folderId: sets[i].folderId, updated: Date.now() };
+    else sets.push({ ...set, updated: Date.now() });
+    await settingsDb.put(SETS_KEY, sets);
+  });
 }
 
-export async function deleteSet(id: string): Promise<void> {
-  await settingsDb.put(SETS_KEY, (await allSets()).filter((s) => s.id !== id));
+export function deleteSet(id: string): Promise<void> {
+  return locked(async () => settingsDb.put(SETS_KEY, (await allSets()).filter((s) => s.id !== id)));
+}
+
+/** Takes `id` out of the list and puts it in front of `beforeId` (null / unknown = last). */
+function reorder<T extends { id: string }>(list: T[], item: T, beforeId: string | null): T[] {
+  const rest = list.filter((x) => x.id !== item.id);
+  const at = rest.findIndex((x) => x.id === beforeId);
+  rest.splice(at < 0 ? rest.length : at, 0, item);
+  return rest;
+}
+
+export function moveSet(id: string, folderId: string | null, beforeId: string | null): Promise<void> {
+  return locked(async () => {
+    const sets = await allSets();
+    const set = sets.find((s) => s.id === id);
+    if (!set || beforeId === id) return;
+    await settingsDb.put(SETS_KEY, reorder(sets, { ...set, folderId: folderId ?? undefined }, beforeId));
+  });
+}
+
+export function saveFolder(msg: { id?: string; origin: string; name: string; setIds: string[] }): Promise<FillFolderResult> {
+  return locked(async () => {
+    const name = msg.name.trim();
+    if (!name) return { ok: false, error: 'empty' };
+    const folders = await allFolders();
+    const same = (f: FillFolder) => f.origin === msg.origin && f.name.toLocaleLowerCase() === name.toLocaleLowerCase();
+    if (folders.some((f) => f.id !== msg.id && same(f))) return { ok: false, error: 'duplicate' };
+    const id = msg.id ?? crypto.randomUUID();
+    const i = folders.findIndex((f) => f.id === id);
+    if (msg.id && i < 0) return { ok: false, error: 'not_found' };
+    if (i >= 0) folders[i] = { ...folders[i], name };
+    else folders.push({ id, name, origin: msg.origin });
+    await settingsDb.put(FOLDERS_KEY, folders);
+    if (msg.setIds.length) {
+      const sets = (await allSets()).map((s) => (msg.setIds.includes(s.id) ? { ...s, folderId: id } : s));
+      await settingsDb.put(SETS_KEY, sets);
+    }
+    return { ok: true, id };
+  });
+}
+
+export function deleteFolder(id: string): Promise<void> {
+  return locked(async () => {
+    await settingsDb.put(SETS_KEY, (await allSets()).filter((s) => s.folderId !== id));
+    await settingsDb.put(FOLDERS_KEY, (await allFolders()).filter((f) => f.id !== id));
+  });
+}
+
+export function moveFolder(id: string, beforeId: string | null): Promise<void> {
+  return locked(async () => {
+    const folders = await allFolders();
+    const folder = folders.find((f) => f.id === id);
+    if (folder && beforeId !== id) await settingsDb.put(FOLDERS_KEY, reorder(folders, folder, beforeId));
+  });
 }
 
 type Run<T> = { ok: true; value: T } | { ok: false; error: string; attach?: boolean };

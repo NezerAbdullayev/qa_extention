@@ -230,7 +230,18 @@ export interface FillSet {
   updated: number;
   /** D11 ⏺: path the recording began on — ▶ goes there first. */
   startUrl?: string;
+  /** D15: the folder it is in; changed only by FILL_MOVE. */
+  folderId?: string;
 }
+
+/** F-014 D15: a folder of sets, of one site. */
+export interface FillFolder {
+  id: string;
+  name: string;
+  origin: string;
+}
+
+export type FillFolderResult = { ok: true; id: string } | { ok: false; error: 'empty' | 'duplicate' | 'not_found' };
 
 /** F-014 D11 ⏺: a recording going on (what has been done so far). */
 export interface FillRec {
@@ -252,6 +263,7 @@ export interface FillPage {
   origin: string | null;
   title?: string;
   sets: FillSet[];
+  folders: FillFolder[];
 }
 
 /** F-014: answer of a page action — error 'attach' = could not attach to the tab. */
@@ -394,6 +406,13 @@ export type PanelMessage =
   | { type: 'FILL_LIST'; tabId: number }
   | { type: 'FILL_SAVE'; set: FillSet }
   | { type: 'FILL_DELETE'; id: string }
+  /** D15: to a folder (null = none), in front of `beforeId` (null = last). */
+  | { type: 'FILL_MOVE'; id: string; folderId: string | null; beforeId: string | null }
+  /** D15: create (no `id`) or rename; `setIds` move into it. */
+  | { type: 'FILL_FOLDER_SAVE'; id?: string; origin: string; name: string; setIds: string[] }
+  /** D15: with every set in it (the panel asks first). */
+  | { type: 'FILL_FOLDER_DELETE'; id: string }
+  | { type: 'FILL_FOLDER_MOVE'; id: string; beforeId: string | null }
   | { type: 'FILL_PICK'; tabId: number; texts: { bar: string; noLabel: string } }
   | { type: 'FILL_PICK_DONE' }
   | { type: 'FILL_CAPTURE'; tabId: number }

@@ -112,6 +112,15 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 - Tanınan panellər: Ant Design dropdown-u (istənilən prefikslə, məs. `.vis-dropdown`).
 - 2.21.3-dən əvvəl yazılmış dəstlərdə `open` yoxdur — bu sahələr yenidən götürülməlidir.
 
+### D15 — Qovluqlar (2.22.0)
+- Bir qovluqda istənilən qədər dəst; qovluq da dəst kimi **sayta bağlıdır**. Qovluq içində qovluq yoxdur.
+- Yaratmaq: **📁 Qovluq** → ad + qovluqsuz dəstlərdən seçim. Boş və ya təkrar ad qəbul olunmur.
+- Köçürmək: dəsti qovluğun başlığına, başqa dəstin üstünə / altına və ya "Qovluqsuz" hissəsinə sürükləmək; ya da açılmış dəstdə qovluq siyahısı. Qovluqların sırası da sürükləməklə dəyişir.
+- Qovluğu silmək içindəki dəstləri də silir (say göstərilir, təsdiq soruşulur).
+- Export: qovluğun bütün dəstləri bir faylda (`folder` adı ilə); Import eyni adlı qovluğa əlavə edir, yoxdursa yaradır.
+- Saxlanma: `settings` → `fillFolders`, dəstdə `folderId`. Bütün yazmalar növbə ilə gedir (`locked`, `background/fill.ts`).
+- UI: `FillLibrary.tsx` (siyahı), `FillFolderDialog.tsx`, `FillTab.tsx` (açılmış dəst, ⏺ görünüşü).
+
 ## Mərhələlər
 1. **Bu versiya (2.16.0):** D1–D8 — seçmək, hamısını götürmək, mətn / tarix / select / açılan siyahı / checkbox, dəstlər, generatorlar.
 2. **2.17.0:** çox addımlı forma (D9) ✅. **2.17.1:** sahələrin sırasını ⠿ ilə sürükləmək ✅. **2.18.0:** dəstlərin ⬇ Export / ⬆ Import-u (D10) ✅.

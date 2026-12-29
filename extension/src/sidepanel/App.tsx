@@ -214,7 +214,7 @@ export function App() {
       <>
         {/* Tabs (F-003, Session #3 Q1; F-010, F-011, F-014): Network | Saxlanmışlar | State | Postman | Avto-doldurma.
             Always right under the header, so they never move when the tab changes. */}
-        <nav className="flex flex-wrap border-b border-slate-200 px-2 text-xs" role="tablist">
+        <nav className="flex flex-wrap border-b border-slate-200 px-2 text-xs max-[480px]:px-1" role="tablist">
           {(showState
             ? (['record', 'saved', 'state', 'postman', 'fill'] as const)
             : (['record', 'saved', 'postman', 'fill'] as const)
@@ -224,7 +224,7 @@ export function App() {
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`-mb-px whitespace-nowrap border-b-2 px-3 py-1.5 max-[410px]:px-1.5 ${
+              className={`-mb-px whitespace-nowrap border-b-2 px-3 py-1.5 max-[480px]:px-1.5 ${
                 tab === id
                   ? 'border-blue-600 font-semibold text-blue-700'
                   : 'border-transparent text-slate-500 hover:text-slate-800'

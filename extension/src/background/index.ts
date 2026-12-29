@@ -1121,13 +1121,24 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
       case 'FILL_LIST': {
         const page = await describeTab(msg.tabId);
         const origin = fill.originOf(page?.url);
-        return { origin, title: page?.title, sets: origin ? await fill.listSets(origin) : [] } satisfies FillPage;
+        return { origin, title: page?.title, ...(origin ? await fill.listSets(origin) : { sets: [], folders: [] }) } satisfies FillPage;
       }
       case 'FILL_SAVE':
         await fill.saveSet(msg.set);
         return null;
       case 'FILL_DELETE':
         await fill.deleteSet(msg.id);
+        return null;
+      case 'FILL_MOVE':
+        await fill.moveSet(msg.id, msg.folderId, msg.beforeId);
+        return null;
+      case 'FILL_FOLDER_SAVE':
+        return fill.saveFolder(msg);
+      case 'FILL_FOLDER_DELETE':
+        await fill.deleteFolder(msg.id);
+        return null;
+      case 'FILL_FOLDER_MOVE':
+        await fill.moveFolder(msg.id, msg.beforeId);
         return null;
       case 'FILL_PICK':
         return fill.pick(msg.tabId, holdsTab(msg.tabId), msg.texts);

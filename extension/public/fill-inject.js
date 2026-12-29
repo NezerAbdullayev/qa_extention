@@ -11,7 +11,7 @@
  * It clicks a button only when the user added it to the set as a step (kind 'click', e.g. «Növbəti»).
  */
 (() => {
-  const VERSION = 6;
+  const VERSION = 7;
   if (window.__apiLensFill && window.__apiLensFill.version === VERSION) return;
   if (window.__apiLensFill) window.__apiLensFill.finish();
   const here = () => location.pathname + location.search + location.hash;
@@ -58,6 +58,9 @@
   /** Open parts of dropdowns / calendars: a click there is a part of the field, not a step. */
   const POPUP_SEL =
     '[class*="-select-dropdown"], [class*="-picker-dropdown"], .p-dropdown-panel, .p-multiselect-panel, .p-datepicker, .select2-dropdown, .MuiPickersPopper-root, .MuiDateCalendar-root, .react-datepicker, .react-datepicker-popper, .el-picker-panel, .el-select-dropdown, .flatpickr-calendar, [role="listbox"]';
+  /** A dropdown that holds fields of its own (D14): click «Ünvan» → Bina, Blok, Mənzil … */
+  const PANEL_SEL = '.ant-dropdown, [class*="-dropdown-placement-"]';
+  const TRIGGER_SEL = '[class*="-dropdown-trigger"]';
   const SKIP_TYPES = new Set(['hidden', 'submit', 'button', 'reset', 'image', 'file']);
 
   const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -143,20 +146,78 @@
   }
   const allButtons = () => [...document.querySelectorAll(BUTTON_SEL)].filter((b) => visible(b) && !comboRoot(b));
 
-  function allControls() {
+  // ---- fields inside a dropdown panel (D14): hidden, or not on the page at all, until it is opened
+  /** The panel a field is in — or null (lists of options and calendars are not such panels). */
+  function panelOf(el) {
+    const p = safeClosest(el, PANEL_SEL);
+    return p && !safeClosest(p, POPUP_SEL) && triggerOf(p) ? p : null;
+  }
+  /** What opens the panel: next to it on the page, else (panel put into <body>) the open one. */
+  function triggerOf(panel) {
+    let n = panel.parentElement;
+    for (let i = 0; i < 4 && n && n !== document.body; i++, n = n.parentElement) {
+      const own = [...n.querySelectorAll(TRIGGER_SEL)].filter((t) => !panel.contains(t));
+      if (own.length) return own.length === 1 ? own[0] : null;
+    }
+    if (!visible(panel)) return null;
+    return [...document.querySelectorAll('[class*="-dropdown-open"]')].filter((t) => !panel.contains(t)).at(-1) || null;
+  }
+  const panelFor = (trigger) =>
+    [...document.querySelectorAll(PANEL_SEL)].find((p) => !safeClosest(p, POPUP_SEL) && triggerOf(p) === trigger) || null;
+  const triggerInput = (t) => (safeMatches(t, 'input, textarea') ? t : t.querySelector('input, textarea'));
+  function triggerLabel(t) {
+    const input = triggerInput(t);
+    return input ? labelOf(input) : buttonText(t);
+  }
+  const triggers = () => [...document.querySelectorAll(TRIGGER_SEL)].filter(visible);
+  function describeTrigger(t) {
+    const label = triggerLabel(t);
+    return { label, nth: Math.max(0, triggers().filter((x) => triggerLabel(x) === label).indexOf(t)), css: cssPath(t) };
+  }
+  function findTrigger(o) {
+    const same = o.label ? triggers().filter((t) => triggerLabel(t) === o.label) : [];
+    if (same[o.nth ?? 0]) return same[o.nth ?? 0];
+    try {
+      const t = o.css && document.querySelector(o.css);
+      return t && safeMatches(t, TRIGGER_SEL) && visible(t) && (!o.label || !triggerLabel(t) || triggerLabel(t) === o.label) ? t : null;
+    } catch {
+      return null;
+    }
+  }
+  /** By the trigger's state: a closing panel stays visible until its animation ends. */
+  const isOpen = (t) => safeMatches(t, '[class*="-dropdown-open"]');
+  async function openPanel(trigger) {
+    const shown = () => {
+      const p = panelFor(trigger);
+      return p && visible(p) && isOpen(trigger) ? p : null;
+    };
+    if (!shown()) clickLike(triggerInput(trigger) || trigger);
+    for (let i = 0; i < 25 && !shown(); i++) await sleep(60);
+    return shown();
+  }
+  async function closePanel(trigger) {
+    if (!isOpen(trigger)) return;
+    // not a click outside first: some lists are then closed only by name and stay on the screen
+    clickLike(triggerInput(trigger) || trigger);
+    for (let i = 0; i < 10 && isOpen(trigger); i++) await sleep(60);
+    if (isOpen(trigger)) clickLike(document.body);
+  }
+
+  /** Fields of the page; with `panel` — the fields of that panel, also while it is closed. */
+  function allControls(panel) {
     const out = [];
     const seen = new Set();
     let els;
     try {
-      els = document.querySelectorAll(`input, textarea, select, [contenteditable="true"], ${COMBO_SEL}`);
+      els = (panel || document).querySelectorAll(`input, textarea, select, [contenteditable="true"], ${COMBO_SEL}`);
     } catch {
-      els = document.querySelectorAll('input, textarea, select, [contenteditable="true"]');
+      els = (panel || document).querySelectorAll('input, textarea, select, [contenteditable="true"]');
     }
     for (const el of els) {
       const c = controlOf(el);
       if (!c || seen.has(c)) continue;
       seen.add(c);
-      if (visible(c)) out.push(c);
+      if (panel || (visible(c) && !panelOf(c))) out.push(c);
     }
     return out;
   }
@@ -287,7 +348,8 @@
     if (isButton(c)) return describeClick(c);
     const kind = kindOf(c);
     const label = labelOf(c);
-    const list = controls || allControls();
+    const panel = panelOf(c);
+    const list = panel ? allControls(panel) : controls || allControls();
     const nth = list.filter((x) => x !== c && list.indexOf(x) < list.indexOf(c) && labelOf(x) === label).length;
     const input = c.matches('input, textarea, select') ? c : c.querySelector('input, textarea, select');
     return {
@@ -300,6 +362,7 @@
       kind,
       value: valueOf(c, kind),
       ...(input?.type === 'password' ? { secret: true } : {}),
+      ...(panel ? { open: describeTrigger(triggerOf(panel)) } : {}),
     };
   }
 
@@ -315,13 +378,19 @@
         return null;
       }
     }
-    const controls = allControls();
+    let panel = null;
+    if (f.open) {
+      const t = findTrigger(f.open);
+      panel = t && panelFor(t);
+      if (!panel) return null; // not opened yet
+    }
+    const controls = allControls(panel);
     if (f.label) {
       const same = controls.filter((c) => labelOf(c) === f.label);
       if (same[f.nth ?? 0]) return same[f.nth ?? 0];
     }
     // fallbacks must not land on another field (a form step may reuse the same place)
-    const fits = (c) => !f.label || !labelOf(c) || labelOf(c) === f.label;
+    const fits = (c) => (!panel || panel.contains(c)) && (!f.label || !labelOf(c) || labelOf(c) === f.label);
     const byInput = (test) =>
       controls.find((c) => {
         const input = c.matches('input, textarea, select') ? c : c.querySelector('input, textarea, select');
@@ -572,12 +641,29 @@
     }
   }
 
+  /** D14: the field of a panel, with the panel open; its trigger when that one is still locked. */
+  async function reachInPanel(f, ms) {
+    const end = Date.now() + ms;
+    for (;;) {
+      const t = findTrigger(f.open);
+      const locked = !!t && disabledOf(t);
+      if (t && !locked && (await openPanel(t))) {
+        const c = find(f);
+        if (c) return c;
+      }
+      if (Date.now() > end) return locked ? t : null;
+      await sleep(150);
+    }
+  }
+
   async function fillOne(f, waitMs = 0) {
     if (f.secret && !f.value) return { status: 'no_secret' }; // ⏺ does not write passwords down
     // recorded (D11): what earlier fields bring up / unlock is waited for
-    let c = await findWait(f, f.url ? Math.max(waitMs, 2500) : waitMs);
+    let c = f.open
+      ? await reachInPanel(f, f.url ? Math.max(waitMs, 5500) : waitMs)
+      : await findWait(f, f.url ? Math.max(waitMs, 2500) : waitMs);
     if (!c) return { status: 'missing' };
-    for (let i = 0; f.url && i < 20 && c.isConnected && disabledOf(c); i++) {
+    for (let i = 0; f.url && !f.open && i < 20 && c.isConnected && disabledOf(c); i++) {
       await sleep(150);
       c = find(f) || c;
     }
@@ -643,8 +729,17 @@
     net(); // count the page's API calls from now on
     const out = [];
     let wait = afterStep;
+    /** The panel being filled — closed before a field outside it. */
+    let opened = null;
+    const leavePanel = async () => {
+      const t = opened && findTrigger(opened);
+      opened = null;
+      if (t) await closePanel(t);
+    };
     for (const f of fields) {
       try {
+        if (opened && f.kind !== 'click' && (f.open?.label !== opened.label || f.open?.nth !== opened.nth)) await leavePanel();
+        if (f.open) opened = f.open;
         out.push(await fillOne(f, wait ? (f.url ? 8000 : 4000) : 0));
         wait = f.kind === 'click' || !!f.keep;
       } catch (e) {
@@ -653,12 +748,38 @@
       // what this field started loading (dependent fields) — short when nothing is loading
       await idle(f.kind === 'combo' || f.kind === 'select' ? 6000 : 3000, 150);
     }
+    // a panel with its own button («Təsdiq») stays open: the next step may press it
+    const t = opened && findTrigger(opened);
+    const p = t && panelFor(t);
+    if (p && ![...p.querySelectorAll(BUTTON_SEL)].some(visible)) await leavePanel();
     return out;
   }
 
-  function capture() {
+  /** The fields of a trigger's panel; a panel never opened is opened for a moment to read it. */
+  async function panelControls(trigger, open) {
+    let p = panelFor(trigger);
+    if (p) return allControls(p);
+    if (!open || disabledOf(trigger)) return [];
+    p = await openPanel(trigger);
+    return p ? allControls(p) : [];
+  }
+
+  async function capture() {
     const controls = allControls();
-    return controls
+    /** [field, where it stands on the page] — fields of a panel stand where its trigger is. */
+    const placed = controls.map((c) => [c, c]);
+    const toClose = [];
+    for (const t of triggers()) {
+      const input = triggerInput(t);
+      const shut = !panelFor(t);
+      // only one that shows a value: a menu button must not be pressed
+      const inner = await panelControls(t, !!input && input.readOnly && input.value !== '');
+      if (shut && inner.length) toClose.push(t);
+      for (const c of inner) placed.push([c, t]);
+    }
+    placed.sort(([, a], [, b]) => (a === b ? 0 : a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    const fields = placed
+      .map(([c]) => c)
       .filter((c) => {
         const kind = kindOf(c);
         if (disabledOf(c)) return false;
@@ -667,6 +788,8 @@
         return kind === 'checkbox' || kind === 'radio' ? v === 'true' : v !== '';
       })
       .map((c) => describe(c, controls));
+    for (const t of toClose) await closePanel(t);
+    return fields;
   }
 
   // ---------------------------------------------------------------- page overlay
@@ -725,16 +848,24 @@
         Object.assign(tip.style, { display: 'block', left: `${r.left}px`, top: `${Math.max(0, r.top - 22)}px` });
       };
       const block = (e) => {
+        if (!e.isTrusted) return; // our own click that opens a panel (D14)
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
       };
       const onClick = (e) => {
+        if (!e.isTrusted) return;
         block(e);
         const c = controlOf(e.target) || buttonOf(e.target);
         if (!c) return;
+        const trigger = safeClosest(c, TRIGGER_SEL);
+        if (trigger && c.readOnly && !disabledOf(trigger)) {
+          // «Ünvan» itself cannot be typed into — open it, the fields inside are picked
+          void openPanel(trigger);
+          return;
+        }
         const f = describe(c);
-        const same = picked.findIndex((p) => p.css === f.css && p.label === f.label);
+        const same = picked.findIndex((p) => p.css === f.css && p.label === f.label && p.open?.css === f.open?.css);
         if (same >= 0) picked[same] = f;
         else {
           picked.push(f);
@@ -802,6 +933,8 @@
     function check() {
       const a = active;
       if (!a || !a.c.isConnected) return;
+      // «Ünvan» only shows what was typed in its panel — those fields are written down (D14)
+      if (a.c.readOnly && safeClosest(a.c, TRIGGER_SEL)) return;
       const now = valueOf(a.c, a.kind);
       if (a.resync) {
         a.resync = false;

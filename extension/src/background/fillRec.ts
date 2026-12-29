@@ -5,6 +5,7 @@
  */
 import { evaluate } from './postman';
 import { originOf, saveSet } from './fill';
+import { samePanel } from '../shared/fillFile';
 import type { FillField, FillRec, FillSet } from '../shared/types';
 
 export const REC_BINDING = '__apiLensFillEmit';
@@ -39,6 +40,7 @@ function persist(): Promise<void> {
 const same = (a: FillField, b: PageField) =>
   a.kind === b.kind &&
   a.url === b.url &&
+  samePanel(a, b) &&
   (a.label !== '' && b.label !== '' ? a.label === b.label && a.nth === b.nth : !!a.css && a.css === b.css);
 
 function add(list: PageField[]): void {

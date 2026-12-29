@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.21.3] — 2026-12-29
+### Fixed
+- F-014 Doldur: klikləyəndə içində **öz sahələri açılan** sahə («Ünvan» → Bina, Blok, Mənzil …) oxunmurdu və doldurulmurdu. İndi ⤓, 🎯 və ⏺ içəridəki sahələri götürür («Ünvan › Bina»), ▶ paneli özü açıb doldurur və bağlayır (D14). Bu sahələr olan köhnə dəstlər yenidən yazılmalıdır.
+
 ## [2.21.2] — 2026-12-24
 ### Fixed
 - F-014 Doldur: ⏺ ilə yazılmış dəst başqa müraciətdə **köhnə müraciətin URL-inə** (`task-id`, `reg-number`) qayıdırdı. İndi addımın yolu dəstdən, nömrələr açıq olan səhifədən götürülür; nömrə açıq səhifədə yoxdursa, heç yerə keçmir və müraciəti açmağı xahiş edir (D13).

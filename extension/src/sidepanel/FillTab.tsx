@@ -13,7 +13,7 @@ import type {
 } from '../shared/types';
 import { activeTabId } from './activeTab';
 import { download, fileStamp, safeFileName } from './download';
-import { exportFillSets, freeSetName, isSecretField, parseFillFile } from '../shared/fillFile';
+import { exportFillSets, freeSetName, isSecretField, parseFillFile, samePanel } from '../shared/fillFile';
 
 /**
  * F-014 "Doldur" tab: pick form fields on the page (🎯) or take every filled one (⤓), keep them
@@ -47,6 +47,9 @@ const btn =
   'shrink-0 rounded border border-slate-300 px-2 py-1 text-slate-600 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white disabled:pointer-events-none disabled:opacity-40';
 const iconBtn = 'shrink-0 rounded px-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30';
 
+/** D14: «Ünvan › Bina» — a field inside a dropdown panel. */
+const labelText = (f: FillField) => [f.open?.label, f.label].filter(Boolean).join(' › ');
+
 const currentKey = (origin: string) => `fill.current.${origin}`;
 
 /**
@@ -56,6 +59,7 @@ const currentKey = (origin: string) => `fill.current.${origin}`;
 const sameField = (a: FillField, b: FillField) => {
   // a ⏭ step is never merged: «Növbəti» of step 2 is another step than «Növbəti» of step 1
   if (a.kind === 'click' || b.kind === 'click') return false;
+  if (!samePanel(a, b)) return false;
   if (a.label !== '' && b.label !== '') return a.label === b.label && a.nth === b.nth;
   return !!a.css && a.css === b.css;
 };
@@ -589,10 +593,10 @@ export function FillTab(props: { rec: FillRec | null; onToast: (text: string, ki
                   </span>
                   <button
                     onClick={() => void locate(f)}
-                    title={`${f.label || t('fill_no_label')} — ${t('fill_locate')}`}
+                    title={`${labelText(f) || t('fill_no_label')} — ${t('fill_locate')}`}
                     className="w-[38%] shrink-0 truncate text-left hover:text-blue-700 hover:underline"
                   >
-                    {f.label || <span className="text-slate-400">{t('fill_no_label')}</span>}
+                    {labelText(f) || <span className="text-slate-400">{t('fill_no_label')}</span>}
                   </button>
                   {f.kind === 'click' ? (
                     <span className="min-w-0 flex-1 truncate text-slate-400" title={t('fill_click_hint')}>
@@ -719,7 +723,7 @@ function RecSteps({ fields }: { fields: FillField[] }) {
           <span className="w-4 shrink-0 text-center text-slate-400" title={t(`fill_kind_${f.kind}`)}>
             {KIND_ICON[f.kind]}
           </span>
-          <span className="w-[38%] shrink-0 truncate">{f.label || t('fill_no_label')}</span>
+          <span className="w-[38%] shrink-0 truncate">{labelText(f) || t('fill_no_label')}</span>
           <span className="min-w-0 flex-1 truncate font-mono text-slate-500">
             {f.secret ? t('fill_rec_secret') : f.kind === 'click' ? '' : f.search ? `🔍 ${f.search} → ${f.value}` : f.value}
           </span>

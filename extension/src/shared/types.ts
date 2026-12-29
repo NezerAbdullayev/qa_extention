@@ -217,6 +217,8 @@ export interface FillField {
   search?: string;
   /** D11 ⏺: a clicked element that is not a button / link (card, row …) — its tag name. */
   tag?: string;
+  /** D14: the field is inside a dropdown panel — what has to be clicked to open it. */
+  open?: { label: string; nth: number; css?: string };
 }
 
 /** F-014 D5: named list of fields of one site. */

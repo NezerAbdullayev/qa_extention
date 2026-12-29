@@ -104,6 +104,14 @@ Məs. `Test obyekti {{random.number:3}}`. Tanınmayan `{{…}}` olduğu kimi qal
 - Yazma müraciət yaradan səhifədən başlayıbsa, başlanğıc URL-də nömrə olmur — ▶ hər dəfə yeni müraciət yaradır və yeni nömrə ilə davam edir.
 - Kod: `shared/fillUrl.ts`.
 
+### D14 — Açılan panelin içindəki sahələr (2.21.3)
+- «Ünvan» kimi sahə özü `readonly`-dir: klikləyəndə panel açılır və dəyərlər oradakı sahələrə yazılır (Bina, Blok, Mənzil …). Dəstdə hər biri ayrıca sətirdir — «Ünvan › Bina»; paneli açan element `FillField.open`-da saxlanılır.
+- **⤓** panel bağlı olsa da oxuyur; hələ heç açılmayıbsa və sahədə dəyər varsa, bir anlıq açıb bağlayır.
+- **🎯** «Ünvan»a klik paneli açır, sonra içəridəki sahələr seçilir.
+- **▶** paneli açır (kilidlidirsə, açılmasını gözləyir), doldurur və bağlayır. İçində düymə olan panel açıq qalır — növbəti addım o düymə ola bilər.
+- Tanınan panellər: Ant Design dropdown-u (istənilən prefikslə, məs. `.vis-dropdown`).
+- 2.21.3-dən əvvəl yazılmış dəstlərdə `open` yoxdur — bu sahələr yenidən götürülməlidir.
+
 ## Mərhələlər
 1. **Bu versiya (2.16.0):** D1–D8 — seçmək, hamısını götürmək, mətn / tarix / select / açılan siyahı / checkbox, dəstlər, generatorlar.
 2. **2.17.0:** çox addımlı forma (D9) ✅. **2.17.1:** sahələrin sırasını ⠿ ilə sürükləmək ✅. **2.18.0:** dəstlərin ⬇ Export / ⬆ Import-u (D10) ✅.

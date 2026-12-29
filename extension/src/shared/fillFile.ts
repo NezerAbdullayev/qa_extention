@@ -28,6 +28,10 @@ interface FillFile {
 
 export const isSecretField = (f: Pick<FillField, 'secret' | 'label'>) => !!f.secret || SECRET_LABEL.test(f.label);
 
+/** D14: both are in the same dropdown panel, or both in none. */
+export const samePanel = (a: Pick<FillField, 'open'>, b: Pick<FillField, 'open'>) =>
+  a.open?.label === b.open?.label && a.open?.nth === b.open?.nth;
+
 export function exportFillSets(sets: FillSet[]): string {
   const file: FillFile = {
     format: FILL_FILE_FORMAT,
@@ -51,6 +55,13 @@ const str = (v: unknown): v is string => typeof v === 'string';
 /** A path of the open site only — a file must not send ▶ to another site ("//host"). */
 const isPath = (v: unknown): v is string => str(v) && /^\/(?![/\\])/.test(v);
 
+function readOpen(v: unknown): FillField['open'] {
+  const o = v as Partial<NonNullable<FillField['open']>> | null | undefined;
+  if (!o || !str(o.label)) return undefined;
+  const nth = Number.isInteger(o.nth) && (o.nth as number) >= 0 ? (o.nth as number) : 0;
+  return { label: o.label.slice(0, 200), nth, ...(str(o.css) ? { css: o.css } : {}) };
+}
+
 /** Reads a file; bad fields are dropped (not the whole file), new ids are given. */
 export function parseFillFile(text: string): FillImport {
   let data: unknown;
@@ -69,6 +80,7 @@ export function parseFillFile(text: string): FillImport {
     for (const rf of s.fields as unknown[]) {
       const f = rf as Partial<FileField> | null;
       if (!f || !str(f.label) || !str(f.value) || !KINDS.includes(f.kind as FillKind)) continue;
+      const open = readOpen(f.open);
       fields.push({
         id: crypto.randomUUID(),
         label: f.label.slice(0, 200),
@@ -83,6 +95,7 @@ export function parseFillFile(text: string): FillImport {
         ...(str(f.search) ? { search: f.search } : {}),
         ...(isPath(f.url) ? { url: f.url } : {}),
         ...(str(f.tag) && /^[a-z][a-z0-9-]*$/i.test(f.tag) ? { tag: f.tag } : {}),
+        ...(open ? { open } : {}),
       });
     }
     sets.push({ name: str(s.name) && s.name.trim() ? s.name.trim().slice(0, 100) : 'Import', ...(isPath(s.startUrl) ? { startUrl: s.startUrl } : {}), fields });

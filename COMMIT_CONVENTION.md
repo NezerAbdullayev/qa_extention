@@ -117,7 +117,7 @@ feat(postman): always allow adding, gate only send
 3. Versiya artırılıb — düzgün pillə ilə (çox kiçik +0.0.1 / orta +0.1 / köklü +1)?
 4. `CHANGELOG.md` / `PROGRESS.md` yenilənib?
 5. Başlıq: ingiliscə, 4–7 söz, əmr forması, nöqtəsiz?
-6. Commit-dən sonra: `git push origin main`.
+6. Commit-dən sonra: `git push origin develop`.
 
 ---
 

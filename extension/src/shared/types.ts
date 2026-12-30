@@ -335,39 +335,6 @@ export interface WatchItem {
   ts: number;
 }
 
-/** A request saved with 💾 (F-003). Stored in IndexedDB → `savedApis`; never auto-deleted. */
-export interface SavedApi {
-  /** Own unique id (UUID) — independent of the CDP requestId. */
-  id: string;
-  /** Unique (case-insensitive) user name, or a random 6-digit number. */
-  name: string;
-  /** Epoch ms. */
-  savedAt: number;
-  /** Page the request was recorded on. */
-  source?: { title: string; url: string };
-  /** Full copy of the captured request at save time. */
-  request: RequestRecord;
-}
-
-/** Light list item for the "Saxlanmışlar" tab. */
-export interface SavedApiSummary {
-  id: string;
-  name: string;
-  savedAt: number;
-  url: string;
-  method: string;
-  status?: number;
-  failed?: string;
-}
-
-export function toSummary(s: SavedApi): SavedApiSummary {
-  const { url, method, status, failed } = s.request;
-  return { id: s.id, name: s.name, savedAt: s.savedAt, url, method, status, failed };
-}
-
-export type SaveResult =
-  { ok: true; saved: SavedApiSummary } | { ok: false; error: 'duplicate' | 'not_found' };
-
 /** Messages: side panel → background */
 export type PanelMessage =
   | { type: 'GET_STATE' }
@@ -382,9 +349,9 @@ export type PanelMessage =
   | { type: 'STOP' }
   /** Open the panel in a separate window (or focus it if already open). */
   | { type: 'POP_OUT' }
-  /** ✕: stop recording and delete the unsaved "Network" list (saved APIs stay). */
+  /** ✕: stop recording and delete the unsaved "Network" list. */
   | { type: 'CLEAR_RECORDING' }
-  /** 🚫 Təmizlə: empty the "Network" list only; recording state and saved APIs untouched. */
+  /** 🚫 Təmizlə: empty the "Network" list only; recording state untouched. */
   | { type: 'RESET_LIST' }
   // ---- F-010 watcher ("State" tab) — only its own button turns it on / off
   | { type: 'START_WATCH'; tabId: number }
@@ -392,8 +359,8 @@ export type PanelMessage =
   /** Is this tab a local page (localhost …)? Decides whether the "State" tab is shown. */
   | { type: 'IS_LOCAL_TAB'; tabId: number }
   // ---- F-011 Postman tab — only its own button enables / disables it
-  /** ✈ in "Network" (request id) or "Saxlanmışlar" (saved API id). */
-  | { type: 'POSTMAN_ADD'; from: 'record' | 'saved'; id: string }
+  /** ✈ in "Network" (request id). */
+  | { type: 'POSTMAN_ADD'; id: string }
   | { type: 'POSTMAN_GET'; id: string }
   | { type: 'POSTMAN_UPDATE'; id: string; request: PostmanRequest }
   | { type: 'POSTMAN_RESET'; id: string }
@@ -459,20 +426,13 @@ export type PanelMessage =
   /** R13: forget the group's variables (and its last run). */
   | { type: 'POSTMAN_VARS_CLEAR'; id: string }
   /** F-002: HAR of the last recording. */
-  | { type: 'EXPORT_HAR' }
-  // ---- F-003 saved APIs
-  | { type: 'SAVE_API'; requestId: string; name: string }
-  | { type: 'LIST_SAVED' }
-  | { type: 'GET_SAVED'; id: string }
-  | { type: 'RENAME_SAVED'; id: string; name: string }
-  | { type: 'DELETE_SAVED'; id: string }
-  | { type: 'DELETE_ALL_SAVED' };
+  | { type: 'EXPORT_HAR' };
 
 /** Port the panel keeps open while it is visible; disconnect = panel closed (D15). */
 export const PANEL_PORT = 'api-lens-panel';
 
 /** Messages: background → side panel (broadcast) */
-export type BackgroundMessage = { type: 'STATE'; state: RecorderState } | { type: 'SAVED_CHANGED' };
+export type BackgroundMessage = { type: 'STATE'; state: RecorderState };
 
 export function toRow(r: RequestRecord): RequestRow {
   const { id, rev, seq, url, method, type, status, failed, startedAt, durationMs } = r;

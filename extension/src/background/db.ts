@@ -1,15 +1,15 @@
 /**
  * IndexedDB storage (F-001, F-003, NFR-02).
  *  - `requests`  — current recording; cleared on every Start (Session #2, Q12).
- *  - `savedApis` — requests saved with 💾; never cleared automatically (Session #3, Q3).
+ *  - `savedApis` — not used since 2.23.0 (the "Saxlanmışlar" tab was removed); its data is kept.
  *  - `settings`  — small key → value data kept forever (F-011 R10: Postman token, R11: Postman groups).
  * The MV3 service worker can be suspended; everything is written here immediately.
  */
-import type { RequestRecord, SavedApi } from '../shared/types';
+import type { RequestRecord } from '../shared/types';
 
 const DB_NAME = 'api-lens';
 const DB_VERSION = 3;
-type StoreName = 'requests' | 'savedApis' | 'settings';
+type StoreName = 'requests' | 'settings';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -57,19 +57,6 @@ export const db = {
       all.sort((a, b) => a.seq - b.seq),
     ),
   clear: () => run('requests', 'readwrite', (s) => s.clear()).then(() => undefined),
-};
-
-/** Saved APIs (F-003). Newest first. */
-export const savedDb = {
-  put: (item: SavedApi) => run('savedApis', 'readwrite', (s) => s.put(item)).then(() => undefined),
-  get: (id: string) => run<SavedApi | undefined>('savedApis', 'readonly', (s) => s.get(id)),
-  getAll: () =>
-    run<SavedApi[]>('savedApis', 'readonly', (s) => s.getAll()).then((all) =>
-      all.sort((a, b) => b.savedAt - a.savedAt),
-    ),
-  delete: (id: string) => run('savedApis', 'readwrite', (s) => s.delete(id)).then(() => undefined),
-  /** Only on the user's explicit "Hamısını sil" (confirmed). */
-  clear: () => run('savedApis', 'readwrite', (s) => s.clear()).then(() => undefined),
 };
 
 /** Small key → value settings, kept forever (F-011 R10: Postman token, R11: Postman groups). */

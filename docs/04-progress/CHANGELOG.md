@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.23.0] — 2026-12-30
+### Removed
+- F-003: **"Saxlanmışlar" tab-ı** və Network sətrindəki "Yadda saxla" düyməsi çıxarıldı (istifadəçi qərarı). Əvvəl saxlanmış API-lər bazada (`savedApis`) qalır, amma göstərilmir. Network-də ⇄ Müqayisə və ✈ Postman eyni qalır.
+
 ## [2.22.0] — 2026-12-29
 ### Added
 - F-014 Avto-doldurma: **📁 qovluqlar** (D15) — bir qovluqda bir neçə dəst; sürükləməklə və ya dəstin içindəki siyahıdan köçürülür. Qovluq bütöv Export olunur, Import qovluğu bərpa edir.

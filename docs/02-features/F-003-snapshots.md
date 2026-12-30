@@ -1,5 +1,7 @@
 # F-003 — API yadda saxlama
 
+> **❌ Çıxarılıb (2.23.0, 2026-12-30)** — istifadəçi qərarı. "Saxlanmışlar" tab-ı və "Yadda saxla" düyməsi artıq yoxdur; köhnə məlumat `savedApis` store-unda qalır. Aşağıdakı mətn tarixçə üçündür.
+
 **Status:** 🔵 Hazırlanır · **Mərhələ:** MVP · **Tələblər:** FR-07, FR-10 · **Qərarlar:** [Sessiya #3](../06-qa-sessions/2026-11-04-session-3.md)
 
 ## Niyə

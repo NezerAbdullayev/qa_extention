@@ -3,7 +3,7 @@ import { buildPayload, decodeBase64Text } from '../shared/format';
 import { t } from '../shared/i18n';
 import { JsonTree } from './JsonTree';
 import { ResizableBox } from './ResizableBox';
-import type { PanelMessage, RequestRecord, RequestRow, SavedApi } from '../shared/types';
+import type { PanelMessage, RequestRecord, RequestRow } from '../shared/types';
 
 /**
  * Request details (F-008, Session #2 Q5 / 5a / 5c):
@@ -31,24 +31,6 @@ export function RequestDetail({ row, variant = 'inline' }: { row: RequestRow; va
       cancelled = true;
     };
   }, [row.id, row.rev]);
-
-  return <DetailBox detail={detail} variant={variant} />;
-}
-
-/** Details of a saved API ("Saxlanmışlar" tab, F-003). */
-export function SavedDetail({ id, variant = 'inline' }: { id: string; variant?: Variant }) {
-  const [detail, setDetail] = useState<RequestRecord | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const msg: PanelMessage = { type: 'GET_SAVED', id };
-    chrome.runtime.sendMessage(msg).then((s: SavedApi | null) => {
-      if (!cancelled) setDetail(s?.request ?? null);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
 
   return <DetailBox detail={detail} variant={variant} />;
 }

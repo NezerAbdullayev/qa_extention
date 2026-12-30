@@ -15,7 +15,6 @@
 import { caseLabel } from '../shared/cases';
 import { db, settingsDb } from './db';
 import { buildHar } from '../shared/har';
-import { deleteAllSaved, deleteSaved, getSaved, listSaved, renameSaved, saveApi } from './saved';
 import type {
   BackgroundMessage,
   Headers,
@@ -132,7 +131,7 @@ function schedulePersistGrouped(): void {
       .catch((err) => console.error('[API Lens] saving Postman groups failed', err));
   }, 300);
 }
-/** R10 🔑 token — kept in IndexedDB (`settings`), like saved APIs: never cleared automatically. */
+/** R10 🔑 token — kept in IndexedDB (`settings`): never cleared automatically. */
 // R13 ▶ group runs (memory only) and the groups asked to stop (■).
 const postmanRuns = new Map<string, PostmanRun>();
 const runStops = new Set<string>();
@@ -246,12 +245,6 @@ function snapshot(): RecorderState {
 
 let broadcastTimer: ReturnType<typeof setTimeout> | undefined;
 /** Coalesce bursts of CDP events into one message (~20 fps). */
-/** Tell every open panel (side panel + separate window) to reload the saved list. */
-function notifySavedChanged(): void {
-  const msg: BackgroundMessage = { type: 'SAVED_CHANGED' };
-  chrome.runtime.sendMessage(msg).catch(() => {});
-}
-
 function scheduleBroadcast(): void {
   if (broadcastTimer !== undefined) return;
   broadcastTimer = setTimeout(() => {
@@ -314,7 +307,7 @@ const ready: Promise<void> = (async () => {
 
 // ---------------------------------------------------------------- start / stop
 
-/** Forgets the current (unsaved) recording: memory + IndexedDB `requests`. Saved APIs stay. */
+/** Forgets the current (unsaved) recording: memory + IndexedDB `requests`. */
 async function clearRecords(): Promise<void> {
   records.clear();
   extraRequestHeaders.clear();
@@ -774,7 +767,7 @@ chrome.debugger.onDetach.addListener((source) => {
 /**
  * Every open panel (side panel or separate window) holds a port. When the last one closes —
  * however it was closed, incl. Chrome's own "Close side panel" — the recording stops and the
- * unsaved "Network" list is deleted. Saved APIs stay. A short grace period keeps the data when
+ * unsaved "Network" list is deleted. A short grace period keeps the data when
  * the panel only moves (⧉ pop out / ⇥ dock / reload): the new panel connects within it.
  */
 const CLOSE_GRACE_MS = 3000;
@@ -848,10 +841,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
 
       // ---- F-011 Postman tab
       case 'POSTMAN_ADD': {
-        const record =
-          msg.from === 'record'
-            ? (records.get(msg.id) ?? (await db.get(msg.id)))
-            : (await getSaved(msg.id))?.request;
+        const record = records.get(msg.id) ?? (await db.get(msg.id));
         if (!record) return { ok: false };
         const request = toPostmanRequest(record);
         const item: PostmanItem = {
@@ -1167,32 +1157,6 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         const host = hostOf(target?.url ?? list[0]?.url ?? '') || 'api-lens';
         return { har, host };
       }
-
-      // ---- F-003 saved APIs
-      case 'SAVE_API': {
-        const record = records.get(msg.requestId) ?? (await db.get(msg.requestId));
-        if (!record) return { ok: false, error: 'not_found' };
-        const result = await saveApi(record, msg.name, target);
-        if (result.ok) notifySavedChanged();
-        return result;
-      }
-      case 'LIST_SAVED':
-        return listSaved();
-      case 'GET_SAVED':
-        return (await getSaved(msg.id)) ?? null;
-      case 'RENAME_SAVED': {
-        const result = await renameSaved(msg.id, msg.name);
-        if (result.ok) notifySavedChanged();
-        return result;
-      }
-      case 'DELETE_SAVED':
-        await deleteSaved(msg.id);
-        notifySavedChanged();
-        return null;
-      case 'DELETE_ALL_SAVED':
-        await deleteAllSaved();
-        notifySavedChanged();
-        return null;
     }
   };
   // R11: any Postman change → write the grouped items to IndexedDB (debounced).

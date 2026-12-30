@@ -54,9 +54,9 @@ extension/
 - ✅ Yalnız XHR / Fetch, canlı siyahı: ad · method · status · müddət
 - ✅ Açılan qutu: URL · method · status · Payload · Response (headers göstərilmir) (JSON, max 300px, bir neçəsi eyni anda açıq) — F-008
 - ✅ JSON görünüşü DevTools Preview kimi açılan ağacdır (`JsonTree.tsx`)
-- ✅ 💾 Yadda saxla: ad popup-u (boş → 6 rəqəmli ad, təkrar ad qadağan), **Network / Saxlanmışlar** tab-ları, adını dəyiş, sil — F-003
+- ❌ 💾 Yadda saxla / Saxlanmışlar tab-ı — F-003 (2.23.0-da çıxarıldı)
 - ✅ Sabit extension ID (`manifest.json` → `key`): `aihlikhdadfldanjagdcalplpjklijhd`
-- ✅ Müqayisə — F-004 (Saxlanmışlar → 2 API seç → ⇄ Müqayisə et)
+- ✅ Müqayisə — F-004 (Network → 2 API seç → ⇄ Müqayisə et)
 - ✅ HAR export — F-002 (Stop → ⬇ HAR)
 - ⬜ Masking — F-005
 - ✅ Headers (ExtraInfo ilə, Cookie / Set-Cookie daxil), payload, response body (≤ 5 MB), IndexedDB-yə yazma və service worker yenidən başlayanda bərpa — F-001

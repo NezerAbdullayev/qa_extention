@@ -39,7 +39,7 @@ const MODULE_MIME = 'application/x-apilens-module';
 type DropTarget = { kind: 'before' | 'after' | 'into'; id: string } | { kind: 'ungroup' } | null;
 
 /**
- * F-011 "Postman" tab: requests sent here with ✈ (from "Network" / "Saxlanmışlar", always
+ * F-011 "Postman" tab: requests sent here with ✈ (from "Network", always
  * possible) — edit and send again from inside the page of the active tab. The
  * ungrouped list lives in memory and is gone when the panel closes.
  * 🔑 Token (R10) finds the app's token, keeps it forever and applies it to every request.

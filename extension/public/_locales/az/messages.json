@@ -68,9 +68,6 @@
   "list_failed": {
     "message": "(failed)"
   },
-  "list_save": {
-    "message": "Yadda saxla"
-  },
   "list_checked": {
     "message": "Seçilib: $COUNT$",
     "placeholders": {
@@ -151,87 +148,11 @@
       }
     }
   },
-  "tab_saved": {
-    "message": "Saxlanmışlar ($COUNT$)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "save_title": {
-    "message": "API-ni yadda saxla"
-  },
-  "save_submit": {
-    "message": "Saxla"
-  },
-  "save_name_label": {
-    "message": "Ad"
-  },
-  "save_name_placeholder": {
-    "message": "API üçün ad yazın"
-  },
-  "save_name_hint": {
-    "message": "Boş qalsa avtomatik 6 rəqəmli nömrə veriləcək."
-  },
-  "save_error_duplicate": {
-    "message": "Bu ad artıq var — başqa ad yazın."
-  },
   "save_error_failed": {
     "message": "Saxlamaq alınmadı."
   },
-  "save_done": {
-    "message": "Saxlanıldı: $NAME$",
-    "placeholders": {
-      "name": {
-        "content": "$1"
-      }
-    }
-  },
-  "saved_empty": {
-    "message": "Hələ saxlanmış API yoxdur. \"Network\" tab-ında sətirdəki \"Yadda saxla\" düyməsini basın."
-  },
   "saved_select": {
     "message": "Seç"
-  },
-  "saved_rename": {
-    "message": "Adını dəyiş"
-  },
-  "saved_rename_title": {
-    "message": "Adını dəyiş"
-  },
-  "saved_renamed": {
-    "message": "Ad dəyişdi: $NAME$",
-    "placeholders": {
-      "name": {
-        "content": "$1"
-      }
-    }
-  },
-  "saved_delete": {
-    "message": "Sil"
-  },
-  "saved_deleted": {
-    "message": "Silindi: $NAME$",
-    "placeholders": {
-      "name": {
-        "content": "$1"
-      }
-    }
-  },
-  "saved_delete_all": {
-    "message": "Hamısını sil"
-  },
-  "saved_delete_all_confirm": {
-    "message": "Bütün saxlanmışlar ($COUNT$) silinsin?",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "saved_deleted_all": {
-    "message": "Bütün saxlanmış API-lər silindi"
   },
   "theme_light": {
     "message": "İşıqlı rejimə keç"
@@ -252,7 +173,7 @@
     "message": "Geri"
   },
   "compare_back_hint": {
-    "message": "Saxlanmışlar siyahısına qayıt (Esc)"
+    "message": "Network siyahısına qayıt (Esc)"
   },
   "compare_body_only": {
     "message": "yalnız response body"
@@ -458,7 +379,7 @@
     }
   },
   "postman_empty": {
-    "message": "Siyahı boşdur. Network və ya Saxlanmışlar-da ✈ basın."
+    "message": "Siyahı boşdur. Network-də ✈ basın."
   },
   "postman_add": {
     "message": "Postman-a göndər"
@@ -512,7 +433,7 @@
     "message": "Sorğu aktiv tab-ın içindən gedir: həmin tab-da bu API-ni çağıran sayt açıq olmalıdır (CORS / login üçün)."
   },
   "postman_help_1": {
-    "message": "Network və ya Saxlanmışlar-da sətirdəki ✈ düyməsini basın — request bu siyahıya düşür (həmişə mümkündür)."
+    "message": "Network-də sətirdəki ✈ düyməsini basın — request bu siyahıya düşür (həmişə mümkündür)."
   },
   "postman_help_2": {
     "message": "Sətrə klikləyin: method, URL, header-ləri və body-ni dəyişin. Dəyişikliklər yadda qalır; 💾 hazırkı vəziyyəti saxlayır, ↺ son saxlanılana qaytarır (💾 basılmayıbsa — ilkin sorğuya)."

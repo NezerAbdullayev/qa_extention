@@ -2,17 +2,15 @@ import { t } from '../shared/i18n';
 import type { PanelMessage, ToastKind } from '../shared/types';
 
 /**
- * F-011 ✈ "Postman-a göndər" — in "Network" and "Saxlanmışlar" rows, next to 💾 and styled the
- * same. Always shown (R7).
+ * F-011 ✈ "Postman-a göndər" — in "Network" rows. Always shown (R7).
  * Result on screen: green toast on success, red one if it could not be added.
  */
 export function PostmanButton(props: {
-  from: 'record' | 'saved';
   id: string;
   onToast: (text: string, kind?: ToastKind) => void;
 }) {
   const add = async () => {
-    const msg: PanelMessage = { type: 'POSTMAN_ADD', from: props.from, id: props.id };
+    const msg: PanelMessage = { type: 'POSTMAN_ADD', id: props.id };
     const res = (await chrome.runtime.sendMessage(msg).catch(() => null)) as { ok: boolean } | null;
     if (res?.ok) props.onToast(`✓ ${t('postman_added')}`, 'success');
     else props.onToast(t('postman_add_failed'), 'error');

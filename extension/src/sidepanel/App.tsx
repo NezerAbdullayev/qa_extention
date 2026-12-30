@@ -1,21 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { t } from '../shared/i18n';
 import { requestName } from '../shared/requestName';
-import type { PanelMessage, RequestRow, SaveResult, ToastKind } from '../shared/types';
+import type { PanelMessage, RequestRow, ToastKind } from '../shared/types';
 import type { Har } from '../shared/har';
 import { download, fileStamp, safeFileName } from './download';
 import { CompareView } from './CompareView';
 import { RequestDetail } from './RequestDetail';
 import { useRecorder } from './useRecorder';
-import { NameDialog } from './NameDialog';
-import { SavedList } from './SavedList';
 import { WatchTab } from './WatchTab';
 import { FillTab } from './FillTab';
 import { PostmanTab, TokenButton } from './PostmanTab';
 import { PostmanButton } from './PostmanButton';
 import { isLocalUrl } from '../shared/isLocalUrl';
 import { useActiveTabLocal } from './activeTab';
-import { useSaved } from './useSaved';
 import { usePanelPresence } from './usePanelPresence';
 import { useTheme } from './useTheme';
 import { useSplitLayout } from './useSplitLayout';
@@ -32,13 +29,11 @@ function hostOf(url: string): string {
 export function App() {
   const { state, start, stop } = useRecorder();
   const { popOut, dock } = useWindowMode();
-  const saved = useSaved();
   const { theme, toggle: toggleTheme } = useTheme();
   usePanelPresence(); // panel closed in any way → unsaved recording is cleared (D15)
 
-  // F-003: tabs, save dialog, toast notification.
-  const [tab, setTab] = useState<'record' | 'saved' | 'state' | 'postman' | 'fill'>('record');
-  const [saving, setSaving] = useState<RequestRow | null>(null);
+  // Tabs, toast notification.
+  const [tab, setTab] = useState<'record' | 'state' | 'postman' | 'fill'>('record');
   // Toasts stack (newest at the bottom), each one disappears on its own timer.
   const [toasts, setToasts] = useState<{ id: number; text: string; kind?: ToastKind }[]>([]);
   const toastSeq = useRef(0);
@@ -52,7 +47,7 @@ export function App() {
   }, []);
   const count = state.requests.length;
   // F-011: ✈ "Postman-a göndər" in "Network" rows — always shown.
-  const postmanBtn = (id: string) => <PostmanButton from="record" id={id} onToast={showToast} />;
+  const postmanBtn = (id: string) => <PostmanButton id={id} onToast={showToast} />;
   // F-010: State tab only for a local page (localhost / 127.0.0.1); otherwise hidden.
   // F-010: "State" tab only for a local page — the active tab, the recorded one, or the one
   // already being watched (so it can always be turned off); otherwise hidden.
@@ -62,7 +57,7 @@ export function App() {
     if (!showState && tab === 'state') setTab('record');
   }, [showState, tab]);
 
-  // ✕: the unsaved "Network" list is deleted (recording stops); saved APIs stay (D15).
+  // ✕: the unsaved "Network" list is deleted (recording stops, D15).
   const closePanel = async () => {
     const msg: PanelMessage = { type: 'CLEAR_RECORDING' };
     try {
@@ -103,8 +98,7 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedRow = state.requests.find((r) => r.id === selectedId);
 
-  // F-004 in the "Network" tab: compare two requests of the current recording (only these —
-  // the "Saxlanmışlar" tab has its own compare for saved APIs). A = checked first, B = second.
+  // F-004 in the "Network" tab: compare two requests of the current recording. A = checked first, B = second.
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [comparing, setComparing] = useState<[string, string] | null>(null);
   const closeCompare = useCallback(() => setComparing(null), []);
@@ -212,12 +206,12 @@ export function App() {
       </header>
 
       <>
-        {/* Tabs (F-003, Session #3 Q1; F-010, F-011, F-014): Network | Saxlanmışlar | State | Postman | Avto-doldurma.
+        {/* Tabs (F-010, F-011, F-014): Network | State | Postman | Avto-doldurma.
             Always right under the header, so they never move when the tab changes. */}
         <nav className="flex flex-wrap border-b border-slate-200 px-2 text-xs max-[480px]:px-1" role="tablist">
           {(showState
-            ? (['record', 'saved', 'state', 'postman', 'fill'] as const)
-            : (['record', 'saved', 'postman', 'fill'] as const)
+            ? (['record', 'state', 'postman', 'fill'] as const)
+            : (['record', 'postman', 'fill'] as const)
           ).map((id) => (
             <button
               key={id}
@@ -232,13 +226,11 @@ export function App() {
             >
               {id === 'record'
                 ? t('tab_record', String(count))
-                : id === 'saved'
-                  ? t('tab_saved', String(saved.items.length))
-                  : id === 'state'
-                    ? t('tab_state', String(state.watched.length))
-                    : id === 'postman'
-                      ? t('tab_postman', String(state.postman.length))
-                      : t('tab_fill')}
+                : id === 'state'
+                  ? t('tab_state', String(state.watched.length))
+                  : id === 'postman'
+                    ? t('tab_postman', String(state.postman.length))
+                    : t('tab_fill')}
             </button>
           ))}
         </nav>
@@ -296,13 +288,9 @@ export function App() {
           <main className="min-h-0 flex-1">
             <WatchTab active={state.watchActive} items={state.watched} />
           </main>
-        ) : tab === 'saved' ? (
-          <main className="min-h-0 flex-1">
-            <SavedList items={saved.items} onToast={showToast} />
-          </main>
         ) : comparing ? (
           <main className="min-h-0 flex-1">
-            <CompareView source="record" ids={comparing} onBack={closeCompare} />
+            <CompareView ids={comparing} onBack={closeCompare} />
           </main>
         ) : count === 0 ? (
           <main className="flex min-h-0 flex-1 flex-col">
@@ -330,7 +318,6 @@ export function App() {
                       onToggle={() => setSelectedId(r.id === selectedId ? null : r.id)}
                       checked={checked.has(r.id)}
                       onCheck={() => toggleChecked(r.id)}
-                      onSave={() => setSaving(r)}
                       postman={postmanBtn(r.id)}
                     />
                   ))}
@@ -375,7 +362,6 @@ export function App() {
                     onToggle={() => toggleRow(r.id)}
                     checked={checked.has(r.id)}
                     onCheck={() => toggleChecked(r.id)}
-                    onSave={() => setSaving(r)}
                     postman={postmanBtn(r.id)}
                   />
                 ))}
@@ -384,21 +370,6 @@ export function App() {
           </main>
         )}
       </>
-
-      {saving && (
-        <NameDialog
-          title={t('save_title')}
-          subtitle={`${requestName(saving.url)} · ${saving.method} · ${saving.status ?? saving.failed ?? ''}`}
-          submitLabel={t('save_submit')}
-          onSubmit={async (name) => {
-            const msg: PanelMessage = { type: 'SAVE_API', requestId: saving.id, name };
-            const r = (await chrome.runtime.sendMessage(msg)) as SaveResult;
-            if (r.ok) showToast(t('save_done', r.saved.name));
-            return r;
-          }}
-          onClose={() => setSaving(null)}
-        />
-      )}
 
       {toasts.length > 0 && (
         <div
@@ -473,10 +444,9 @@ function IconButton(props: { label: string; onClick: () => void; children: React
 }
 
 /**
- * Row: name (DevTools "Name") · method · status · duration · save.
+ * Row: name (DevTools "Name") · method · status · duration · ✈.
  *  - mode 'accordion': click → detail box opens below the row (max 300px); click again → closes
  *  - mode 'select':    click → row is selected, details open in the right-hand pane (D6)
- * 💾 → name dialog (F-003).
  */
 function RequestListRow(props: {
   row: RequestRow;
@@ -485,11 +455,10 @@ function RequestListRow(props: {
   onToggle: () => void;
   checked: boolean;
   onCheck: () => void;
-  onSave: () => void;
   /** F-011 ✈ "Postman-a göndər" button. */
   postman: ReactNode;
 }) {
-  const { row, mode, open, onToggle, onSave } = props;
+  const { row, mode, open, onToggle } = props;
   const selected = mode === 'select' && open;
 
   // Separate window: keep the newly opened / selected row visible (the previous box closing
@@ -538,29 +507,6 @@ function RequestListRow(props: {
           {row.durationMs !== undefined ? `${row.durationMs} ms` : ''}
         </span>
         {props.postman}
-        <button
-          title={t('list_save')}
-          aria-label={t('list_save')}
-          onClick={(e) => {
-            e.stopPropagation(); // do not also open / select the row
-            onSave();
-          }}
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-300 text-slate-500 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
-        >
-          {/* Bookmark icon — "save this API" */}
-          <svg
-            viewBox="0 0 24 24"
-            className="h-3.5 w-3.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-          </svg>
-        </button>
       </div>
       {mode === 'accordion' && open && <RequestDetail row={row} />}
     </li>

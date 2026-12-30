@@ -14,7 +14,7 @@ import {
 import { decodeBase64Text, header } from '../shared/format';
 import { t } from '../shared/i18n';
 import { requestName } from '../shared/requestName';
-import type { PanelMessage, RequestRecord, SavedApi } from '../shared/types';
+import type { PanelMessage, RequestRecord } from '../shared/types';
 
 const send = <T,>(msg: PanelMessage) => chrome.runtime.sendMessage(msg) as Promise<T>;
 
@@ -66,26 +66,20 @@ interface CompareItem {
   request: RequestRecord;
 }
 
-/** Loads one side: a request of the current recording ("Network") or a saved API. */
-async function loadItem(source: CompareSource, id: string): Promise<CompareItem | null> {
-  if (source === 'saved') return (await send<SavedApi | null>({ type: 'GET_SAVED', id })) ?? null;
+/** Loads one side: a request of the current recording. */
+async function loadItem(id: string): Promise<CompareItem | null> {
   const request = await send<RequestRecord | null>({ type: 'GET_DETAIL', id });
   return request ? { name: requestName(request.url), request } : null;
 }
 
-export type CompareSource = 'record' | 'saved';
-
 /**
- * F-004 — compares the response bodies of two APIs of the SAME tab: two requests of the
- * current recording ("Network") or two saved APIs ("Saxlanmışlar").
+ * F-004 — compares the response bodies of two requests of the current recording ("Network").
  * A = expected (first selected), B = checked.
  */
 export function CompareView({
-  source,
   ids,
   onBack,
 }: {
-  source: CompareSource;
   ids: [string, string];
   onBack: () => void;
 }) {
@@ -96,13 +90,13 @@ export function CompareView({
 
   useEffect(() => {
     let alive = true;
-    Promise.all(ids.map((id) => loadItem(source, id))).then((r) => {
+    Promise.all(ids.map((id) => loadItem(id))).then((r) => {
       if (alive) setItems({ [ids[0]]: r[0] ?? null, [ids[1]]: r[1] ?? null });
     });
     return () => {
       alive = false;
     };
-  }, [source, ids]);
+  }, [ids]);
 
   // Mode and id matching are remembered.
   useEffect(() => {

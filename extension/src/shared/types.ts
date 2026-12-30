@@ -192,7 +192,7 @@ export interface PostmanResponse {
   at: number;
 }
 
-/** F-014 "Avto-doldurma": how a field is filled. */
+/** F-014 "AvtoTest": how a field is filled. */
 /** 'click' = a step: press this button (e.g. «Növbəti»), then wait until the page settles. */
 export type FillKind = 'text' | 'date' | 'select' | 'combo' | 'checkbox' | 'radio' | 'click';
 
@@ -258,7 +258,7 @@ export interface FillResult {
   seen?: string[];
 }
 
-/** F-014: what the "Avto-doldurma" tab knows about the active tab. */
+/** F-014: what the "AvtoTest" tab knows about the active tab. */
 export interface FillPage {
   origin: string | null;
   title?: string;
@@ -369,7 +369,7 @@ export type PanelMessage =
   | { type: 'POSTMAN_DELETE'; id: string }
   /** Send from inside the page of this tab (fetch with the page's cookies, R1). */
   | { type: 'POSTMAN_SEND'; id: string; tabId: number }
-  // ---- F-014 "Avto-doldurma"
+  // ---- F-014 "AvtoTest"
   | { type: 'FILL_LIST'; tabId: number }
   | { type: 'FILL_SAVE'; set: FillSet }
   | { type: 'FILL_DELETE'; id: string }

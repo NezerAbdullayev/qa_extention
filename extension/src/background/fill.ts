@@ -1,5 +1,5 @@
 /**
- * F-014 "Avto-doldurma" tab — pick form fields, keep them as sets per site, fill them again.
+ * F-014 "AvtoTest" tab — pick form fields, keep them as sets per site, fill them again.
  * The page part is public/fill-inject.js, run with Runtime.evaluate (like Postman / Watch).
  */
 import { settingsDb } from './db';

@@ -1,5 +1,5 @@
 /**
- * F-014 D10: "Avto-doldurma" sets as a file (⬇ Export / ⬆ Import) — to give a colleague the same test data.
+ * F-014 D10: "AvtoTest" sets as a file (⬇ Export / ⬆ Import) — to give a colleague the same test data.
  * Passwords and other secrets are left empty in the file (like the Postman export, 2.12.2).
  */
 import type { FillField, FillKind, FillSet } from './types';

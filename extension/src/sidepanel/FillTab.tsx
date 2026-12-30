@@ -18,7 +18,7 @@ import { download, fileStamp, safeFileName } from './download';
 import { exportFillSets, freeSetName, isSecretField, parseFillFile, samePanel } from '../shared/fillFile';
 
 /**
- * F-014 "Avto-doldurma" tab: pick form fields on the page (🎯) or take every filled one (⤓), keep them
+ * F-014 "AvtoTest" tab: pick form fields on the page (🎯) or take every filled one (⤓), keep them
  * as named sets of the site, fill them again with ▶. Works on the active browser tab.
  * Two views (D15): the sets in folders (FillLibrary) and one opened set with its steps.
  * A multi-step form: a picked button (e.g. «Növbəti») becomes a ⏭ step between the fields.

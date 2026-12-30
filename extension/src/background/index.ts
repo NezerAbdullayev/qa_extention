@@ -1107,7 +1107,7 @@ chrome.runtime.onMessage.addListener((msg: PanelMessage, _sender, sendResponse) 
         return response;
       }
 
-      // ---- F-014 "Avto-doldurma" (the recorder's / watcher's debugger session is reused, if any)
+      // ---- F-014 "AvtoTest" (the recorder's / watcher's debugger session is reused, if any)
       case 'FILL_LIST': {
         const page = await describeTab(msg.tabId);
         const origin = fill.originOf(page?.url);

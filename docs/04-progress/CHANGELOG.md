@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versiya: [SemVer](https://semver.org/)
 
+## [2.23.1] — 2026-12-30
+### Changed
+- F-014: "Avto-doldurma" tab-ının adı **"AvtoTest"** oldu.
+
 ## [2.23.0] — 2026-12-30
 ### Removed
 - F-003: **"Saxlanmışlar" tab-ı** və Network sətrindəki "Yadda saxla" düyməsi çıxarıldı (istifadəçi qərarı). Əvvəl saxlanmış API-lər bazada (`savedApis`) qalır, amma göstərilmir. Network-də ⇄ Müqayisə və ✈ Postman eyni qalır.

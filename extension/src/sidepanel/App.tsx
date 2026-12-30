@@ -206,7 +206,7 @@ export function App() {
       </header>
 
       <>
-        {/* Tabs (F-010, F-011, F-014): Network | State | Postman | Avto-doldurma.
+        {/* Tabs (F-010, F-011, F-014): Network | State | Postman | AvtoTest.
             Always right under the header, so they never move when the tab changes. */}
         <nav className="flex flex-wrap border-b border-slate-200 px-2 text-xs max-[480px]:px-1" role="tablist">
           {(showState

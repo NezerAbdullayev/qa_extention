@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-30
+**Görülən işlər**
+- "Saxlanmışlar" tab-ı çıxarıldı (2.23.0), "Avto-doldurma" → "AvtoTest" (2.23.1)
+
+---
+
 ## 2026-12-29
 **Görülən işlər**
 - F-014 D14: panel içindəki sahələr («Ünvan › Bina») — real formada ("Obyektin Qeydiyyatı", addım 3) yoxlanıldı (2.21.3)

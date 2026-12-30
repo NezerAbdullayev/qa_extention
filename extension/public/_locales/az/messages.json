@@ -934,7 +934,7 @@
     "message": "Body boşdur"
   },
   "tab_fill": {
-    "message": "Avto-doldurma"
+    "message": "AvtoTest"
   },
   "fill_pick": {
     "message": "🎯 Sahə seç"
@@ -1184,7 +1184,7 @@
     "message": "Fayl oxunmadı — JSON deyil"
   },
   "fill_import_format": {
-    "message": "Bu, API Lens \"Avto-doldurma\" faylı deyil"
+    "message": "Bu, API Lens \"AvtoTest\" faylı deyil"
   },
   "fill_import_empty": {
     "message": "Faylda dəst yoxdur"
